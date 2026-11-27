@@ -777,15 +777,13 @@ static void gc573_card_dead(struct gc573 *gc, const char *why, bool locked)
 	WRITE_ONCE(gc->vid.dead, true);
 	WRITE_ONCE(gc->hdmi.polling, false);
 	/*
-	 * Counts up only (review R4): the probe's own enable is still there,
-	 * unless a write of 0 to the card's sysfs enable file took it away;
-	 * after one such write, this one keeps pcim's disable at the teardown
-	 * (where the kernel still does one then) from being the last. It can
-	 * fail only with the count at 0, after a second write, which turned
-	 * bus mastering off already
+	 * Never fails (review of the R fixes, S2): the probe's own enable is
+	 * there, and the sysfs enable file refuses while a driver is bound.
+	 * It makes root write 0 twice to a dead card's enable file, after the
+	 * unbind, before the PCI core turns its bus mastering off
 	 */
 	if (pci_enable_device(pdev))
-		dev_err(&pdev->dev, "cannot enable the device again: it was disabled meanwhile, which turned bus mastering off\n");
+		dev_err(&pdev->dev, "cannot take a second enable: after the unbind, one write of 0 to the card's sysfs enable file would turn bus mastering off\n");
 	/*
 	 * Never put: no runtime suspend, of it or of the port above it. A
 	 * card already counted suspended is resumed (final review F4)
@@ -1269,7 +1267,11 @@ static int gc573_sleep_prepare(struct device *dev)
 			 card, busy);
 		return -EBUSY;
 	}
-	/* not -EAGAIN: dpm_prepare() takes that for a yes */
+	/*
+	 * -EBUSY, not -EAGAIN: on -EAGAIN dpm_prepare() calls this prepare
+	 * again at once, so a reason that lasts would spin there, not end the
+	 * sleep
+	 */
 	if (!gc573_sleep_refusal(test, why, sizeof(why)))
 		return 0;
 	dev_warn(dev, "system sleep refused: %s\n", why);
