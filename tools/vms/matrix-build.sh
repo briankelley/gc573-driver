@@ -6,7 +6,9 @@
 # (modinfo dead_block) as DEAD_BLOCK below has it: a mismatch fails, and so do a
 # kernel built that the table lacks and one in it that its VM did not build.
 # Optional: --load (insmod/rmmod of the running kernel's build; no card needed, so
-# only module init/exit and symbol resolution are tested), --dkms (dkms add/build
+# only module init/exit and symbol resolution are tested, and the sleep backstop
+# with no card: its device bound, a suspend to idle with pm_test at "devices"
+# through, and refused at its prepare with exp_pm 9), --dkms (dkms add/build
 # for every kernel with headers, then remove).
 # Starts shut-off VMs and powers them off afterwards. Never touches the VM that
 # holds the card unless it is named explicitly (and then never loads the module).
@@ -70,6 +72,43 @@ load=$1 dkms=$2
 cd ~/gc573-matrix/gc573
 . /etc/os-release
 echo "distro: $PRETTY_NAME"; echo "running: $(uname -r)"; echo "cc: $(gcc --version | head -1)"
+# The sleep backstop with no card (re-review of 5ec1a5a, R1 and R2): its
+# device gc573-sleep bound, debugfs gc573/stops 0. With /sys/power/pm_test
+# at "devices" (prepare, then every device's suspend, 1 s, resume) a
+# suspend to idle goes through; with exp_pm 9 (the notifiers bypassed, one
+# stop counted) the backstop alone refuses it at its prepare, before any
+# device's suspend. Prints STATUS<tab>detail; the kernel log cleared after
+backstop() {
+  local p=/sys/power dl=/sys/module/suspend/parameters/pm_test_delay d0 st l1 l2 ok=1 ref=0
+  [ -e /sys/bus/platform/devices/gc573-sleep/driver ] || { echo "FAIL	no gc573-sleep device bound"; return; }
+  st=$(sudo cat /sys/kernel/debug/gc573/stops 2>/dev/null)
+  [ "$st" = 0 ] || { echo "FAIL	debugfs gc573/stops reads '$st'"; return; }
+  if [ ! -e $p/pm_test ] || ! grep -qw devices $p/pm_test || ! grep -qw freeze $p/state; then
+    echo "SKIP	gc573-sleep bound, stops 0; no pm_test devices level or no freeze state"; return
+  fi
+  d0=$(cat $dl 2>/dev/null)
+  [ -z "$d0" ] || echo 1 | sudo tee $dl > /dev/null
+  echo devices | sudo tee $p/pm_test > /dev/null
+  sudo dmesg -C
+  echo freeze | sudo tee $p/state > /dev/null 2>&1 || ok=0
+  l1=$(sudo dmesg)
+  echo 9 | sudo tee /sys/module/gc573/parameters/exp_pm > /dev/null
+  sudo dmesg -C
+  echo freeze | sudo tee $p/state > /dev/null 2>&1 || ref=1
+  l2=$(sudo dmesg)
+  echo 0 | sudo tee /sys/module/gc573/parameters/exp_pm > /dev/null
+  echo none | sudo tee $p/pm_test > /dev/null
+  [ -z "$d0" ] || echo "$d0" | sudo tee $dl > /dev/null
+  sudo dmesg -C
+  if [ $ok = 1 ] && grep -q 'suspend debug: Waiting' <<< "$l1" && ! grep -q 'gc573-sleep: system sleep refused' <<< "$l1" &&
+    [ $ref = 1 ] && grep -qF 'gc573-sleep: system sleep refused: 1 DMA stop(s) not confirmed yet' <<< "$l2" &&
+    ! grep -q 'suspend debug: Waiting' <<< "$l2"; then
+    echo "PASS	gc573-sleep bound, stops 0; pm_test devices: suspend to idle went through, and with exp_pm 9 the backstop alone refused it"
+  else
+    echo "FAIL	went through: $ok, refused with exp_pm 9: $ref; $(grep -hE 'gc573|PM: (suspend|Some)|suspend debug' <<< "$l1
+$l2" | tr '\n' ' ' | cut -c1-400)"
+  fi
+}
 kernels=()
 for b in /lib/modules/*/build; do [ -e "$b/Makefile" ] && kernels+=("$(basename "$(dirname "$b")")"); done
 [ ${#kernels[@]} -gt 0 ] || echo "RESULT	-	build	FAIL	no kernel headers installed"
@@ -90,11 +129,16 @@ for k in "${kernels[@]}"; do
     sudo dmesg -C
     if msg=$(sudo insmod "$ko" 2>&1); then
       lsmod | grep -w gc573 || true
+      # the load's kernel log, then the backstop's own, then the unload's
+      kl=$(sudo dmesg)
+      bs=$(backstop)
       sudo rmmod gc573
+      kl+=$'\n'$(sudo dmesg)
       # the unsigned-module taint line is expected
-      if sudo dmesg | grep -v 'module verification failed' | grep -E -i 'WARNING:|BUG:|Oops|Call Trace|gc573.*(error|fail)'; then
+      if grep -v 'module verification failed' <<< "$kl" | grep -E -i 'WARNING:|BUG:|Oops|Call Trace|gc573.*(error|fail)'; then
         echo "RESULT	$k	load	FAIL	dmesg"
       else echo "RESULT	$k	load	PASS	init/exit (no card)"; fi
+      echo "RESULT	$k	backstop	$bs"
     elif echo "$msg" | grep -q -i 'key was rejected\|required key not available'; then
       echo "RESULT	$k	load	SKIP	secure boot rejects unsigned module"
     else echo "$msg"; echo "RESULT	$k	load	FAIL	insmod"; fi

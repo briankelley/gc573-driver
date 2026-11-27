@@ -64,17 +64,36 @@
 #                      override unset and the udev rule back
 # Then the holders an unbind would wait for (tools/card-release.sh):
 #   blocker-alsa       install.sh: gc573 has the card; sleep holding its ALSA
-#                      control node: install.sh --yes and uninstall.sh --yes
-#                      refuse, name it, change nothing
+#                      control node (opened as root by the holder itself,
+#                      sh -c 'exec sleep ... < node': no sudo holds it too):
+#                      install.sh --yes and uninstall.sh --yes refuse, name
+#                      it, change nothing
 #   blocker-i2c        "options gc573 i2c_bus1=1" in modprobe.d, install.sh
-#                      (an update): bus 1's i2c-dev node; sleep holding it:
-#                      install.sh --yes and uninstall.sh --yes refuse
+#                      (an update): bus 1's i2c-dev node, root's only; sleep
+#                      holding it, as above: install.sh --yes and
+#                      uninstall.sh --yes refuse
 #   unbind-timeout     the i2c-dev node in flight in a unix socket (no /proc
 #                      fd shows it): uninstall.sh --yes takes the card, the
 #                      unbind does not finish within 10 s, exit 1
 #   pending-refused    install.sh and uninstall.sh refuse at once while that
 #                      unbind waits; once the holder ends it finishes, and
 #                      uninstall.sh leaves nothing; the modprobe.d file goes
+# Then an update from 34066fe (re-review of 5ec1a5a, R-F1-update), whose
+# teardown turned the card's bus mastering off when it let go of the card;
+# no override:
+#   update-control-on  34066fe's install.sh takes the card; power/control
+#                      on; install.sh (the update): the new gc573 finds bus
+#                      mastering off after a bring-up and refuses the card,
+#                      install.sh says why (exit 1), every system sleep is
+#                      refused (pm_test freezer); after a reboot install.sh
+#                      takes the card, 30 frames stream; uninstall.sh --yes
+#                      leaves nothing
+#   update-control-auto  the same with power/control at auto: the PCI
+#                      core's runtime resume at the probe restores the
+#                      command register saved while bus mastering was on,
+#                      so the new gc573 finds it on and takes the card at
+#                      once; 30 frames stream; uninstall.sh --yes leaves
+#                      nothing
 #   dead-refused       install.sh --permanent --yes (the override removed and
 #                      recorded), then exp_stop_fault=4: uninstall.sh --yes
 #                      takes the card, and its teardown counts the stop as
@@ -89,22 +108,26 @@
 # --pw-only: prepare, then (the override unset) the PipeWire and holder
 # steps and cleanup: no reboot before cleanup, about 12 minutes.
 # --dead-only: prepare, dead-refused and cleanup: two reboots, about 5
-# minutes
+# minutes. --update-only: prepare, the two update steps and cleanup: four
+# reboots
 # Log: tests/logs/install/<UTC>-<sha>/gc573-dev-card.log (+ summary.tsv)
-# Usage: tools/vms/install-card-test.sh [-r REF] [--pw-only | --dead-only]
+# Usage: tools/vms/install-card-test.sh [-r REF] [--pw-only | --dead-only | --update-only]
 set -uo pipefail
 
-REF=HEAD VM=gc573-dev pw_only=0 dead_only=0
+REF=HEAD VM=gc573-dev pw_only=0 dead_only=0 update_only=0
+OLD=34066fe	# the update steps' older build
 while [ $# -gt 0 ]; do
 	case $1 in
 	-r) REF=$2; shift 2 ;;
 	--pw-only) pw_only=1; shift ;;
 	--dead-only) dead_only=1; shift ;;
-	-h|--help) sed -n '3,94p' "$0"; exit 0 ;;
+	--update-only) update_only=1; shift ;;
+	-h|--help) sed -n '3,/^# Usage:/p' "$0"; exit 0 ;;
 	*) echo "unknown argument $1" >&2; exit 2 ;;
 	esac
 done
-[ $pw_only = 0 ] || [ $dead_only = 0 ] || { echo "--pw-only and --dead-only exclude each other" >&2; exit 2; }
+[ $((pw_only + dead_only + update_only)) -le 1 ] ||
+	{ echo "--pw-only, --dead-only and --update-only exclude each other" >&2; exit 2; }
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$root" rev-parse --short=12 "$REF^{commit}")
 out=$root/tests/logs/install/$(date -u +%Y%m%dT%H%M%SZ)-$sha
@@ -224,6 +247,25 @@ pcm_holders() {
 	vm "c=\$(ls -d /sys/bus/pci/devices/$bdf/sound/card[0-9]* 2>/dev/null | head -1);
 		[ -n \"\$c\" ] && sudo fuser /dev/snd/pcmC\${c##*card}D0c 2>/dev/null | tr -cs '0-9' ' '"
 }
+# A root process holding node $2 open: sleep $1 (a duration no other step
+# uses, to find it by). Root's own sh opens the node and then becomes the
+# sleep (exec), so the holder is that one process. With "sudo sleep <
+# node" the user's shell would open it (i2c-dev nodes are root's only),
+# and sudo would hold it as well
+root_holder() {
+	vm "sudo nohup sh -c 'exec sleep $1 < $2' > /dev/null 2>&1 &"
+}
+holder_pid() {	# that holder's pid once it runs (up to 5 s), or nothing
+	vm "for i in \$(seq 25); do pgrep -x -f 'sleep $1' && exit 0; sleep 0.2; done"
+}
+# A system sleep as far as the freezer stage (pm_test): went, refused, or
+# untried without pm_test
+sleep_try() {
+	vm "p=/sys/power; [ -e \$p/pm_test ] || { echo untried; exit 0; }
+		echo freezer | sudo tee \$p/pm_test > /dev/null
+		if echo freeze | sudo tee \$p/state > /dev/null 2>&1; then echo went; else echo refused; fi
+		echo none | sudo tee \$p/pm_test > /dev/null"
+}
 wait_running() {	# up to 10 s for the card's PCM to run
 	local st=closed
 	for _ in $(seq 20); do
@@ -257,7 +299,7 @@ fi
 
 if [ $dead_only = 1 ]; then
 	:
-elif [ $pw_only = 0 ]; then
+elif [ $pw_only = 0 ] && [ $update_only = 0 ]; then
 echo "=== install-notty"
 o=$(vm "$I" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
@@ -415,7 +457,7 @@ else
 	vm "sudo driverctl --noprobe unset-override $bdf" 2>&1 | sed 's/^/  /'
 fi
 
-if [ $dead_only = 0 ]; then
+if [ $dead_only = 0 ] && [ $update_only = 0 ]; then
 echo "=== pw-install"
 pw_rule off
 o=$(vm "$I" 2>&1); rc=$?
@@ -575,16 +617,16 @@ echo "=== blocker-alsa"
 o=$(vm "$I" 2>&1); rc0=$?
 echo "$o" | sed 's/^/  /'
 ctl=/dev/snd/controlC$(vm "c=\$(ls -d /sys/bus/pci/devices/$bdf/sound/card[0-9]* | head -1); echo \${c##*card}")
-sp=$(vm "sudo nohup sleep 600 < $ctl > /dev/null 2>&1 & echo \$!")
-sleep 1
+root_holder 601 "$ctl"
+sp=$(holder_pid 601)
 h=$(holders); echo "  holders: $h"
 o=$(vm "$I --yes" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 o2=$(vm "$U --yes" 2>&1); rc2=$?
 echo "$o2" | sed 's/^/  /'
 s2=$(state); echo "  $s2"
-vm "sudo pkill -x -f 'sleep 600'"
-if [ $rc0 = 0 ] && has "$sp sleep" "$h" && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
+vm "sudo pkill -x -f 'sleep 601'"
+if [ $rc0 = 0 ] && [ -n "$sp" ] && has "$sp sleep" "$h" && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
 	[ $rc2 = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o2" && has 'nothing was changed' "$o2" &&
 	has 'driver: gc573' "$s2" && has 'dkms: gc573/' "$s2"; then
 	res blocker-alsa PASS "sleep (pid $sp) with $ctl open: install.sh --yes and uninstall.sh --yes exit 1, name it, the card stays with gc573"
@@ -598,20 +640,21 @@ o=$(vm "$I" 2>&1); rc0=$?
 echo "$o" | sed 's/^/  /'
 i2c=$(vm "for a in /sys/bus/pci/devices/$bdf/i2c-*; do [ \"\$(cat \$a/name)\" = 'gc573 $bdf bus 1' ] && echo /dev/\${a##*/}; done")
 echo "  bus 1: ${i2c:-none}"
-sp=$(vm "sudo nohup sleep 600 < ${i2c:-/nonexistent} > /dev/null 2>&1 & echo \$!")
-sleep 1
+root_holder 602 "${i2c:-/nonexistent}"
+sp=$(holder_pid 602)
+h=$(holders); echo "  holders: $h"
 o=$(vm "$I --yes" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 o2=$(vm "$U --yes" 2>&1); rc2=$?
 echo "$o2" | sed 's/^/  /'
 s2=$(state); echo "  $s2"
-vm "sudo pkill -x -f 'sleep 600'"
-if [ $rc0 = 0 ] && [ -n "$i2c" ] && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
+vm "sudo pkill -x -f 'sleep 602'"
+if [ $rc0 = 0 ] && [ -n "$i2c" ] && [ -n "$sp" ] && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
 	[ $rc2 = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o2" &&
 	has 'driver: gc573' "$s2" && has 'dkms: gc573/' "$s2"; then
 	res blocker-i2c PASS "i2c_bus1=1: sleep (pid $sp) with $i2c open: install.sh --yes and uninstall.sh --yes exit 1, name it, the card stays with gc573"
 else
-	res blocker-i2c FAIL "exit $rc0/$rc/$rc2; bus 1 '${i2c:-none}'; $s2"
+	res blocker-i2c FAIL "exit $rc0/$rc/$rc2; bus 1 '${i2c:-none}'; holders '$h'; $s2"
 fi
 
 echo "=== unbind-timeout"
@@ -663,7 +706,74 @@ else
 fi
 fi
 
-if [ $pw_only = 0 ]; then
+if [ $pw_only = 0 ] && [ $dead_only = 0 ]; then
+# No override (as after pending-refused; --update-only unset prepare's).
+# Each step starts from a fresh boot, as an update on a desktop does: an
+# enable a newer gc573 left behind would keep 34066fe's teardown from
+# turning bus mastering off
+git -C "$root" archive --prefix=gc573/ "$OLD" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-old && mkdir -p ~/gc573-old && tar -x -C ~/gc573-old'
+IO="cd ~/gc573-old/gc573 && sudo bash tools/install.sh"
+pc=/sys/bus/pci/devices/$bdf/power/control
+ctl0=$(vm "cat $pc")
+
+echo "=== update-control-on"
+reboot_vm
+o0=$(vm "$IO" 2>&1); rc0=$?
+echo "$o0" | sed 's/^/  /'
+s0=$(state); echo "  $s0"
+vm "echo on | sudo tee $pc > /dev/null"
+o1=$(vm "$I" 2>&1); rc1=$?
+echo "$o1" | sed 's/^/  /'
+entry=$(vm "sudo dmesg | grep -F 'gc573 $bdf: probe entry:' | head -1")
+echo "  $entry"
+dead=$(vm "cat /sys/module/gc573/parameters/dead_cards 2>/dev/null" | tr '\n' ' ')
+sl=$(sleep_try)
+echo "  dead_cards: $dead; system sleep (pm_test freezer): $sl"
+reboot_vm
+o2=$(vm "$I" 2>&1); rc2=$?
+echo "$o2" | sed 's/^/  /'
+s2=$(state); echo "  $s2"
+stream_check; sc=$?
+o3=$(vm "$U --yes" 2>&1); rc3=$?
+echo "$o3" | sed 's/^/  /'
+left=$(not_left); echo "  left: '$left'"
+if [ $rc0 = 0 ] && has 'driver: gc573' "$s0" && [ $rc1 = 1 ] &&
+	has 'bus mastering off, RESET .*: dead until reboot, nothing written: bus mastering off after a bring-up' "$entry" &&
+	has 'found its bus mastering turned off after a bring-up' "$o1" &&
+	has 'That happens once after an update from an older gc573' "$o1" && has "$bdf" "$dead" && [ "$sl" = refused ] &&
+	[ $rc2 = 0 ] && has 'driver: gc573' "$s2" && [ $sc = 0 ] && [ $rc3 = 0 ] && [ -z "$left" ]; then
+	res update-control-on PASS "$OLD's gc573 had the card, power/control on: the update's probe found bus mastering off after a bring-up and refused the card, install.sh said why (exit 1), system sleep refused; after a reboot install.sh took the card, 30 frames streamed; uninstall --yes left nothing"
+else
+	res update-control-on FAIL "exit $rc0/$rc1/$rc2/$rc3; entry '$entry'; dead_cards '$dead'; sleep $sl; stream $sc; left '$left'; $s0 / $s2"
+fi
+
+echo "=== update-control-auto"
+reboot_vm
+o0=$(vm "$IO" 2>&1); rc0=$?
+echo "$o0" | sed 's/^/  /'
+s0=$(state); echo "  $s0"
+vm "echo auto | sudo tee $pc > /dev/null"
+o1=$(vm "$I" 2>&1); rc1=$?
+echo "$o1" | sed 's/^/  /'
+entry=$(vm "sudo dmesg | grep -F 'gc573 $bdf: probe entry:' | head -1")
+echo "  $entry"
+s1=$(state); echo "  $s1"
+stream_check; sc=$?
+o3=$(vm "$U --yes" 2>&1); rc3=$?
+echo "$o3" | sed 's/^/  /'
+left=$(not_left); echo "  left: '$left'"
+vm "echo $ctl0 | sudo tee $pc > /dev/null"
+if [ $rc0 = 0 ] && has 'driver: gc573' "$s0" && [ $rc1 = 0 ] &&
+	has 'probe entry: bus mastering on, .*: the engines are stopped and checked' "$entry" &&
+	has 'the card is up' "$o1" && has 'driver: gc573' "$s1" && [ $sc = 0 ] && [ $rc3 = 0 ] && [ -z "$left" ]; then
+	res update-control-auto PASS "$OLD's gc573 had the card, power/control auto: the update's probe found bus mastering on (the command register the PCI core saved and restored) and took the card at once, 30 frames streamed; uninstall --yes left nothing"
+else
+	res update-control-auto FAIL "exit $rc0/$rc1/$rc3; entry '$entry'; stream $sc; left '$left'; $s0 / $s1"
+fi
+vm "rm -rf ~/gc573-old"
+fi
+
+if [ $pw_only = 0 ] && [ $update_only = 0 ]; then
 echo "=== dead-refused"
 # the card dead by a test parameter: the teardown's stop, confirmed, counted
 # as failed (exp_stop_fault bit 2, as tests/cases/22-stop-fault.sh
