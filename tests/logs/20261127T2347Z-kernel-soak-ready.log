@@ -1,0 +1,145 @@
+# The matrix VMs before the kernel soaks with the card (tests/live.sh
+# drvsoak, then cases 22 teardown and 30 cut): card-less, one VM at a time,
+# each on its default kernel, niced, 2026-11-27 23:3x-23:4xZ, during the
+# 24 h host soak. Head dfa7daf (driver 0011015).
+# Per VM: tools/vmbuild.sh's sync and build (W=1, the expected
+# dead_block), then in the VM: the four C tools of live.sh and cases 22
+# and 30 built with tests/lib.sh's flags (gcc -O2 -Wall -Wextra), v4l2-ctl's
+# EDID options (raw images, file) and the QUERY_DV_TIMINGS lines drvsoak
+# parses, the udev rules of the by-path names live.sh uses, the commands
+# it runs there, live-av.py with that VM's python and numpy on the two
+# made-up captures of tests/live-lib-check.sh (syn passes; gap, one frame
+# lost, fails video and exact), and gc573/stops in debugfs with the module
+# loaded (no card), then unloaded.
+# Packages added for these steps (adding only): alsa-lib-devel or
+# libasound2-dev, python3-numpy, python3-pillow or python3-pil, in each VM
+# that lacked them. v4l2-compliance and edid-decode stay missing on alma9
+# and alma10 (cases 07 and 11 SKIP there; drvsoak uses neither).
+# mint223 is the one VM with a desktop: PipeWire and WirePlumber run in its
+# session, and no udev rule keeps them off the card (gc573-dev has one);
+# an idle PipeWire node closes its PCM, so gc573-aud's own open should work.
+## gc573-alma9: VM=gc573-alma9 tools/vmbuild.sh (sync, W=1 build, dead_block), then .claude/scratch/vm-drvsoak-ready.sh in the VM
+== build (gc573-alma9, 5.14.0-741.26.1.el9_9.x86_64)
+dead_block: match_driver
+vm: AlmaLinux 9.9 (Chartreuse Bobcat), kernel 5.14.0-741.26.1.el9_9.x86_64; gcc 11.5.0; python3 3.9.25 numpy 1.23.5
+cc gc573-cap: ok, 0 warnings
+cc gc573-sec: ok, 0 warnings
+cc gc573-regs: ok, 0 warnings
+cc gc573-aud: ok, 0 warnings
+v4l2-ctl: v4l2-ctl: unrecognized option '--version'
+  --get-edid with format and file: NO
+  --set-edid with file and format: NO
+  raw format: yes
+  string 'Active width': yes
+  string 'Total width': yes
+  string 'Total height': yes
+  string 'Pixelclock': yes
+  string 'framerate is reduced by': yes
+udev 60-persistent-v4l.rules: /lib/udev/rules.d/60-persistent-v4l.rules
+udev 60-persistent-alsa.rules: /lib/udev/rules.d/60-persistent-alsa.rules
+cmds: checked
+live-av syn: 9 PASS, 0 FAIL
+live-av gap: 7 PASS, 2 FAIL video exact
+debugfs gc573/stops: 0
+module: loaded and unloaded (no card)
+
+## gc573-alma10: VM=gc573-alma10 tools/vmbuild.sh (sync, W=1 build, dead_block), then .claude/scratch/vm-drvsoak-ready.sh in the VM
+== build (gc573-alma10, 6.12.0-264.20.1.el10_3.x86_64)
+dead_block: generic,pci_dev
+vm: AlmaLinux 10.3 (Mauve Lion), kernel 6.12.0-264.20.1.el10_3.x86_64; gcc 14.4.1; python3 3.12.16 numpy 1.26.4
+cc gc573-cap: ok, 0 warnings
+cc gc573-sec: ok, 0 warnings
+cc gc573-regs: ok, 0 warnings
+cc gc573-aud: ok, 0 warnings
+v4l2-ctl: v4l2-ctl 1.26.1
+  --get-edid with format and file: yes
+  --set-edid with file and format: yes
+  raw format: yes
+  string 'Active width': yes
+  string 'Total width': yes
+  string 'Total height': yes
+  string 'Pixelclock': yes
+  string 'framerate is reduced by': yes
+udev 60-persistent-v4l.rules: /lib/udev/rules.d/60-persistent-v4l.rules
+udev 60-persistent-alsa.rules: /lib/udev/rules.d/60-persistent-alsa.rules
+cmds: checked
+live-av syn: 9 PASS, 0 FAIL
+live-av gap: 7 PASS, 2 FAIL video exact
+debugfs gc573/stops: 0
+module: loaded and unloaded (no card)
+
+## gc573-fedora45: VM=gc573-fedora45 tools/vmbuild.sh (sync, W=1 build, dead_block), then .claude/scratch/vm-drvsoak-ready.sh in the VM
+== build (gc573-fedora45, 7.3.4-300.fc45.x86_64)
+dead_block: generic
+vm: Fedora Linux 45 (Cloud Edition), kernel 7.3.4-300.fc45.x86_64; gcc 16.2.1; python3 3.15.2 numpy 2.5.5
+cc gc573-cap: ok, 0 warnings
+cc gc573-sec: ok, 0 warnings
+cc gc573-regs: ok, 0 warnings
+cc gc573-aud: ok, 0 warnings
+v4l2-ctl: v4l2-ctl 1.32.0
+  --get-edid with format and file: yes
+  --set-edid with file and format: yes
+  raw format: yes
+  string 'Active width': yes
+  string 'Total width': yes
+  string 'Total height': yes
+  string 'Pixelclock': yes
+  string 'framerate is reduced by': yes
+udev 60-persistent-v4l.rules: /lib/udev/rules.d/60-persistent-v4l.rules
+udev 60-persistent-alsa.rules: /lib/udev/rules.d/60-persistent-alsa.rules
+cmds: checked
+live-av syn: 9 PASS, 0 FAIL
+live-av gap: 7 PASS, 2 FAIL video exact
+debugfs gc573/stops: 0
+module: loaded and unloaded (no card)
+
+## gc573-mint223: VM=gc573-mint223 tools/vmbuild.sh (sync, W=1 build, dead_block), then .claude/scratch/vm-drvsoak-ready.sh in the VM
+== build (gc573-mint223, 6.14.0-37-generic)
+dead_block: match_driver
+vm: Linux Mint 22.3, kernel 6.14.0-37-generic; gcc 13.3.0; python3 3.12.3 numpy 1.26.4
+cc gc573-cap: ok, 0 warnings
+cc gc573-sec: ok, 0 warnings
+cc gc573-regs: ok, 0 warnings
+cc gc573-aud: ok, 0 warnings
+v4l2-ctl: v4l2-ctl 1.26.1
+  --get-edid with format and file: yes
+  --set-edid with file and format: yes
+  raw format: yes
+  string 'Active width': yes
+  string 'Total width': yes
+  string 'Total height': yes
+  string 'Pixelclock': yes
+  string 'framerate is reduced by': yes
+udev 60-persistent-v4l.rules: /lib/udev/rules.d/60-persistent-v4l.rules
+udev 60-persistent-alsa.rules: /lib/udev/rules.d/60-persistent-alsa.rules
+cmds: checked
+live-av syn: 9 PASS, 0 FAIL
+live-av gap: 7 PASS, 2 FAIL video exact
+debugfs gc573/stops: 0
+module: loaded and unloaded (no card)
+
+## gc573-ubuntu2604: VM=gc573-ubuntu2604 tools/vmbuild.sh (sync, W=1 build, dead_block), then .claude/scratch/vm-drvsoak-ready.sh in the VM
+== build (gc573-ubuntu2604, 7.0.0-44-generic)
+dead_block: generic
+vm: Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic; gcc 15.2.0; python3 3.14.4 numpy 2.3.5
+cc gc573-cap: ok, 0 warnings
+cc gc573-sec: ok, 0 warnings
+cc gc573-regs: ok, 0 warnings
+cc gc573-aud: ok, 0 warnings
+v4l2-ctl: v4l2-ctl 1.32.0
+  --get-edid with format and file: yes
+  --set-edid with file and format: yes
+  raw format: yes
+  string 'Active width': yes
+  string 'Total width': yes
+  string 'Total height': yes
+  string 'Pixelclock': yes
+  string 'framerate is reduced by': yes
+udev 60-persistent-v4l.rules: /lib/udev/rules.d/60-persistent-v4l.rules
+udev 60-persistent-alsa.rules: /lib/udev/rules.d/60-persistent-alsa.rules
+cmds: checked
+live-av syn: 9 PASS, 0 FAIL
+live-av gap: 7 PASS, 2 FAIL video exact
+debugfs gc573/stops: 0
+module: loaded and unloaded (no card)
+
