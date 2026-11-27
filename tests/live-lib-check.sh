@@ -9,8 +9,11 @@
 # Also: setup() puts into the VM every module of this tree that the scripts
 # it puts there import, and av_results fails STEP-check when a checker
 # gives no RESULT line (both: tests/logs/20261127-094342_6.8.12-gc573dbg_live.log);
-# the remnant step's helpers on made-up gc573-cap output; and soak_samples'
-# RESULT lines with fewer than 7 samples too.
+# the remnant step's helpers on made-up gc573-cap output; soak_samples'
+# RESULT lines with fewer than 7 samples too; and the drvsoak step's
+# budgets (obssoak's) and its judges on made-up input, the negative
+# controls among them: a sequence gap, a relock after its budget, a
+# missing RESULT line and a stops count that stays above 0 must fail.
 # Usage: tests/live-lib-check.sh   (PASS/FAIL lines; exit 1 on a failure)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -157,5 +160,235 @@ out=$(bash -c '
 check live-soak-samples "$(grep -qx 's0 1 1' <<< "$out" && grep -qx 's3 1 1' <<< "$out" &&
 	grep -qx 's8 1 1' <<< "$out"; echo $?)" \
 	"(samples, RESULT cpu lines, RESULT driver-counters lines: $(tr '\n' ';' <<< "$out"))"
+
+# ---- drvsoak (the kernel soaks' step) ----
+# its relock budgets are obssoak's (obs-events.py: WAIT_SELF for res-*,
+# TIMEOUT else), and its default rotation is obssoak's
+ws=$(sed -n 's/^WAIT_SELF = \([0-9]*\).*/\1/p' "$here/obs-events.py")
+to=$(sed -n 's/^TIMEOUT = \([0-9]*\).*/\1/p' "$here/obs-events.py")
+br=$(sed -n 's/^DS_BUDGET_RES=\([0-9]*\).*/\1/p' "$LIVE")
+b=$(sed -n 's/^DS_BUDGET=\([0-9]*\).*/\1/p' "$LIVE")
+r1=$(sed -n 's/^OBSSOAK_ROTATION=\${GC573_OBSSOAK_ROTATION:-\(.*\)}$/\1/p' "$LIVE")
+r2=$(sed -n 's/^DRVSOAK_ROTATION=\${GC573_DRVSOAK_ROTATION:-\(.*\)}$/\1/p' "$LIVE")
+check live-drvsoak-obssoak "$([ -n "$ws" ] && [ "$br" = "$ws" ] && [ -n "$to" ] && [ "$b" = "$to" ] &&
+	[ -n "$r1" ] && [ "$r1" = "$r2" ]; echo $?)" \
+	"(budgets: res-* ${br:-?} s, else ${b:-?} s; obs-events.py WAIT_SELF ${ws:-?}, TIMEOUT ${to:-?}; rotation ${r2:-?}; obssoak's ${r1:-?})"
+
+# QUERY_DV_TIMINGS output as v4l2-ctl prints it, for the mode parser and
+# the relock (the driver reports 59.94 as the 60 Hz clock with the flag)
+q1080() {	# flags line
+	printf '\t%s\n' 'Active width: 1920' 'Active height: 1080' 'Total width: 2200' 'Total height: 1125' \
+		'Frame format: progressive' 'Polarities: +vsync +hsync' 'Pixelclock: 148500000 Hz (60.00 frames per second)' \
+		'Horizontal frontporch: 88' 'Horizontal sync: 44' 'Horizontal backporch: 148' 'Vertical frontporch: 4' \
+		'Vertical sync: 5' 'Vertical backporch: 36' 'Standards: CTA-861, DMT' "Flags: $1" 'CTA-861 VIC: 16'
+}
+q720() {
+	printf '\t%s\n' 'Active width: 1280' 'Active height: 720' 'Total width: 1650' 'Total height: 750' \
+		'Frame format: progressive' 'Pixelclock: 74250000 Hz (60.00 frames per second)' \
+		'Flags: framerate can be reduced by 1/1.001, CE-video, has CTA-861 VIC' 'CTA-861 VIC: 4'
+}
+Q60=$(q1080 'framerate can be reduced by 1/1.001, CE-video, has CTA-861 VIC')
+Q5994=$(q1080 'framerate is reduced by 1/1.001, CE-video, has CTA-861 VIC')
+Q720=$(q720)
+export Q60 Q5994 Q720
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(sed -n '/^ds_mode_of() {/,/^}/p' "$1")
+echo "60 $(ds_mode_of "$Q60")"
+echo "5994 $(ds_mode_of "$Q5994")"
+echo "720 $(ds_mode_of "$Q720")"
+echo "none [$(ds_mode_of 'VIDIOC_QUERY_DV_TIMINGS: failed: Link has been severed')]"
+EOF
+)
+check live-drvsoak-mode "$(grep -qx '60 1920x1080@60.00' <<< "$out" && grep -qx '5994 1920x1080@59.94' <<< "$out" &&
+	grep -qx '720 1280x720@60.00' <<< "$out" && grep -qx 'none \[\]' <<< "$out"; echo $?)" \
+	"($(tr '\n' ';' <<< "$out"))"
+
+# The relock (negative control: over the budget), with made-up lock
+# windows (ms from the step) and short budgets: a lock in time passes; one
+# after the budget, none, one in another mode and a res-* lock after its
+# own budget fail; a lock that did not hold DS_STABLE s does not count
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(for f in ds_mode_of ds_time_to_mode ds_relock rate_is query; do
+	sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
+DS_STABLE=1 DS_BUDGET=2 DS_BUDGET_RES=1 DS_WAIT=3 DS_NOTE="" vdev=/dev/v4l/by-path/made-up
+result() { echo "R $1 $2 $3"; }
+check() { if [ "$2" = 0 ]; then result "$1" PASS "$3"; else result "$1" FAIL "$3"; fi; }
+vm() {	# QUERY_DV_TIMINGS: $Q while the time since DS_T0 is in a window of WIN
+	local ms w
+	case $1 in *--query-dv-timings*) ;; *) return 1 ;; esac
+	ms=$((($(date +%s%N) - DS_T0) / 1000000))
+	for w in $WIN; do
+		[ "$ms" -ge "${w%-*}" ] && [ "$ms" -lt "${w#*-}" ] && { printf '%s\n' "$Q"; return 0; }
+	done
+	return 1
+}
+run() {	# case, change, mode, rate, timings, windows
+	DS_MODE=$3 DS_RATE=$4 Q=$5 WIN=$6
+	DS_T0=$(date +%s%N)
+	echo "$1 $(ds_relock "t-$1" "$2" | sed 's/^R t-[a-z]*-relock //')"
+}
+run intime rate-59.94 1920x1080 59.94 "$Q5994" "300-99999"
+run late rate-59.94 1920x1080 59.94 "$Q5994" "2500-99999"
+run never rate-59.94 1920x1080 59.94 "$Q5994" ""
+run othermode rate-59.94 1920x1080 59.94 "$Q60" "0-99999"
+run reslate res-720p 1280x720 60 "$Q720" "1500-99999"
+run flap rate-59.94 1920x1080 59.94 "$Q5994" "100-600 1000-99999"
+EOF
+)
+ms() { sed -n "s/^$1 [A-Z]* (locked in [^ ]* \([0-9]*\) ms after.*/\1/p" <<< "$out"; }
+check live-drvsoak-relock "$(grep -q '^intime PASS ' <<< "$out" && [ "$(ms intime)" -ge 300 ] && [ "$(ms intime)" -lt 500 ] &&
+	grep -q '^late FAIL (locked in 1920x1080@59.94 25[0-9][0-9] ms after .*budget 2 s' <<< "$out" &&
+	grep -q '^never FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s' <<< "$out" &&
+	grep -q '^othermode FAIL (no lock in 1920x1080@59.94 .*QUERY_DV_TIMINGS now: 1920x1080@60.00' <<< "$out" &&
+	grep -q '^reslate FAIL (locked in 1280x720@60 15[0-9][0-9] ms after .*budget 1 s' <<< "$out" &&
+	grep -q '^flap PASS ' <<< "$out" && [ "$(ms flap)" -ge 1000 ] && [ "$(ms flap)" -lt 1200 ]; echo $?)" \
+	"($(cut -c1-110 <<< "$out" | tr '\n' ';'))"
+
+# A segment's capture through ds_capture and the real live-av.py, on a
+# made-up gc573-aud -V -P capture of avsync.sh --pattern at 1080p60 (20 s:
+# a flash and a burst a second, 1 kHz left and 2 kHz right, 30 ms late):
+# it passes; with one frame lost (negative control: a sequence gap, the
+# interval two periods) video and exact fail; without the samples the
+# checker dies and gives no RESULT line, and without gc573-aud's own
+# RESULT line (exit 1) the capture fails (negative controls: a missing
+# RESULT line)
+syn=$(mktemp -d)
+python3 - "$syn" 20 <<'EOF' 2>&1
+import sys
+import numpy as np
+d, secs = sys.argv[1], float(sys.argv[2])
+RATE, FPS = 48000, 60.0
+t0 = 10 ** 12			# ns, the first sample's time
+n = int(secs * RATE)
+x = np.zeros((n, 2), dtype='<i2')
+v = []
+k = 0
+while True:
+    ts = t0 + 4_000_000 + round(k * 1e9 / FPS)
+    if (ts - t0) / 1e9 > secs - 0.05:
+        break
+    v.append((k, ts, 235 if k % 60 == 30 else 16, k % 65536))
+    k += 1
+tt = np.arange(800) / RATE
+for _, ts, y, _ in v:
+    s0 = round(((ts - t0) / 1e9 + 0.030) * RATE)
+    if y > 128 and s0 + 800 <= n:
+        x[s0:s0 + 800, 0] = np.round(12000 * np.sin(2 * np.pi * 1000 * tt))
+        x[s0:s0 + 800, 1] = np.round(12000 * np.sin(2 * np.pi * 2000 * tt))
+x.tofile(f'{d}/syn.raw')
+al = [(t0 + round(hw * 1e9 / RATE), f'A frames={hw} hw={hw} ts_ns={t0 + round(hw * 1e9 / RATE)} peak=0,0')
+      for hw in range(480, n + 1, 480)]
+vl = [(ts, f'V seq={s} ts_ns={ts} y={y} c={c}') for s, ts, y, c in v]
+
+
+def write(name, vlines, last=True):
+    with open(f'{d}/{name}.txt', 'w') as f:
+        f.write('PARAMS pcm=made-up rate=48000 channels=2 period=480 buffer=9600\n')
+        for _, line in sorted(al + vlines):
+            f.write(line + '\n')
+        if last:
+            f.write(f'RESULT audio frames={n} secs={secs:.3f} rate=48000.000 xruns=0\n')
+
+
+write('syn', vl)
+write('gap', [e for e in vl if not e[1].startswith('V seq=600 ')])
+write('nores', vl, last=False)
+EOF
+cp "$here/live-av.py" "$syn/"
+out=$(bash -s "$LIVE" "$syn" <<'EOF' 2>&1
+. <(for f in ds_capture ds_counters av_results aud_dbg aud_stat vid_counters; do
+	sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
+W=$2 dbgdir=/made-up vdev=/dev/v4l/by-path/made-up pcm=hw:made-up DS_MODE=1920x1080 DS_RATE=60
+result() { echo "R $1 $2 $3"; }
+check() { if [ "$2" = 0 ]; then result "$1" PASS "$3"; else result "$1" FAIL "$3"; fi; }
+AUD=$(printf '%s\n' 'state idle' \
+	'periods 1000 silent 0 filled 0 pauses 0 starts 3 restarts 0 stops 3 stop_missing 0 stop_settled 0' \
+	'order 0 bad_done 0 stale 0 late 0 interval_us 9000..11000')
+VID='stream: running 0 live 0 input_restarts 2 input_stops 1 input_holds 0 held 0'
+vm() {
+	case $1 in
+	"sudo $W/gc573-aud "*)
+		cp "$W/$SYN.txt" "$W/ds.txt"
+		[ "$RAW" = 0 ] || cp "$W/syn.raw" "$W/ds.raw"
+		return "$RC" ;;
+	"sudo cat $dbgdir/audio") printf '%s\n' "$AUD" ;;
+	"sudo cat $dbgdir/video") printf '%s\n' "$VID" ;;
+	*) bash -c "$1" ;;
+	esac
+}
+SYN=syn RAW=1 RC=0 ds_capture ds1-syn 20
+SYN=gap RAW=1 RC=0 ds_capture ds1-gap 20
+SYN=syn RAW=0 RC=0 ds_capture ds1-dead 20
+SYN=nores RAW=1 RC=1 ds_capture ds1-nores 20
+EOF
+)
+rm -rf "$syn"
+r() { grep -c "^R ds1-$1-[a-z]* $2 " <<< "$out"; }
+check live-drvsoak-capture "$([ "$(r syn PASS)" = 11 ] && [ "$(r syn FAIL)" = 0 ]; echo $?)" \
+	"(the made-up capture: $(r syn PASS) PASS, $(r syn FAIL) FAIL of capture, live-av.py's 9 and counters; $(grep -E '^R ds1-syn-(exact|avsync) ' <<< "$out" | cut -c1-120 | tr '\n' ';'))"
+check live-drvsoak-gap "$(grep -q '^R ds1-gap-video FAIL .*1 sequence gaps' <<< "$out" &&
+	grep -q '^R ds1-gap-exact FAIL (the driver: 1 sequence gaps' <<< "$out" && [ "$(r gap FAIL)" = 2 ]; echo $?)" \
+	"(one frame lost: $(grep -E '^R ds1-gap-[a-z]* FAIL' <<< "$out" | cut -c1-110 | tr '\n' ';'))"
+check live-drvsoak-noresult "$(grep -q '^R ds1-dead-check FAIL (the checker gave no RESULT line: .*No such file' <<< "$out" &&
+	[ "$(r dead PASS)" = 2 ] && grep -q '^R ds1-nores-capture FAIL (20 s of 1920x1080@60, exit 1' <<< "$out"; echo $?)" \
+	"($(grep -E '^R ds1-(dead-check|nores-capture) ' <<< "$out" | cut -c1-140 | tr '\n' ';'))"
+
+# The stops count (negative control: not 0) and the counters over a
+# capture (late, a video restart, unreadable)
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(for f in ds_stops ds_counters aud_stat; do sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
+DS_STOPS=/made-up/stops
+result() { echo "R $1 $2 $3"; }
+check() { if [ "$2" = 0 ]; then result "$1" PASS "$3"; else result "$1" FAIL "$3"; fi; }
+calls=$(mktemp)
+vm() {	# called in a subshell ($(...)): the calls counted in a file
+	echo >> "$calls"
+	case $STOPS in
+	later) [ "$(wc -l < "$calls")" -gt 3 ] && echo 0 || echo 1 ;;
+	none) return 1 ;;
+	*) echo "$STOPS" ;;
+	esac
+}
+for c in zero:0 one:1 later:later none:none; do
+	: > "$calls"
+	STOPS=${c#*:} ds_stops "${c%:*}"
+done
+a() { printf 'periods %s silent 0 filled 0 pauses 0 starts 3 restarts 0 stops 3 stop_missing 0 stop_settled 0\norder 0 bad_done 0 stale 0 late %s interval_us 1..2\n' "$1" "$2"; }
+v='input_restarts 2 input_stops 1 input_holds 0'
+ds_counters same "$(a 100 0)" "$(a 900 0)" "$v" "$v"
+ds_counters late "$(a 100 0)" "$(a 900 1)" "$v" "$v"
+ds_counters restart "$(a 100 0)" "$(a 900 0)" "$v" 'input_restarts 3 input_stops 1 input_holds 0'
+ds_counters unread "$(a 100 0)" "" "$v" "$v"
+rm -f "$calls"
+EOF
+)
+check live-drvsoak-stops "$(grep -q '^R zero-stops PASS (debugfs gc573/stops 0)' <<< "$out" &&
+	grep -q '^R one-stops FAIL (debugfs gc573/stops 1 after 5 s' <<< "$out" &&
+	grep -q '^R later-stops PASS (debugfs gc573/stops 0 after 600 ms)' <<< "$out" &&
+	grep -q '^R none-stops FAIL (debugfs gc573/stops could not be read)' <<< "$out"; echo $?)" \
+	"($(grep -- '-stops ' <<< "$out" | cut -c1-80 | tr '\n' ';'))"
+check live-drvsoak-counters "$(grep -q '^R same-counters PASS (audio: periods +800 ' <<< "$out" &&
+	grep -q '^R late-counters FAIL .* late +1;' <<< "$out" &&
+	grep -q '^R restart-counters FAIL .*video input_restarts 2 .* -> input_restarts 3' <<< "$out" &&
+	grep -q '^R unread-counters FAIL .*late unreadable;' <<< "$out"; echo $?)" \
+	"($(grep -- '-counters ' <<< "$out" | cut -c1-90 | tr '\n' ';'))"
+
+# The run's memory verdict on made-up sampler lines: flat passes;
+# SUnreclaim growing 3 MB from minute 5 fails; two samples are too few
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(sed -n '/^ds_memory_verdict() {/,/^}/p' "$1")
+s() {	# samples, SUnreclaim growth per sample from the 6th (kB)
+	local i
+	for i in $(seq "$1"); do
+		echo "$((1000 + i * 60)) 900000 200000 $((100000 + (i > 6 ? (i - 6) * $2 : 0))) $((i * 3)) $((i * 2)) $((i * 100)):$((i * 900))"
+	done
+}
+ds_memory_verdict "$(s 12 0)" 100 4 > /dev/null; echo "flat $?"
+ds_memory_verdict "$(s 12 500)" 100 4 > /dev/null; echo "grow $?"
+ds_memory_verdict "$(s 2 0)" 100 4 > /dev/null; echo "few $?"
+EOF
+)
+check live-drvsoak-memory "$(grep -qx 'flat 0' <<< "$out" && grep -qx 'grow 1' <<< "$out" &&
+	grep -qx 'few 1' <<< "$out"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
 echo "FAILS $fails"
 [ "$fails" = 0 ]

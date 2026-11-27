@@ -136,6 +136,17 @@
 #             kernel's memory (MemAvailable, Slab, SUnreclaim) and the CPU
 #             time of the capture and of the driver's IRQ thread: memory
 #             stable, CPU use reported (not in the default steps)
+#   drvsoak   the driver alone through obssoak's source changes, for the
+#             soak of each kernel the release names (in its matrix VM, no
+#             OBS there): GC573_DRVSOAK_SECS (1800) in segments of
+#             GC573_DRVSOAK_EVERY (180) s, each after the first opened by
+#             the next change of GC573_DRVSOAK_ROTATION (obssoak's): the
+#             relock within obssoak's budget with no recovery, then one
+#             gc573-aud -V -P capture of avsync.sh --pattern for the rest
+#             of the segment, never reopened (live-av.py --exact: sequence
+#             gaps, intervals, A/V offset), the driver's counters, the
+#             stops count back to 0; memory over the run (step_drvsoak; not
+#             in the default steps)
 #   apps      ffmpeg, GStreamer and VLC (each present; GStreamer not on the
 #             host): captures checked against the pattern, the audio and
 #             the A/V offset, and each source change with what the app did
@@ -284,6 +295,11 @@ W=/tmp/gc573-live		# work directory in the VM (here, in local mode)
 LOCAL_STEPS="bringup lock relock capture modes change blip loss audio exact avsync audioloss soak obssoak apps compliance"
 REC_DIR=${GC573_REC_DIR:-$HOME/gc573-rec}
 OBSSOAK_ROTATION=${GC573_OBSSOAK_ROTATION:-sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default}
+# drvsoak: obssoak's default rotation (tests/live-lib-check.sh checks the two
+# agree)
+DRVSOAK_SECS=${GC573_DRVSOAK_SECS:-1800}
+DRVSOAK_EVERY=${GC573_DRVSOAK_EVERY:-180}
+DRVSOAK_ROTATION=${GC573_DRVSOAK_ROTATION:-sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default}
 if [ "$LOCAL" = 1 ]; then
 	VM=local
 	VMDIR=$ROOT
@@ -2075,6 +2091,441 @@ step_soak() {
 	fi
 	vm "rm -f $W/soak.raw"
 	av_off
+}
+
+# ---- drvsoak: the driver alone through obssoak's source changes ----
+# For the 30-minute soak with the card that each kernel the release names
+# gets, in that kernel's matrix VM (none has OBS: the driver is what is
+# judged). GC573_DRVSOAK_SECS (1800) in segments of GC573_DRVSOAK_EVERY
+# (180) s; each segment after the first opens with the next change of
+# GC573_DRVSOAK_ROTATION, made as tests/obs-events.py makes it:
+#   sleep          the output off 8 s, in which the driver must report the
+#                  loss, then on in the same mode
+#   rate-R         the mode at R Hz (60 or 59.94)
+#   res-720p, res-1080p  the mode at that size, the rate kept
+#   edid-same, edid-new, edid-default  S_EDID with the image in use (the
+#                  driver's no-op), one with another serial number, the one
+#                  read back at the start; a new image is a hot-plug, and
+#                  the source starts again once the output reports
+#                  connected. vm() closes the test players for any S_EDID,
+#                  so the source starts again in the mode after each
+# The relock: QUERY_DV_TIMINGS reports the new mode, DS_STABLE s without a
+# break, from within obssoak's budget of the change's host step
+# (tests/obs-events.py's WAIT_SELF for res-*, 12 s, else TIMEOUT, 20 s).
+# No recovery: nothing but the change's own step acts on the source (its
+# show.sh retried while the output comes back, as obs-events.py does), so
+# a late lock fails (waited for up to DS_WAIT s, to report it) and without
+# one the segment has no capture, which fails. Then avsync.sh --pattern in
+# the mode (the IT6805 audio state ON at 48 kHz) and one gc573-aud -V -P
+# capture for the rest of the segment, never reopened (an early end
+# fails), judged by live-av.py --exact pattern: its length, no overrun,
+# 48 kHz, no audio gap, a burst a second with the channels right, no video
+# sequence gap, every frame interval within half to one and a half
+# periods, the A/V offset with its drift and residual. Over the capture
+# the driver's counters: audio late, order, bad_done and stop_missing +0,
+# the video stream's input restarts, stops and holds +0 (a stable input).
+# After it the stops count (debugfs gc573/stops: DMA stops whose verdict
+# is not in) back to 0 within 5 s, and the driver's buffer memory 0. Over
+# the run step_soak's sampler a minute (from minute 5 of the captures,
+# SUnreclaim < 2 MB and Slab < 4 MB of growth); at the end the EDID back
+# to the default image, the stops count 0 and the source at 1080p60.
+# Every check gives a RESULT line, live-av.py's through av_results (a
+# checker that gives none fails). The run's end adds the card holders, the
+# test source, the driver's memory and the kernel log.
+# obssoak's budgets (tests/live-lib-check.sh checks they are obs-events.py's)
+DS_BUDGET_RES=12
+DS_BUDGET=20
+DS_STABLE=2	# s a relock must hold before it counts
+DS_WAIT=60	# s from the step a relock is waited for, nothing done meanwhile
+DS_MARGIN=15	# s before the next change: the segment's analysis
+DS_MIN_CAP=20	# s, the shortest capture
+DS_STOPS=/sys/kernel/debug/gc573/stops
+DS_CHANGES="sleep rate-60 rate-59.94 res-720p res-1080p edid-same edid-new edid-default"
+
+# The mode in QUERY_DV_TIMINGS output ($1) as WxH@RATE (RATE in Hz with two
+# decimals: the pixel clock over the totals, x 1000/1001 with the reduced
+# rate flag), or nothing without timings
+ds_mode_of() {
+	awk '/Active width:/ { w = $3 } /Active height:/ { h = $3 } /Total width:/ { tw = $3 }
+		/Total height:/ { th = $3 } /Pixelclock:/ { pc = $2 } /framerate is reduced by/ { red = 1 }
+		END { if (w && h && tw && th && pc)
+			printf "%dx%d@%.2f\n", w, h, pc / (tw * th) * (red ? 1000 / 1001 : 1) }' <<< "$1"
+}
+
+# ms from $1 (date +%s%N) to the start of DS_STABLE s in which every
+# QUERY_DV_TIMINGS reported the mode $2 (WxH) at $3 Hz; such a run must
+# start within $4 s of $1. "none" if none did
+ds_time_to_mode() {
+	local q got now first=""
+	while :; do
+		q=$(vm "v4l2-ctl -d $vdev --query-dv-timings 2>/dev/null")
+		got=$(ds_mode_of "$q")
+		now=$(date +%s%N)
+		if [ "${got%@*}" = "$2" ] && rate_is "${got#*@}" "$3"; then
+			[ -n "$first" ] || first=$now
+			if [ $((now - first)) -ge $((DS_STABLE * 1000000000)) ]; then
+				echo $(((first - $1) / 1000000))
+				return 0
+			fi
+		else
+			first=""
+		fi
+		[ -n "$first" ] || [ $((now - $1)) -lt $(($4 * 1000000000)) ] || break
+		[ $((now - $1)) -lt $((($4 + DS_STABLE + 1) * 1000000000)) ] || break
+		sleep 0.05
+	done
+	echo none
+	return 1
+}
+
+# ms from $1 (date +%s%N) until QUERY_DV_TIMINGS fails (the loss), waited
+# for until $2 s after $1; "none" if it never did
+ds_time_to_loss() {
+	while :; do
+		locked || { echo $((($(date +%s%N) - $1) / 1000000)); return 0; }
+		[ $(($(date +%s%N) - $1)) -lt $(($2 * 1000000000)) ] || break
+		sleep 0.05
+	done
+	echo none
+	return 1
+}
+
+ds_players_off() {
+	"$ROOT/tools/testsrc/avsync.sh" --off
+	"$ROOT/tools/testsrc/show.sh" --off
+}
+
+# show.sh in DS_MODE at DS_RATE, retried while the output comes back, as
+# tests/obs-events.py's src_on does (the source's own start, inside the
+# change's time). Status 1 if it never started
+ds_show() {
+	local i
+	for i in $(seq 40); do
+		src_on "$DS_MODE" "$DS_RATE" && return 0
+		sleep 0.25
+	done
+	return 1
+}
+
+# The change $1 on the host, as tests/obs-events.py makes it, from the
+# state in DS_MODE, DS_RATE and DS_EDID (default or other), which it
+# updates. DS_T0: its step, the relock's reference (date +%s%N); DS_LOSS:
+# for sleep, ms from the output off to the driver's loss, or none. Status
+# 1 when the step itself failed, DS_NOTE saying why
+ds_change() {
+	local t target changed=0
+	DS_NOTE="" DS_LOSS=""
+	case $1 in
+	start|rate-*|res-*)
+		case $1 in
+		rate-*) DS_RATE=${1#rate-} ;;
+		res-720p) DS_MODE=1280x720 ;;
+		res-1080p) DS_MODE=1920x1080 ;;
+		esac
+		ds_players_off
+		[ "$1" != start ] || wait_connected 15
+		DS_T0=$(date +%s%N)
+		ds_show || { DS_NOTE="show.sh did not start in $DS_MODE@$DS_RATE"; return 1; }
+		;;
+	sleep)
+		ds_players_off
+		ev "output off $OUT"
+		xrandr --output "$OUT" --off
+		t=$(date +%s%N)
+		DS_LOSS=$(ds_time_to_loss "$t" 8)
+		sleep "$(awk -v t="$t" -v n="$(date +%s%N)" 'BEGIN { s = 8 - (n - t) / 1e9; print (s > 0 ? s : 0) }')"
+		DS_T0=$(date +%s%N)
+		ds_show || { DS_NOTE="show.sh did not start in $DS_MODE@$DS_RATE after the output off"; return 1; }
+		;;
+	edid-same|edid-new|edid-default)
+		case $1 in
+		edid-same) target=$DS_EDID ;;
+		edid-new) target=other ;;
+		*) target=default ;;
+		esac
+		[ "$target" = "$DS_EDID" ] || changed=1
+		DS_T0=$(date +%s%N)
+		vm "v4l2-ctl -d $vdev --set-edid=file=$W/ds-edid-$target.bin,format=raw" > /dev/null ||
+			{ DS_NOTE="S_EDID with the $target image failed"; return 1; }
+		DS_EDID=$target
+		if [ "$changed" = 1 ]; then
+			# the hot-plug: the source again once the output reports connected
+			sleep 1
+			wait_connected 10
+		fi
+		ds_show || { DS_NOTE="show.sh did not start in $DS_MODE@$DS_RATE after S_EDID"; return 1; }
+		;;
+	*)
+		DS_NOTE="unknown change $1"
+		return 1
+		;;
+	esac
+}
+
+# The relock after the change $2 (segment tag $1), from DS_T0: the mode
+# DS_MODE at DS_RATE for DS_STABLE s, starting within obssoak's budget
+# (res-*: DS_BUDGET_RES, else DS_BUDGET). Nothing acts on the source
+# meanwhile; the lock is waited for up to DS_WAIT s, to report how late it
+# came. Status 1 without one
+ds_relock() {
+	local tag=$1 b=$DS_BUDGET t
+	case $2 in res-*) b=$DS_BUDGET_RES ;; esac
+	t=$(ds_time_to_mode "$DS_T0" "$DS_MODE" "$DS_RATE" "$DS_WAIT")
+	if [ "$t" = none ]; then
+		result "$tag-relock" FAIL "(no lock in $DS_MODE@$DS_RATE that held $DS_STABLE s within $DS_WAIT s of the step, budget $b s, nothing done meanwhile; QUERY_DV_TIMINGS now: $(ds_mode_of "$(query)" | grep . || echo 'no timings')${DS_NOTE:+; $DS_NOTE})"
+		return 1
+	fi
+	check "$tag-relock" "$([ "$t" -le $((b * 1000)) ]; echo $?)" \
+		"(locked in $DS_MODE@$DS_RATE $t ms after the step and held $DS_STABLE s; budget $b s${DS_NOTE:+; $DS_NOTE})"
+}
+
+# avsync.sh --pattern in DS_MODE at DS_RATE (tried up to 30 times: the
+# HDMI audio port's ELD can lag a mode set), then the IT6805 audio state ON
+# with the FPGA measuring 48 kHz, as av_on. Status 1 if not, DS_NOTE why
+ds_av_on() {
+	local i d err
+	for i in $(seq 31); do
+		[ "$i" -le 30 ] || { DS_NOTE="avsync.sh --pattern did not start in 30 tries"; return 1; }
+		err=$("$ROOT/tools/testsrc/avsync.sh" --pattern "$OUT" "$DS_MODE" "$DS_RATE" 2>&1 > /dev/null) && break
+		ev "avsync.sh --pattern $DS_MODE $DS_RATE: attempt $i failed: $(tr '\n' ' ' <<< "$err" | head -c 300)"
+		sleep 0.5
+	done
+	for i in $(seq 40); do
+		d=$(aud_dbg)
+		grep -q 'it6805 audio on' <<< "$d" && grep -q '(48000 Hz)' <<< "$d" && return 0
+		sleep 0.25
+	done
+	DS_NOTE="no IT6805 audio state ON at 48 kHz within 10 s of avsync.sh's start"
+	return 1
+}
+
+# The driver's counters over a capture (segment tag $1; debugfs audio
+# before and after, $2 and $3; the video stream's input counters before
+# and after, $4 and $5): audio late, order, bad_done and stop_missing +0,
+# the input's restarts, stops and holds +0 (a stable input). Counters
+# that cannot be read fail
+ds_counters() {
+	local tag=$1 a0=$2 a1=$3 v0=$4 v1=$5 n x y bad="" info=""
+	for n in late order bad_done stop_missing periods pauses filled starts stops stop_settled; do
+		x=$(aud_stat "$a0" "$n")
+		y=$(aud_stat "$a1" "$n")
+		if [ -z "$x" ] || [ -z "$y" ]; then
+			bad+=" $n unreadable;"
+			continue
+		fi
+		case $n in
+		late|order|bad_done|stop_missing) [ "$x" = "$y" ] || bad+=" $n +$((y - x));" ;;
+		*) info+=" $n +$((y - x))" ;;
+		esac
+	done
+	if [ -z "$v0" ] || [ -z "$v1" ]; then
+		bad+=" the video stream's input counters unreadable;"
+	elif [ "$v0" != "$v1" ]; then
+		bad+=" video $v0 -> $v1;"
+	fi
+	if [ -n "$bad" ]; then
+		result "$tag-counters" FAIL "(audio:${info:- none read};$bad)"
+	else
+		result "$tag-counters" PASS "(audio:${info:- none read}; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: $v1)"
+	fi
+}
+
+# One gc573-aud -V -P capture of $2 s for segment tag $1, in the
+# foreground, never reopened, and its checks: the capture (exit 0, its
+# RESULT line), live-av.py --exact pattern at DS_RATE (an early end fails
+# its duration), the driver's counters over it
+ds_capture() {
+	local tag=$1 secs=$2 a0 a1 v0 v1 rc out
+	a0=$(aud_dbg)
+	v0=$(vid_counters)
+	vm "rm -f $W/ds.raw $W/ds.txt"
+	vm "sudo $W/gc573-aud -D $pcm -t $secs -v -V $vdev -P -o $W/ds.raw > $W/ds.txt 2>&1"
+	rc=$?
+	a1=$(aud_dbg)
+	v1=$(vid_counters)
+	check "$tag-capture" "$([ "$rc" = 0 ] && vm "grep -q '^RESULT audio' $W/ds.txt"; echo $?)" \
+		"($secs s of $DS_MODE@$DS_RATE, exit $rc: $(vm "grep -E '^(PARAMS|RESULT)|DQBUF|QBUF|STREAMON|[Ee]rror|failed' $W/ds.txt" 2>&1 | head -4 | tr '\n' ' '))"
+	out=$(vm "python3 $W/live-av.py $W/ds.txt $W/ds.raw --min-secs $((secs * 95 / 100)) --exact pattern $DS_RATE" 2>&1)
+	vm "rm -f $W/ds.raw"
+	av_results "$tag" "$out"
+	ds_counters "$tag" "$a0" "$a1" "$v0" "$v1"
+}
+
+# The stops count (debugfs gc573/stops: DMA stops whose verdict is not in,
+# every card's) back to 0 within 5 s (tag $1)
+ds_stops() {
+	local i n="" what
+	for i in $(seq 25); do
+		n=$(vm "sudo cat $DS_STOPS" 2>/dev/null)
+		[ "$n" = 0 ] && break
+		sleep 0.2
+	done
+	if [ "$n" = 0 ]; then
+		what="0$([ "$i" = 1 ] || echo " after $(((i - 1) * 200)) ms")"
+	elif [ -z "$n" ]; then
+		what="could not be read"
+	else
+		what="$n after 5 s: every system sleep is refused while it is not 0"
+	fi
+	check "$1-stops" "$([ "$n" = 0 ]; echo $?)" "(debugfs gc573/stops $what)"
+}
+
+# The driver's own buffer memory 0 after a capture (tag $1), within 2 s
+ds_mem() {
+	local i out="" m=""
+	for i in $(seq 10); do
+		out=$(vm "sudo cat $dbgdir/video") || { out=""; break; }
+		m=$(sed -n 's/^mem (live, all cards): //p' <<< "$out")
+		[ "$m" != "$DRV_MEM_ZERO" ] || break
+		sleep 0.2
+	done
+	if [ -z "$out" ]; then
+		result "$1-mem" FAIL "(debugfs video could not be read)"
+	elif [ -z "$m" ]; then
+		result "$1-mem" SKIP "(the loaded gc573 has no live-memory line in debugfs video: built before it)"
+	else
+		check "$1-mem" "$([ "$m" = "$DRV_MEM_ZERO" ]; echo $?)" "(live after the capture: $m)"
+	fi
+}
+
+# step_soak's sampler, a line a minute into $W/ds-mem.txt: UTC seconds;
+# MemAvailable, Slab, SUnreclaim (kB); the CPU ticks of gc573-aud (-
+# between captures) and of the driver's IRQ thread; busy:idle ticks
+ds_sampler_start() {
+	# one an aborted run left (only that loop: its command line)
+	vm "p=\$(cat $W/ds-sampler.pid 2>/dev/null) && grep -qs drop_caches /proc/\$p/cmdline && sudo kill \$p; rm -f $W/ds-sampler.pid $W/ds-mem.txt"
+	vm "sudo nohup bash -c 'while :; do
+		irq=\$(ps -eo pid,comm | awk '\''\$2 ~ /^irq\\/[0-9]+-gc573/ { print \$1; exit }'\'')
+		aud=\$(pgrep -x gc573-aud | head -1)
+		sync; echo 3 > /proc/sys/vm/drop_caches
+		printf \"%s %s %s %s %s %s %s\\n\" \$(date +%s) \
+			\$(awk '\''/^(MemAvailable|Slab|SUnreclaim):/ { printf \"%s \", \$2 }'\'' /proc/meminfo) \
+			\$(awk '\''{ print \$14 + \$15 }'\'' /proc/\${aud:-0}/stat 2>/dev/null || echo -) \
+			\$(awk '\''{ print \$14 + \$15 }'\'' /proc/\${irq:-0}/stat 2>/dev/null || echo -) \
+			\$(awk '\''/^cpu / { print \$2 + \$3 + \$4 + \$6 + \$7 + \$8, \$5 }'\'' /proc/stat | tr \" \" :)
+		sleep 60
+	done' > $W/ds-mem.txt 2>&1 < /dev/null & echo \$! > $W/ds-sampler.pid"
+}
+ds_sampler_stop() { vm "sudo kill \$(cat $W/ds-sampler.pid) && rm -f $W/ds-sampler.pid"; }
+
+# The sampler's lines ($1) judged from the first sample at minute 5 or
+# later taken during a capture to the last one taken during a capture
+# (what a capture's end frees must not hide growth): SUnreclaim < 2048 kB
+# and Slab < 4096 kB of growth, from 3 samples or more. $2: CLK_TCK, $3:
+# the VM's CPUs. Prints the figures; status 1 on a failure
+ds_memory_verdict() {
+	awk -v hz="$2" -v cpus="$3" '
+		NF >= 7 { n++; t[n] = $1; avail[n] = $2; slab[n] = $3; sunr[n] = $4; irq[n] = $6
+			split($7, c, ":"); busy[n] = c[1]; idle[n] = c[2]
+			if ($5 != "-") { nc++; if (!f) f = n; if (!a && n >= 6) a = n; l = n } }
+		END {
+			if (!a) a = f
+			if (!(n >= 3 && a && l > a)) {
+				printf "%d samples, %d of them during a capture: too few to judge", n, nc
+				exit 1
+			}
+			ds = slab[l] - slab[a]; du = sunr[l] - sunr[a]; dm = avail[l] - avail[a]
+			wall = t[l] - t[a]
+			printf "%d samples over %.0f min, %d during a capture; from sample %d to %d: Slab %+d kB, SUnreclaim %+d kB, MemAvailable %+d kB", n, (t[n] - t[1]) / 60, nc, a, l, ds, du, dm
+			if (wall > 0 && irq[l] != "-" && irq[a] != "-")
+				printf "; CPU: IRQ thread %.2f %%", (irq[l] - irq[a]) / hz / wall * 100
+			if (busy[l] + idle[l] > busy[a] + idle[a])
+				printf ", VM total %.1f %% of %d CPUs", (busy[l] - busy[a]) * 100 / (busy[l] - busy[a] + idle[l] - idle[a]), cpus
+			exit !(du < 2048 && ds < 4096)
+		}' <<< "$1"
+}
+
+ds_memory() {
+	local sm out rc
+	sm=$(vm "cat $W/ds-mem.txt")
+	echo "$sm" | awk 'NR == 1 || NR % 10 == 0 { print "  mem: " $0 }'
+	out=$(ds_memory_verdict "$sm" "$(vm getconf CLK_TCK)" "$(vm nproc)")
+	rc=$?
+	# KASAN's quarantine keeps freed objects: figures only there (step_soak)
+	if vm "grep -qx 'CONFIG_KASAN=y' /boot/config-\$(uname -r)"; then
+		result drvsoak-memory SKIP "(KASAN kernel, figures only: $out)"
+	else
+		check drvsoak-memory $rc "($out)"
+	fi
+}
+
+step_drvsoak() {
+	local rot=() c n k name tag t0 secs captured=0 lost=""
+	IFS=, read -r -a rot <<< "$DRVSOAK_ROTATION"
+	for c in "${rot[@]}"; do
+		case " $DS_CHANGES " in
+		*" $c "*) ;;
+		*)
+			result drvsoak-rotation FAIL "(unknown change '$c' in the rotation; known: $DS_CHANGES)"
+			return
+			;;
+		esac
+	done
+	[ "${#rot[@]}" -gt 0 ] || { result drvsoak-rotation FAIL "(no changes in the rotation)"; return; }
+	n=$((DRVSOAK_SECS / DRVSOAK_EVERY))
+	[ "$n" -ge 1 ] || n=1
+	# the EDID in use (the default) read back, and one with another serial
+	# number (tests/obs-events.py edid_prepare)
+	if ! vm "mkdir -p $W && v4l2-ctl -d $vdev --get-edid=file=$W/ds-edid-default.bin,format=raw > /dev/null &&
+		python3 -c \"import sys; d=bytearray(open(sys.argv[1],'rb').read()); d[0x0c]^=0x5a; d[0x7f]=-sum(d[0:0x7f]) & 0xff; open(sys.argv[2],'wb').write(d)\" $W/ds-edid-default.bin $W/ds-edid-other.bin"; then
+		result drvsoak-edid FAIL "(the EDID in use could not be read back: no images for the EDID changes)"
+		return
+	fi
+	DS_MODE=1920x1080 DS_RATE=60 DS_EDID=default
+	echo "  drvsoak: $DRVSOAK_SECS s from $(date -u '+%H:%M:%S UTC'), $n segments of $DRVSOAK_EVERY s; rotation $DRVSOAK_ROTATION"
+	ds_sampler_start
+	t0=$(date +%s)
+	for k in $(seq 0 $((n - 1))); do
+		name=start
+		[ "$k" = 0 ] || name=${rot[$(((k - 1) % ${#rot[@]}))]}
+		tag=ds$k-$name
+		while [ "$(date +%s)" -lt $((t0 + k * DRVSOAK_EVERY)) ]; do sleep 0.5; done
+		echo "  -- segment $k at +$(($(date +%s) - t0)) s: $name, from $DS_MODE@$DS_RATE with the $DS_EDID EDID"
+		ev "drvsoak segment $k: $name"
+		if ! ds_change "$name"; then
+			result "$tag-step" FAIL "($DS_NOTE)"
+			lost+=" $k"
+			continue
+		fi
+		[ "$name" != sleep ] || check "$tag-loss" "$([ "$DS_LOSS" != none ]; echo $?)" \
+			"($([ "$DS_LOSS" = none ] && echo 'QUERY_DV_TIMINGS still gave timings 8 s after the output off' ||
+				echo "the loss reported $DS_LOSS ms after the output off"))"
+		if ! ds_relock "$tag" "$name"; then
+			result "$tag-capture" FAIL "(no lock: the segment has no capture)"
+			lost+=" $k"
+			continue
+		fi
+		if ! ds_av_on; then
+			result "$tag-source" FAIL "($DS_NOTE)"
+			lost+=" $k"
+			continue
+		fi
+		secs=$((t0 + (k + 1) * DRVSOAK_EVERY - DS_MARGIN - $(date +%s)))
+		[ "$secs" -ge "$DS_MIN_CAP" ] || secs=$DS_MIN_CAP
+		ds_capture "$tag" "$secs"
+		captured=$((captured + 1))
+		vm "sudo grep -E '^(stream|stats):' $dbgdir/video" | sed 's/^/  /'
+		ds_stops "$tag"
+		ds_mem "$tag"
+	done
+	ds_sampler_stop
+	ds_memory
+	ds_players_off
+	if [ "$DS_EDID" != default ]; then
+		vm "v4l2-ctl -d $vdev --set-edid=file=$W/ds-edid-default.bin,format=raw" > /dev/null
+		sleep 1
+		wait_connected 10
+		DS_EDID=default
+	fi
+	check drvsoak-edid "$(vm "v4l2-ctl -d $vdev --get-edid=file=$W/ds-edid-end.bin,format=raw > /dev/null &&
+		[ \"\$(sha256sum < $W/ds-edid-end.bin)\" = \"\$(sha256sum < $W/ds-edid-default.bin)\" ]"; echo $?)" \
+		"(the image read back at the start in use at the end)"
+	DS_MODE=1920x1080 DS_RATE=60
+	ds_show
+	ds_players_off
+	ds_stops drvsoak
+	check drvsoak-segments "$([ "$captured" = "$n" ]; echo $?)" \
+		"($captured of $n segments had their capture (each judged above)${lost:+; none in segments$lost}; $DRVSOAK_EVERY s each, the last change due at +$(((n - 1) * DRVSOAK_EVERY)) s)"
 }
 
 # M5: the driver's A/V timing across source changes that restart the

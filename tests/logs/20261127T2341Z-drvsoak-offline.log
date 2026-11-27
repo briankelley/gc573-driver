@@ -1,0 +1,84 @@
+# tests/live.sh drvsoak: offline validation before any run with the card
+# (host, no device touched; 2026-11-27, during the 24 h host soak, niced)
+#
+# 1. tests/live-lib-check.sh on this tree: every check, the drvsoak ones
+#    among them, with the negative controls the coordinator asked for:
+#    - a made-up sequence gap (one frame lost from a made-up 20 s capture,
+#      through ds_capture and the real live-av.py): video and exact FAIL
+#      (live-drvsoak-gap);
+#    - a relock after its budget (made-up lock windows, short budgets): FAIL,
+#      as do none, one in another mode and a res-* one after its own budget
+#      (live-drvsoak-relock);
+#    - a missing RESULT line: the checker dies (no samples), STEP-check
+#      FAIL; gc573-aud without its RESULT line (exit 1), capture FAIL
+#      (live-drvsoak-noresult);
+#    - a stops count that stays above 0 (and one that cannot be read): FAIL
+#      (live-drvsoak-stops).
+#    Each control passes here because the step's judge failed it.
+# 2. The same checks against a copy of live.sh with four judges broken
+#    (the diff below): each broken judge makes its check fail.
+#
+## 1. tests/live-lib-check.sh (this tree)
+PASS live-no-lib-source (0 lines source tests/lib.sh)
+PASS live-own-kmsg-mark (kmsg_mark after the patterns: 1)
+PASS live-kmsg-patterns (KMSG_BAD 411 characters, KMSG_DRV_BAD 'gc573 [^ ]+: .*(error|timeout|not ready|...')
+PASS live-put-imports (14 files put; not put: none)
+PASS live-av-results-dead (a checker's traceback alone: R x-check FAIL (the checker gave no RESULT line: ModuleNotFoundError: No module named 'scrub'))
+PASS live-av-results-empty (no output, and output without RESULT: empty R x-check FAIL (the checker gave no RESULT line: no output);info R x-check FAIL (the checker gave no RESULT line: INFO no result here);)
+PASS live-av-results-ok (a RESULT line: 0 x-check results)
+PASS live-remnant-runs (  frames: seq 0-0 sig=00000000000000aa (1, the first at ts_ms 5.000);  frames: seq 1-2 sig=00000000000000bb (2, the first at ts_ms 21.700);  driver: stats: irqs 10 frames 3 skipped 1;size 1280 720;)
+PASS live-remnant-kept (  kept: seq 0 at 16.7 ms after STREAMON, 4516.7 ms after the lock, sig=00000000000000aa /w;  kept: seq 1 at 33.4 ms after STREAMON, 4533.4 ms after the lock, sig=00000000000000bb /w;AV r720 RESULT a-content PASS (vm: python3 /w/remnant-frames.py /w/remnant-a.YUYV 1920 108;R r0-a-content FAIL (gc573-cap kept no frame);)
+PASS live-remnant-order (runs 0 16.7 4516.7 black;1 33.4 4533.4 expected; order1 OK black expected;INFO black start: 1 frames (seq 0-0), the pattern from seq 1, 33.4 ms after STREAMON, 4533.4 ms after the lock; order2 OK expected; order3 BAD black expected black; order4 BAD other expected; order5 BAD black expected, not every change kept;INFO black start: 5 frames (seq 0-4), the pattern from seq 5, 2 ms after STREAMON, - ms after the lock; )
+PASS live-soak-samples (samples, RESULT cpu lines, RESULT driver-counters lines: s0 1 1;s3 1 1;s8 1 1;)
+PASS live-drvsoak-obssoak (budgets: res-* 12 s, else 20 s; obs-events.py WAIT_SELF 12, TIMEOUT 20; rotation sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default; obssoak's sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default)
+PASS live-drvsoak-mode (60 1920x1080@60.00;5994 1920x1080@59.94;720 1280x720@60.00;none [];)
+PASS live-drvsoak-relock (intime PASS (locked in 1920x1080@59.94 337 ms after the step and held 1 s; budget 2 s);late FAIL (locked in 1920x1080@59.94 2569 ms after the step and held 1 s; budget 2 s);never FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done meanwhil;othermode FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done mean;reslate FAIL (locked in 1280x720@60 1526 ms after the step and held 1 s; budget 1 s);flap PASS (locked in 1920x1080@59.94 1043 ms after the step and held 1 s; budget 2 s);)
+PASS live-drvsoak-capture (the made-up capture: 11 PASS, 0 FAIL of capture, live-av.py's 9 and counters; R ds1-syn-exact PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 1197 ;R ds1-syn-avsync PASS (20 flashes over 0.3 min: offset +30.042 ms (std 0.000, min +30.042, max +30.042), drift -0.0000 m;)
+PASS live-drvsoak-gap (one frame lost: R ds1-gap-video FAIL (1196 frames, 1 sequence gaps, interval 16.667 ms, 1 off by more than half a period, 1 by;R ds1-gap-exact FAIL (the driver: 1 sequence gaps, 1 frame intervals over 1.5 periods, 0 under half a period, ;)
+PASS live-drvsoak-noresult (R ds1-dead-check FAIL (the checker gave no RESULT line: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmp.3rUwN0aeGa/ds.raw';R ds1-nores-capture FAIL (20 s of 1920x1080@60, exit 1: PARAMS pcm=made-up rate=48000 channels=2 period=480 buffer=9600 );)
+PASS live-drvsoak-stops (R zero-stops PASS (debugfs gc573/stops 0);R one-stops FAIL (debugfs gc573/stops 1 after 5 s: every system sleep is refused;R later-stops PASS (debugfs gc573/stops 0 after 600 ms);R none-stops FAIL (debugfs gc573/stops could not be read);)
+PASS live-drvsoak-counters (R same-counters PASS (audio: periods +800 pauses +0 filled +0 starts +0 stops +0 stop_sett;R late-counters FAIL (audio: periods +800 pauses +0 filled +0 starts +0 stops +0 stop_sett;R restart-counters FAIL (audio: periods +800 pauses +0 filled +0 starts +0 stops +0 stop_s;R unread-counters FAIL (audio: none read; late unreadable; order unreadable; bad_done unre;)
+PASS live-drvsoak-memory (flat 0;grow 1;few 1;)
+FAILS 0
+rc 0
+
+## 2. the same checks against .claude/scratch/live-mutant.sh: diff tests/live.sh live-mutant.sh
+2278c2278
+< 	check "$tag-relock" "$([ "$t" -le $((b * 1000)) ]; echo $?)" \
+---
+> 	check "$tag-relock" "$([ "$t" -le $((b * 100000)) ]; echo $?)" \
+2317c2317
+< 		late|order|bad_done|stop_missing) [ "$x" = "$y" ] || bad+=" $n +$((y - x));" ;;
+---
+> 		order|bad_done|stop_missing) [ "$x" = "$y" ] || bad+=" $n +$((y - x));" ;;
+2350c2350
+< 	av_results "$tag" "$out"
+---
+> 	echo "$out" | grep -v "^RESULT"
+2370c2370
+< 	check "$1-stops" "$([ "$n" = 0 ]; echo $?)" "(debugfs gc573/stops $what)"
+---
+> 	check "$1-stops" 0 "(debugfs gc573/stops $what)"
+## GC573_LIVE=live-mutant.sh tests/live-lib-check.sh
+PASS live-no-lib-source (0 lines source tests/lib.sh)
+PASS live-own-kmsg-mark (kmsg_mark after the patterns: 1)
+PASS live-kmsg-patterns (KMSG_BAD 411 characters, KMSG_DRV_BAD 'gc573 [^ ]+: .*(error|timeout|not ready|...')
+PASS live-put-imports (14 files put; not put: none)
+PASS live-av-results-dead (a checker's traceback alone: R x-check FAIL (the checker gave no RESULT line: ModuleNotFoundError: No module named 'scrub'))
+PASS live-av-results-empty (no output, and output without RESULT: empty R x-check FAIL (the checker gave no RESULT line: no output);info R x-check FAIL (the checker gave no RESULT line: INFO no result here);)
+PASS live-av-results-ok (a RESULT line: 0 x-check results)
+PASS live-remnant-runs (  frames: seq 0-0 sig=00000000000000aa (1, the first at ts_ms 5.000);  frames: seq 1-2 sig=00000000000000bb (2, the first at ts_ms 21.700);  driver: stats: irqs 10 frames 3 skipped 1;size 1280 720;)
+PASS live-remnant-kept (  kept: seq 0 at 16.7 ms after STREAMON, 4516.7 ms after the lock, sig=00000000000000aa /w;  kept: seq 1 at 33.4 ms after STREAMON, 4533.4 ms after the lock, sig=00000000000000bb /w;AV r720 RESULT a-content PASS (vm: python3 /w/remnant-frames.py /w/remnant-a.YUYV 1920 108;R r0-a-content FAIL (gc573-cap kept no frame);)
+PASS live-remnant-order (runs 0 16.7 4516.7 black;1 33.4 4533.4 expected; order1 OK black expected;INFO black start: 1 frames (seq 0-0), the pattern from seq 1, 33.4 ms after STREAMON, 4533.4 ms after the lock; order2 OK expected; order3 BAD black expected black; order4 BAD other expected; order5 BAD black expected, not every change kept;INFO black start: 5 frames (seq 0-4), the pattern from seq 5, 2 ms after STREAMON, - ms after the lock; )
+PASS live-soak-samples (samples, RESULT cpu lines, RESULT driver-counters lines: s0 1 1;s3 1 1;s8 1 1;)
+PASS live-drvsoak-obssoak (budgets: res-* 12 s, else 20 s; obs-events.py WAIT_SELF 12, TIMEOUT 20; rotation sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default; obssoak's sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default)
+PASS live-drvsoak-mode (60 1920x1080@60.00;5994 1920x1080@59.94;720 1280x720@60.00;none [];)
+FAIL live-drvsoak-relock (intime PASS (locked in 1920x1080@59.94 356 ms after the step and held 1 s; budget 2 s);late PASS (locked in 1920x1080@59.94 2532 ms after the step and held 1 s; budget 2 s);never FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done meanwhil;othermode FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done mean;reslate PASS (locked in 1280x720@60 1513 ms after the step and held 1 s; budget 1 s);flap PASS (locked in 1920x1080@59.94 1036 ms after the step and held 1 s; budget 2 s);)
+FAIL live-drvsoak-capture (the made-up capture: 2 PASS, 0 FAIL of capture, live-av.py's 9 and counters; )
+FAIL live-drvsoak-gap (one frame lost: )
+FAIL live-drvsoak-noresult (R ds1-nores-capture FAIL (20 s of 1920x1080@60, exit 1: PARAMS pcm=made-up rate=48000 channels=2 period=480 buffer=9600 );)
+FAIL live-drvsoak-stops (R zero-stops PASS (debugfs gc573/stops 0);R one-stops PASS (debugfs gc573/stops 1 after 5 s: every system sleep is refused;R later-stops PASS (debugfs gc573/stops 0 after 600 ms);R none-stops PASS (debugfs gc573/stops could not be read);)
+FAIL live-drvsoak-counters (R same-counters PASS (audio: late +0 periods +800 pauses +0 filled +0 starts +0 stops +0 s;R late-counters PASS (audio: late +1 periods +800 pauses +0 filled +0 starts +0 stops +0 s;R restart-counters FAIL (audio: late +0 periods +800 pauses +0 filled +0 starts +0 stops +;R unread-counters FAIL (audio: none read; late unreadable; order unreadable; bad_done unre;)
+PASS live-drvsoak-memory (flat 0;grow 1;few 1;)
+FAILS 6
+rc 1
