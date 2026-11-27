@@ -140,7 +140,9 @@
 #             soak of each kernel the release names (in its matrix VM, no
 #             OBS there): GC573_DRVSOAK_SECS (1800) in segments of
 #             GC573_DRVSOAK_EVERY (180) s, each after the first opened by
-#             the next change of GC573_DRVSOAK_ROTATION (obssoak's): the
+#             the next change of GC573_DRVSOAK_ROTATION (obssoak's), made
+#             under a stream (gc573-cap -X -r: the stream policy's outcome,
+#             no DMA outside the queued images, the restart): the
 #             relock within obssoak's budget with no recovery, then one
 #             gc573-aud -V -P capture of avsync.sh --pattern for the rest
 #             of the segment, never reopened (live-av.py --exact: sequence
@@ -2109,6 +2111,12 @@ step_soak() {
 #                  the source starts again once the output reports
 #                  connected. vm() closes the test players for any S_EDID,
 #                  so the source starts again in the mode after each
+# Each change runs under a stream, as OBS's would (gc573-cap -X -r from 3 s
+# before the step: step_change's checks): the stream policy's outcome
+# (ds_xkind: it carries on through a loss and a lock in its size, fails
+# when the 1 s hold at other timings ends, sees nothing at the driver's
+# no-op), no DMA outside the queued images, and the restart at the new
+# timings with every interval within 10 % of the input's.
 # The relock: QUERY_DV_TIMINGS reports the new mode, DS_STABLE s without a
 # break, from within obssoak's budget of the change's host step
 # (tests/obs-events.py's WAIT_SELF for res-*, 12 s, else TIMEOUT, 20 s).
@@ -2193,6 +2201,125 @@ ds_time_to_loss() {
 ds_players_off() {
 	"$ROOT/tools/testsrc/avsync.sh" --off
 	"$ROOT/tools/testsrc/show.sh" --off
+}
+
+# The stream across a change, as OBS's would run (step_change's checks):
+# gc573-cap -X -r from DS_XPRE s before the change's step. What the stream
+# policy (spec/hdmi-chips.md "Stream policy on input changes") gives for the
+# change $1:
+#   carry  the stream carries on through it (a loss, a lock in the stream's
+#          size: sleep, rate-*, a hot-plug): no DQBUF error, frames after
+#          its last SOURCE_CHANGE
+#   error  other timings (res-*): the DQBUF error when the 1 s hold ends,
+#          0.9-1.6 s after the last SOURCE_CHANGE (the lock)
+#   none   the driver's no-op (edid-same): no SOURCE_CHANGE, no error,
+#          frames to the end
+ds_xkind() {
+	case $1 in
+	res-*) echo error ;;
+	edid-same) echo none ;;
+	*) echo carry ;;
+	esac
+}
+DS_XPRE=3
+DS_XFILE=/tmp/gc573-live-ds-x.txt
+
+# gc573-cap -X -r in the background for the change $1, DS_XPRE s before its
+# step: YUYV, 4 buffers (one held back, every tail pattern-filled: no DMA
+# outside the queued images), the input-change part until 5 s after the
+# last SOURCE_CHANGE, a DQBUF error after one, or DS_XSECS (45 s; 10 s for
+# edid-same, where none comes); then the restart: the lock, its timings set,
+# 60 frames
+ds_xstart() {
+	DS_XSECS=45
+	[ "$(ds_xkind "$1")" != none ] || DS_XSECS=10
+	vm "sudo $W/gc573-cap -d $vdev -f YUYV -b 4 -n 60 -X $DS_XSECS -r -D $dbgdir/video" > "$DS_XFILE" 2>&1 &
+	DS_XPID=$!
+	sleep "$DS_XPRE"
+}
+
+# The stream across the change $2 (segment tag $1) judged from gc573-cap's
+# output ($3) and exit status ($4): the policy's outcome (ds_xkind) and no
+# DMA outside the queued images ($1-stream); the restart at DS_MODE, every
+# interval within 10 % of the input's ($1-restart). gc573-cap's own FAIL
+# lines fail, but for "no SOURCE_CHANGE" where none is the outcome
+ds_xjudge() {
+	local tag=$1 want line why="" ev evl err after frames lastf held ht tails bad cl fps
+	want=$(ds_xkind "$2")
+	line=$(sed -n 's/^RESULT change //p' <<< "$3" | tail -1)
+	if [ -z "$line" ]; then
+		result "$tag-stream" FAIL "(gc573-cap gave no RESULT change line, exit $4: $(grep -m2 -E 'FAIL|gc573-cap|[Ee]rror' <<< "$3" | tr '\n' ' '))"
+		result "$tag-restart" FAIL "(no stream across the change to restart)"
+		return
+	fi
+	kv() { grep -oE "(^| )$1=-?[0-9]+" <<< "$line" | head -1 | sed 's/.*=//'; }
+	ev=$(kv events) evl=$(kv last_event_ms) err=$(kv dqbuf_error_ms) after=$(kv frames_after_last_event)
+	frames=$(kv frames) lastf=$(kv last_frame_ms)
+	held=$(kv held_blocks_changed) ht=$(kv held_tail_words_changed) tails=$(kv tails_changed)
+	case $want in
+	carry)
+		[ "${ev:-0}" -ge 1 ] || why+=" no SOURCE_CHANGE;"
+		[ "${err:-0}" -lt 0 ] || why+=" a DQBUF error at ${err:-?} ms, where the stream carries on;"
+		[ "${after:-0}" -ge 60 ] || why+=" ${after:-no} frames after the last SOURCE_CHANGE (60 or more);"
+		;;
+	error)
+		[ "${ev:-0}" -ge 1 ] || why+=" no SOURCE_CHANGE;"
+		if [ "${err:--1}" -lt 0 ]; then
+			why+=" no DQBUF error at other timings;"
+		elif [ $((err - ${evl:-0})) -lt 900 ] || [ $((err - ${evl:-0})) -gt 1600 ]; then
+			why+=" the DQBUF error $((err - ${evl:-0})) ms after the last SOURCE_CHANGE (the 1 s hold: 900-1600);"
+		fi
+		;;
+	none)
+		[ "${ev:-1}" = 0 ] || why+=" ${ev:-?} SOURCE_CHANGE where the driver does nothing;"
+		[ "${err:-0}" -lt 0 ] || why+=" a DQBUF error at ${err:-?} ms;"
+		[ "${frames:-0}" -ge $(((DS_XSECS - 1) * 50)) ] && [ "${lastf:-0}" -ge $((DS_XSECS * 1000 - 500)) ] ||
+			why+=" ${frames:-0} frames, the last at ${lastf:-?} ms of $DS_XSECS s;"
+		;;
+	esac
+	[ "${held:-1}" = 0 ] && [ "${ht:-1}" = 0 ] && [ "${tails:-1}" = 0 ] ||
+		why+=" DMA outside the queued images (held blocks ${held:-?}, held tail words ${ht:-?}, tails ${tails:-?});"
+	bad=$(grep '^FAIL' <<< "$3" | grep -v "FAIL change: no SOURCE_CHANGE within $DS_XSECS s" | head -2 | tr '\n' ' ')
+	if [ "$want" != none ] && grep -q '^FAIL change: no SOURCE_CHANGE' <<< "$3"; then
+		bad+="no SOURCE_CHANGE (gc573-cap) "
+	fi
+	[ -z "$bad" ] || why+=" gc573-cap: $bad;"
+	if [ -n "$why" ]; then
+		result "$tag-stream" FAIL "($want expected:$why $line)"
+	else
+		result "$tag-stream" PASS "($want, as the stream policy has it; no DMA outside the queued images: $line)"
+	fi
+	cl=$(grep '^RESULT capture ' <<< "$3" | tail -1)
+	fps=$(grep '^LOCK ' <<< "$3" | tail -1 | sed -nE 's/.* fps=([0-9.]+) .*/\1/p')
+	check "$tag-restart" "$(awk -v fps="${fps:-0}" -v l="$cl" -v m="$DS_MODE" 'BEGIN {
+		n = split(l, f, " "); for (i = 1; i <= n; i++) { split(f[i], kv, "="); v[kv[1]] = kv[2] }
+		want = fps ? 1000 / fps : 0
+		exit !(want && index(l, " " m " ") && v["frames"] >= 60 && v["seq_gaps"] == 0 &&
+			v["min"] >= want * 0.9 && v["max"] <= want * 1.1) }'; echo $?)" \
+		"(the restart at $DS_MODE@$DS_RATE: $(grep -oE 'fmt=[^ ]+ [0-9x]+ frames=[0-9]+ seq_gaps=[0-9]+' <<< "$cl" || echo 'no capture'), intervals $(grep -oE 'min=[0-9.]+ max=[0-9.]+' <<< "$cl" || echo -) ms, the input's $(awk -v f="${fps:-0}" 'BEGIN { if (f) printf "%.3f", 1000 / f; else print "?" }') ms, within 10 %)"
+}
+
+# gc573-cap's end (waited for up to 120 s: the input-change part, the wait
+# for a lock and the restart take well under that), its lines, and its
+# checks (ds_xjudge). Status 1 if it did not end: the stream is left as it
+# is (no kill: a stream stuck in the driver must not be torn down by us),
+# and the soak stops
+ds_xend() {
+	local i rc=hung
+	for i in $(seq 1200); do
+		if ! kill -0 "$DS_XPID" 2>/dev/null; then
+			wait "$DS_XPID"
+			rc=$?
+			break
+		fi
+		sleep 0.1
+	done
+	grep -E '^(INFO change|RESULT|FAIL|LOCK|NOLOCK|gc573-cap)' "$DS_XFILE" | sed 's/^/  x: /'
+	if [ "$rc" = hung ]; then
+		result "$1-stream" FAIL "(gc573-cap across the change had not ended 120 s after it: left as it is; the soak stops here)"
+		return 1
+	fi
+	ds_xjudge "$1" "$2" "$(cat "$DS_XFILE")" "$rc"
 }
 
 # show.sh in DS_MODE at DS_RATE, retried while the output comes back, as
@@ -2450,7 +2577,7 @@ ds_memory() {
 }
 
 step_drvsoak() {
-	local rot=() c n k name tag t0 secs captured=0 lost=""
+	local rot=() c n k name tag t0 secs captured=0 lost="" relocked hung=0
 	IFS=, read -r -a rot <<< "$DRVSOAK_ROTATION"
 	for c in "${rot[@]}"; do
 		case " $DS_CHANGES " in
@@ -2482,15 +2609,21 @@ step_drvsoak() {
 		while [ "$(date +%s)" -lt $((t0 + k * DRVSOAK_EVERY)) ]; do sleep 0.5; done
 		echo "  -- segment $k at +$(($(date +%s) - t0)) s: $name, from $DS_MODE@$DS_RATE with the $DS_EDID EDID"
 		ev "drvsoak segment $k: $name"
+		# the change under a stream (none before the first segment)
+		[ "$k" = 0 ] || ds_xstart "$name"
 		if ! ds_change "$name"; then
 			result "$tag-step" FAIL "($DS_NOTE)"
+			[ "$k" = 0 ] || ds_xend "$tag" "$name" || { hung=1; break; }
 			lost+=" $k"
 			continue
 		fi
 		[ "$name" != sleep ] || check "$tag-loss" "$([ "$DS_LOSS" != none ]; echo $?)" \
 			"($([ "$DS_LOSS" = none ] && echo 'QUERY_DV_TIMINGS still gave timings 8 s after the output off' ||
 				echo "the loss reported $DS_LOSS ms after the output off"))"
-		if ! ds_relock "$tag" "$name"; then
+		relocked=1
+		ds_relock "$tag" "$name" || relocked=0
+		[ "$k" = 0 ] || ds_xend "$tag" "$name" || { hung=1; break; }
+		if [ "$relocked" = 0 ]; then
 			result "$tag-capture" FAIL "(no lock: the segment has no capture)"
 			lost+=" $k"
 			continue
@@ -2510,6 +2643,10 @@ step_drvsoak() {
 	done
 	ds_sampler_stop
 	ds_memory
+	if [ "$hung" = 1 ]; then
+		result drvsoak-segments FAIL "(stopped in segment $k: the stream across its change did not end; the EDID, the source and the stops count left as they are)"
+		return
+	fi
 	ds_players_off
 	if [ "$DS_EDID" != default ]; then
 		vm "v4l2-ctl -d $vdev --set-edid=file=$W/ds-edid-default.bin,format=raw" > /dev/null

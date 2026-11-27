@@ -13,7 +13,8 @@
 # RESULT lines with fewer than 7 samples too; and the drvsoak step's
 # budgets (obssoak's) and its judges on made-up input, the negative
 # controls among them: a sequence gap, a relock after its budget, a
-# missing RESULT line and a stops count that stays above 0 must fail.
+# missing RESULT line, a stops count that stays above 0 and a stream that
+# does not do what the stream policy says across a change must fail.
 # Usage: tests/live-lib-check.sh   (PASS/FAIL lines; exit 1 on a failure)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -372,6 +373,54 @@ check live-drvsoak-counters "$(grep -q '^R same-counters PASS (audio: periods +8
 	grep -q '^R restart-counters FAIL .*video input_restarts 2 .* -> input_restarts 3' <<< "$out" &&
 	grep -q '^R unread-counters FAIL .*late unreadable;' <<< "$out"; echo $?)" \
 	"($(grep -- '-counters ' <<< "$out" | cut -c1-90 | tr '\n' ';'))"
+
+# The stream across a change (gc573-cap -X -r) on made-up output, with
+# negative controls: a DQBUF error where the stream carries on, none where
+# other timings must end it, a hold too short, DMA outside the queued
+# images, an event where the driver does nothing, no RESULT line (a dead
+# gc573-cap), and a restart with an interval off or in another size
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(for f in ds_xkind ds_xjudge; do sed -n "/^$f() {/,/^}/p" "$1"; done)
+result() { echo "R $1 $2 $3"; }
+check() { if [ "$2" = 0 ]; then result "$1" PASS "$3"; else result "$1" FAIL "$3"; fi; }
+x() {	# key=value changes to a RESULT change line; then LOCK and the restart
+	local l kv
+	l='fmt=YUYV 1920x1080 frames=900 event_ms=3010 events=2 last_event_ms=11200 frames_after_event=420'
+	l+=' frames_after_last_event=300 last_frame_ms=16190 dqbuf_error_ms=-1 held_blocks_changed=0'
+	l+=' held_tail_words_changed=0 tails_changed=0'
+	for kv in "$@"; do l=$(sed -E "s/(^| )${kv%%=*}=[^ ]*/\1$kv/" <<< "$l"); done
+	echo 'INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes'
+	echo "RESULT change $l"
+	echo "LOCK after_ms=5 ${XM:-1920x1080}p pixelclock=148500000 flags=0x6 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3"
+	echo "RESULT capture fmt=YUYV ${XM:-1920x1080} frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.500 max=${XMAX:-16.800} ch0_bytes=4147200 distinct_frames=60"
+}
+DS_MODE=1920x1080 DS_RATE=60 DS_XSECS=45 XM="" XMAX=""
+ds_xjudge cok sleep "$(x)" 0
+ds_xjudge cerr sleep "$(x dqbuf_error_ms=12000)" 0
+ds_xjudge cdma sleep "$(x held_blocks_changed=4; echo 'FAIL change: DMA outside the queued images')" 1
+DS_MODE=1280x720 XM=1280x720
+ds_xjudge eok res-720p "$(x last_event_ms=5000 dqbuf_error_ms=6050 frames_after_last_event=0)" 0
+ds_xjudge ecarry res-720p "$(x last_event_ms=5000)" 0
+ds_xjudge eshort res-720p "$(x last_event_ms=5000 dqbuf_error_ms=5300)" 0
+DS_MODE=1920x1080 XM="" DS_XSECS=10
+ds_xjudge nok edid-same "$(x events=0 event_ms=-1 last_event_ms=-1 frames_after_event=0 frames_after_last_event=0 frames=597 last_frame_ms=9990
+	echo 'FAIL change: no SOURCE_CHANGE within 10 s')" 1
+ds_xjudge nevent edid-same "$(x events=1 frames=597 last_frame_ms=9990)" 0
+DS_XSECS=45
+ds_xjudge dead sleep 'gc573-cap: VIDIOC_STREAMON: Device or resource busy' 2
+XMAX=40.000
+ds_xjudge rivl sleep "$(x)" 0
+XMAX="" XM=1280x720
+ds_xjudge rsize sleep "$(x)" 0
+EOF
+)
+x() { grep -q "^R $1-$2 $3 " <<< "$out"; }
+check live-drvsoak-xstream "$(x cok stream PASS && x cok restart PASS && x cerr stream FAIL && x cdma stream FAIL &&
+	x eok stream PASS && x eok restart PASS && x ecarry stream FAIL && x eshort stream FAIL &&
+	x nok stream PASS && x nok restart PASS && x nevent stream FAIL &&
+	x dead stream FAIL && x dead restart FAIL && x rivl stream PASS && x rivl restart FAIL &&
+	x rsize restart FAIL; echo $?)" \
+	"($(grep -E '^R [a-z]+-(stream|restart) ' <<< "$out" | awk '{ printf "%s %s; ", $2, $3 }'))"
 
 # The run's memory verdict on made-up sampler lines: flat passes;
 # SUnreclaim growing 3 MB from minute 5 fails; two samples are too few
