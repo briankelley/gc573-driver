@@ -65,6 +65,7 @@
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
 #include <linux/interrupt.h>
+#include <linux/jiffies.h>
 #include <linux/kernel.h>
 #include <linux/moduleparam.h>
 #include <linux/pci.h>
@@ -259,9 +260,14 @@ void gc573_audio_irq(struct gc573 *gc, u32 pending, u32 done, u64 ns)
 	if (pending & GC573_INT_AUD_STOP) {
 		a->st.stops++;
 		complete(&a->stopped);
-		/* confirmed (tests only, bit 5: counted as without INT bit 4) */
+		/*
+		 * confirmed (tests only: exp_stop_fault bit 5 counts it as
+		 * without INT bit 4; exp_pm bit 4 leaves the count to the sync
+		 * or a settle)
+		 */
 		if (a->stop_counted &&
-		    !(READ_ONCE(gc573_exp_stop_fault) & GC573_STOP_FAULT_AUD_SYNC)) {
+		    !(READ_ONCE(gc573_exp_stop_fault) & GC573_STOP_FAULT_AUD_SYNC) &&
+		    !(READ_ONCE(gc573_exp_pm) & GC573_EXP_PM_INT4_KEEP)) {
 			a->stop_counted = false;
 			gc573_stop_end();
 		}
@@ -447,7 +453,11 @@ static int gc573_pcm_trigger(struct snd_pcm_substream *ss, int cmd)
 		/* a domain reset in progress may have stopped it, silently */
 		if (gc573_rd(gc, GC573_DMA_RUN) & GC573_DMA_RUN_AUDIO) {
 			a->stopping = true;
-			/* until INT bit 4 or the sync's verdict: no system sleep */
+			a->stop_at = jiffies;
+			/*
+			 * until INT bit 4, the sync's verdict or a settle
+			 * (gc573_audio_stop_settle()): no system sleep
+			 */
 			if (!a->stop_counted) {
 				a->stop_counted = true;
 				gc573_stop_begin();
@@ -481,6 +491,43 @@ bool gc573_audio_stop_unconfirmed(struct gc573 *gc)
 		return false;
 	run = gc573_rd(gc, GC573_DMA_RUN);
 	return run == U32_MAX || (run & GC573_DMA_RUN_AUDIO);
+}
+
+/*
+ * A counted stop that INT bit 4 has not ended (review R3): confirmed as
+ * gc573_pcm_sync_stop() has it, by DMA_RUN without the audio DMA at least
+ * GC573_AUD_STOP_MS after the stop was asked for (the stop clears that bit
+ * itself; INT bit 4 follows within 38 us, spec/audio.md "Stop"). Ends its
+ * count, which otherwise waits for the program's next prepare, hw_params,
+ * hw_free or close, or the card's disconnect, with every system sleep
+ * refused meanwhile; the sync still gives its verdict when it comes. Not
+ * for a card dead or quiesced, nor under exp_stop_fault bit 5. For the PM
+ * notifier and the sleep backstop, gc573_cards_lock held.
+ */
+void gc573_audio_stop_settle(struct gc573 *gc)
+{
+	struct gc573_audio *a = &gc->aud;
+	bool settled = false;
+	u32 run = 0;
+
+	spin_lock_irq(&a->lock);
+	if (a->stop_counted && !a->dead && !READ_ONCE(gc->dma_dead) &&
+	    !(READ_ONCE(gc573_exp_stop_fault) & GC573_STOP_FAULT_AUD_SYNC) &&
+	    time_after(jiffies,
+		       a->stop_at + msecs_to_jiffies(GC573_AUD_STOP_MS))) {
+		run = gc573_rd(gc, GC573_DMA_RUN);
+		if (run != U32_MAX && !(run & GC573_DMA_RUN_AUDIO)) {
+			a->stop_counted = false;
+			a->st.stop_settled++;
+			settled = true;
+		}
+	}
+	spin_unlock_irq(&a->lock);
+	if (!settled)
+		return;
+	gc573_stop_end();
+	dev_info(&gc->pdev->dev, "audio stop: no INT bit 4 in %u ms, DMA_RUN %#010x: the audio DMA is off, so a system sleep need not wait for this stop\n",
+		 GC573_AUD_STOP_MS, run);
 }
 
 /*
@@ -583,9 +630,9 @@ static int gc573_aud_debugfs_show(struct seq_file *m, void *unused)
 	seq_printf(m, "regs: DMA_RUN %#010x AUDIO_DONE %#010x AUDIO_SAMPLE_PERIOD %#010x (%u Hz)\n",
 		   gc573_rd(gc, GC573_DMA_RUN), gc573_rd(gc, GC573_AUDIO_DONE),
 		   sp, gc573_aud_rate(sp));
-	seq_printf(m, "periods %llu silent %llu filled %llu pauses %u starts %u restarts %u stops %u stop_missing %u\n",
+	seq_printf(m, "periods %llu silent %llu filled %llu pauses %u starts %u restarts %u stops %u stop_missing %u stop_settled %u\n",
 		   st.periods, st.silent, st.filled, st.pauses, st.starts,
-		   st.restarts, st.stops, st.stop_missing);
+		   st.restarts, st.stops, st.stop_missing, st.stop_settled);
 	seq_printf(m, "order %u bad_done %u stale %u late %u interval_us %u..%u\n",
 		   st.order, st.bad_done, st.stale, st.late,
 		   st.interval_min_us == UINT_MAX ? 0 : st.interval_min_us,

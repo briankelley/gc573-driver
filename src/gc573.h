@@ -346,6 +346,7 @@ struct gc573_astats {
 	u32 pauses;			/* the FPGA's pacing paused (filled) */
 	u32 stops;			/* INT bit 4 */
 	u32 stop_missing;		/* stop without INT bit 4 */
+	u32 stop_settled;		/* counted stop ended by DMA_RUN */
 	u32 order;			/* AUDIO_DONE not the buffer expected */
 	u32 bad_done;			/* AUDIO_DONE neither 1 nor 2 */
 	u32 stale;			/* INT bit 5 while not running */
@@ -375,8 +376,12 @@ struct gc573_audio {
 	unsigned int rate;
 	bool running;			/* periods are being delivered */
 	bool stopping;			/* stopped, its sync's verdict not in */
-	/* that stop in gc573_stop_begin()'s count: until INT bit 4 or the sync */
+	/*
+	 * that stop in gc573_stop_begin()'s count: until INT bit 4, the sync,
+	 * or gc573_audio_stop_settle()
+	 */
 	bool stop_counted;
+	unsigned long stop_at;		/* jiffies: that stop was asked for */
 	bool dead;			/* quiesced: never start again */
 	bool resync;			/* restarted: fill the gap first */
 	unsigned int pause_us;		/* a late period: pause or latency? */
@@ -389,6 +394,8 @@ struct gc573_audio {
 
 struct gc573 {
 	struct pci_dev *pdev;
+	/* on gc573_cards (gc573_cards_lock): the probe's start to its teardown */
+	struct list_head node;
 	void __iomem *mmio;
 	int irq;
 	u32 fw_version;			/* VERSION, read before bus mastering */
@@ -454,6 +461,18 @@ struct gc573 {
 /* the teardown's stop, once done, holds its verdict that long */
 #define GC573_STOP_FAULT_HOLD		BIT(7)
 extern unsigned int gc573_exp_stop_fault;
+
+/*
+ * exp_pm (gc573_core.c), tests only: the system sleep guards on simulated
+ * state, the cards themselves idle
+ */
+#define GC573_EXP_PM_NOTIFY_OFF		BIT(0)	/* the notifiers let it through */
+#define GC573_EXP_PM_VIDEO		BIT(1)	/* a video stream found on */
+#define GC573_EXP_PM_AUDIO		BIT(2)	/* an audio stream found on */
+#define GC573_EXP_PM_STOP		BIT(3)	/* one stop more counted */
+/* an audio stop's INT bit 4 leaves its count to the sync or a settle */
+#define GC573_EXP_PM_INT4_KEEP		BIT(4)
+extern unsigned int gc573_exp_pm;
 
 /*
  * exp_mmio_ones (gc573_core.c), tests only: every register read returns
@@ -530,6 +549,7 @@ int gc573_audio_init(struct gc573 *gc);
 void gc573_audio_quiesce(struct gc573 *gc);
 bool gc573_audio_running(struct gc573 *gc);
 bool gc573_audio_stop_unconfirmed(struct gc573 *gc);
+void gc573_audio_stop_settle(struct gc573 *gc);
 void gc573_audio_reset_done(struct gc573 *gc);
 void gc573_audio_irq(struct gc573 *gc, u32 pending, u32 done, u64 ns);
 void gc573_audio_debugfs(struct gc573 *gc);
