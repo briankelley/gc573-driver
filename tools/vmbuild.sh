@@ -7,7 +7,8 @@
 # Usage: tools/vmbuild.sh [ACTION...]
 #   (none)        sync tree to the VM, clean W=1 build; any compiler warning fails,
 #                 and so does a modinfo dead_block other than the kernel's
-#                 (6.8: match_driver)
+#                 (6.8: match_driver; in a matrix VM, VM=gc573-..., its
+#                 kernel's in tools/vms/matrix-build.sh's DEAD_BLOCK)
 #   load          build, then (re)load gc573.ko and print the probe's dmesg
 #   unload        rmmod gc573 and print its dmesg (no build)
 #   check         build, then checkpatch --strict on src/ and a sparse (C=2) build
@@ -55,10 +56,18 @@ build() {
 	# the way this build keeps other drivers off a dead card (src/compat.h):
 	# a Kbuild header probe that stops matching changes it with no error.
 	# The 6.8 kernels here (generic, debug) have match_driver, and Ubuntu's
-	# also the override in struct device, which would hide a lost probe
+	# also the override in struct device, which would hide a lost probe.
+	# A matrix VM's kernel (the card lent to it for a soak): its value in
+	# tools/vms/matrix-build.sh's DEAD_BLOCK table, under this VM's name
 	case $krel in
 	6.8.*) want=match_driver ;;
-	*) die "no expected dead_block for kernel $krel here (tools/vmbuild.sh; the matrix kernels' are in tools/vms/matrix-build.sh)" ;;
+	*)
+		want=$(awk -v k="[$krel]=" -v vm="$VM" 'index($0, k) == 3 {
+			split($0, a, "\""); split(a[2], b, " "); if (b[1] == vm) print b[2] }' \
+			"$ROOT/tools/vms/matrix-build.sh")
+		[ -n "$want" ] ||
+			die "no expected dead_block for kernel $krel in $VM (tools/vms/matrix-build.sh's DEAD_BLOCK table)"
+		;;
 	esac
 	got=$(vm "modinfo -F dead_block $VMDIR/gc573.ko")
 	[ "$got" = "$want" ] ||
