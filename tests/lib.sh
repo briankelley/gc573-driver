@@ -80,11 +80,33 @@ gc573_load() {
 	insmod "$GC573_KO" "$@"
 }
 
+# The module-wide count of DMA stops whose verdict is not in (debugfs
+# gc573/stops, review R3), or "-" without the module or that file.
+gc573_stops() {
+	local v
+	v=$(cat "/sys/kernel/debug/$GC573_MOD/stops" 2>/dev/null) && [ -n "$v" ] || v=-
+	echo "$v"
+}
+
+# A count of stops left above 0 refuses every system sleep: say so, and
+# note it in $GC573_STOPS_FILE, which run.sh fails the case for ($1: when).
+# Status 1 then.
+gc573_stops_check() {
+	local n
+	n=$(gc573_stops)
+	case $n in -|0) return 0 ;; esac
+	echo "-- $n DMA stop(s) still counted $1 (debugfs $GC573_MOD/stops): every system sleep is refused"
+	[ -z "${GC573_STOPS_FILE:-}" ] || echo "$n DMA stop(s) still counted $1" >> "$GC573_STOPS_FILE"
+	return 1
+}
+
 # Unload the module. A new video node is opened briefly by udev (v4l_id) and
 # desktop media daemons (wireplumber), which holds a module reference: wait
-# for udev, retry for up to 5 s, then report the last error.
+# for udev, retry for up to 5 s, then report the last error. The count of
+# stops must be 0 first (gc573_stops_check).
 gc573_unload() {
 	local i
+	gc573_stops_check "at an unload"
 	udevadm settle 2>/dev/null
 	for i in $(seq 50); do
 		rmmod "$GC573_MOD" 2>/dev/null && return 0
@@ -226,15 +248,19 @@ gc573_regs_idle() {
 		[ "$vip" != 0xffffffff ] && [ $((run & 2)) = 0 ] && [ $((vip & 1)) = 0 ]
 }
 
-# System sleep, as far as the freezer test goes (/sys/power/pm_test
-# "freezer": the notifiers run, then the tasks freeze for its delay and
-# thaw; no device sees a suspend). Status 0 it went through, 1 refused,
-# 77 not available here. Prints the write's error. pm_test is put back.
+# System sleep (suspend to idle), as far as the /sys/power/pm_test level $1
+# goes: "freezer" (the default: the notifiers run, then the tasks freeze
+# for its delay and thaw; no device sees a suspend) or "devices" (then
+# every device's prepare, and its suspend, which turns an idle card's bus
+# mastering off: only for a sleep the card's driver must refuse, with
+# the card idle). Status 0 it went through, 1 refused, 77 not available
+# here. Prints the write's error. pm_test is put back.
 gc573_sleep_test() {
-	local p=/sys/power rc old
-	[ -w $p/pm_test ] && grep -qw freeze $p/state 2>/dev/null || return 77
+	local p=/sys/power rc old level=${1:-freezer}
+	[ -w $p/pm_test ] && grep -qw freeze $p/state 2>/dev/null &&
+		grep -qw "$level" $p/pm_test || return 77
 	old=$(sed -n 's/.*\[\([a-z]*\)\].*/\1/p' $p/pm_test)
-	echo freezer > $p/pm_test || return 77
+	echo "$level" > $p/pm_test || return 77
 	if echo freeze 2>&1 > $p/state; then rc=0; else rc=1; fi
 	echo "${old:-none}" > $p/pm_test
 	return $rc

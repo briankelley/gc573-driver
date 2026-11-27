@@ -11,6 +11,17 @@
 #   "freeze" is refused (the write fails) and the driver says why;
 # - with the card idle it goes through, and afterwards a pattern-checked
 #   capture and an audio read work (no stream start stays blocked);
+# - no DMA stop left counted (re-review of 5ec1a5a, R-F2-leak): after 20
+#   audio streams started, stopped and closed, and one stopped and
+#   started every 0.5 s for 5 s, debugfs gc573/stops reads 0; while a
+#   dropped stream is held open (gc573-aud -H: SETUP, its sync only at the
+#   close) it reads 0 too, and the sleep goes through, nothing refused;
+# - a stop whose count INT bit 4 leaves alone (exp_pm bit 4, re-review R3:
+#   INT bit 4 lost, the DMA off): held open after the drop it stays
+#   counted, and 300 ms on (past the 100 ms the sync waits for INT bit 4)
+#   the sleep's notifier finds DMA_RUN without the audio DMA, ends the
+#   count (its line, debugfs audio stop_settled +1) and the sleep goes
+#   through; 0 after the close;
 # - a teardown's stop in progress (final review F2, F4): an unbind with
 #   exp_stop_fault bit 7, which holds the stop's verdict 2 s once the stop
 #   is done (confirmed: no other bit; setting it taints the kernel), and
@@ -41,6 +52,7 @@ cleanup() {
 	for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
 	wait 2>/dev/null
 	[ -w "$param" ] && echo 0 > "$param"
+	[ -w "/sys/module/$GC573_MOD/parameters/exp_pm" ] && echo 0 > "/sys/module/$GC573_MOD/parameters/exp_pm"
 	echo none > /sys/power/pm_test
 	echo "$ctl0" > "$pdev/power/control"
 	gc573_loaded && gc573_unload
@@ -95,6 +107,72 @@ kmsg_since "$tag" | grep -E "$GC573_MOD|PM: |suspend debug" | sed 's/^/  | /'
 "$aud" -t 1 > "$work/aud2.log" 2>&1 ||
 	{ cat "$work/aud2.log"; fail "audio after the sleep failed"; }
 echo "idle: sleep through the freezer stage; then 30 frames pattern-checked and an audio read"
+
+echo "-- no DMA stop left counted (re-review of 5ec1a5a, R-F2-leak)"
+for i in $(seq 20); do
+	"$aud" -t 0.3 > "$work/loop.log" 2>&1 ||
+		{ cat "$work/loop.log"; fail "audio run $i of 20 (start, stop, close) failed"; }
+done
+"$aud" -t 5 -s 0.5 > "$work/restart.log" 2>&1 ||
+	{ cat "$work/restart.log"; fail "the audio run stopped and started every 0.5 s failed"; }
+n=$(gc573_stops)
+[ "$n" = 0 ] || fail "after the audio runs debugfs $GC573_MOD/stops reads '$n', not 0"
+"$aud" -t 1 -H 8 > "$work/hold.log" 2>&1 &
+pids+=($!)
+for i in $(seq 100); do
+	grep -q '^DROPPED' "$work/hold.log" && break
+	sleep 0.1
+done
+grep -q '^DROPPED' "$work/hold.log" || { cat "$work/hold.log"; fail "gc573-aud -H did not drop the stream"; }
+n=$(gc573_stops)
+tag=$(kmsg_mark "sleep guard: a dropped stream held open")
+gc573_sleep_test > "$work/sleep4.out"
+rc=$?
+wait "${pids[0]}"
+pids=()
+kmsg_since "$tag" | grep -E "$GC573_MOD|PM: suspend" | sed 's/^/  | /'
+[ "$n" = 0 ] || fail "a dropped stream held open (SETUP): debugfs $GC573_MOD/stops reads '$n' (INT bit 4 did not end its count)"
+[ $rc = 0 ] || fail "sleep refused while a dropped stream was held open: status $rc ($(cat "$work/sleep4.out"))"
+kmsg_since "$tag" | grep -q 'system sleep refused' && fail "the driver refused the sleep while a dropped stream was held open"
+n=$(gc573_stops)
+[ "$n" = 0 ] || fail "after the held stream's close debugfs $GC573_MOD/stops reads '$n', not 0"
+echo "no stop left counted: 20 audio runs, one stopped and started every 0.5 s, and a dropped stream held open, the freezer stage went through meanwhile"
+
+echo "-- a stop whose INT bit 4 leaves its count (exp_pm bit 4): a sleep's notifier ends it from DMA_RUN (re-review of 5ec1a5a, R3)"
+pmp=/sys/module/$GC573_MOD/parameters/exp_pm
+[ -w "$pmp" ] || fail "no exp_pm parameter"
+s0=$(gc573_aud_stat stop_settled)
+echo 16 > "$pmp" || fail "cannot set exp_pm"
+"$aud" -t 1 -H 8 > "$work/hold2.log" 2>&1 &
+pids+=($!)
+for i in $(seq 100); do
+	grep -q '^DROPPED' "$work/hold2.log" && break
+	sleep 0.1
+done
+grep -q '^DROPPED' "$work/hold2.log" ||
+	{ cat "$work/hold2.log"; echo 0 > "$pmp"; fail "gc573-aud -H did not drop the stream"; }
+# past GC573_AUD_STOP_MS (100 ms) from the stop: a settle may end it then
+sleep 0.3
+n1=$(gc573_stops)
+tag=$(kmsg_mark "sleep guard: a stop left to the settle")
+gc573_sleep_test > "$work/sleep5.out"
+rc=$?
+n2=$(gc573_stops)
+echo 0 > "$pmp"
+wait "${pids[0]}"
+pids=()
+s1=$(gc573_aud_stat stop_settled)
+kmsg_since "$tag" | grep -E "$GC573_MOD|PM: suspend" | sed 's/^/  | /'
+[ "$n1" = 1 ] || fail "with exp_pm bit 4 the dropped stream's stop was not counted (debugfs $GC573_MOD/stops '$n1')"
+[ $rc = 0 ] || fail "sleep refused although the audio DMA was off: status $rc ($(cat "$work/sleep5.out"))"
+kmsg_since "$tag" | grep -q 'audio stop: no INT bit 4 in [0-9]* ms, DMA_RUN 0x[0-9a-f]*: the audio DMA is off, so a system sleep need not wait for this stop' ||
+	fail "no line of the settle in the sleep's notifier"
+kmsg_since "$tag" | grep -q 'system sleep refused' && fail "the driver refused the sleep"
+[ "$n2" = 0 ] || fail "after the sleep's settle debugfs $GC573_MOD/stops reads '$n2', not 0"
+[ $((s1 - s0)) = 1 ] || fail "debugfs audio stop_settled went from $s0 to $s1, not up by 1"
+n=$(gc573_stops)
+[ "$n" = 0 ] || fail "after the held stream's close debugfs $GC573_MOD/stops reads '$n', not 0"
+echo "a stop left to the settle: counted after the drop, the sleep went through, its notifier ended the count (stop_settled +1), 0 after the close"
 
 echo "-- unbind, the teardown's stop confirmed and its verdict held 2 s; power/control auto"
 [ -w "$param" ] || fail "no exp_stop_fault parameter"

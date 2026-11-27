@@ -378,7 +378,10 @@ for c in "$@"; do
 	start=$(date +%s)
 	# a case lists the kernel messages it provokes on purpose (regexes)
 	GC573_KMSG_ALLOW=$(mktemp)
-	export GC573_KMSG_ALLOW GC573_KLOG_FILE
+	# a count of DMA stops left above 0, at each unload and after the case
+	# (gc573_stops_check, review R3)
+	GC573_STOPS_FILE=$(mktemp)
+	export GC573_KMSG_ALLOW GC573_KLOG_FILE GC573_STOPS_FILE
 	bash "$c" 2>&1 | sed 's/^/  /'
 	rc=${PIPESTATUS[0]}
 	secs=$(($(date +%s) - start))
@@ -386,6 +389,7 @@ for c in "$@"; do
 	if [ -n "$dead" ]; then
 		dead_by=$name
 		echo "  the case left card(s) ${dead% } dead until reboot: $GC573_MOD stays loaded, and the cases after it SKIP"
+		gc573_stops_check "after the case" | sed 's/^/  /'
 	elif gc573_loaded; then
 		echo "  case left $GC573_MOD loaded: unloading"
 		gc573_unload
@@ -440,6 +444,11 @@ for c in "$@"; do
 		echo "  -- kernel log INCOMPLETE: $klog_incomplete; the check covered only what is above"
 		rc=$T_FAIL
 	fi
+	if [ -s "$GC573_STOPS_FILE" ]; then
+		sed 's/^/  -- /' "$GC573_STOPS_FILE"
+		rc=$T_FAIL
+	fi
+	rm -f "$GC573_STOPS_FILE"
 	case $rc in
 	"$T_PASS") result "$name" PASS "(${secs}s)" ;;
 	"$T_SKIP") result "$name" SKIP "(${secs}s)" ;;
