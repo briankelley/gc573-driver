@@ -9,7 +9,8 @@
 # Also: setup() puts into the VM every module of this tree that the scripts
 # it puts there import, and av_results fails STEP-check when a checker
 # gives no RESULT line (both: tests/logs/20261127-094342_6.8.12-gc573dbg_live.log);
-# and the remnant step's helpers on made-up gc573-cap output.
+# the remnant step's helpers on made-up gc573-cap output; and soak_samples'
+# RESULT lines with fewer than 7 samples too.
 # Usage: tests/live-lib-check.sh   (PASS/FAIL lines; exit 1 on a failure)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -133,5 +134,28 @@ check live-remnant-order "$(grep -qxF 'runs 0 16.7 4516.7 black;1 33.4 4533.4 ex
 	grep -qxF 'order4 BAD other expected;' <<< "$out" &&
 	grep -qxF 'order5 BAD black expected, not every change kept;INFO black start: 5 frames (seq 0-4), the pattern from seq 5, 2 ms after STREAMON, - ms after the lock;' <<< "$out"; echo $?)" \
 	"($(grep -E '^(runs|order)' <<< "$out" | tr '\n' ' '))"
+
+# soak_samples (a soak's memory, CPU and driver counters, from its host
+# samples) gives a RESULT cpu line and a RESULT driver-counters line with
+# any number of samples: with fewer than 7 it printed INFO only and ended
+# before the counters, which av_results then failed as a checker with no
+# RESULT line (tests/logs/20261127-175524_6.8.0-151-generic_live.log;
+# e8121ea). Made-up samples: 13 fields, "|", the driver's counters
+out=$(bash -c '
+	. <(sed -n "/^soak_samples() {/,/^}/p" "$1")
+	d=$(mktemp -d)
+	line() { echo "$1 900000 200000 100000 50000 0 400000 $(($1 * 2)) $1 $((1000 + $1)):$((9000 + $1 * 9)) 100 40 0 | v_skipped=0 a_stops=$2 h_runs=$1"; }
+	: > "$d/s0"
+	for i in 1 2 3; do line $((i * 60)) $i; done > "$d/s3"
+	for i in 1 2 3 4 5 6 7 8; do line $((i * 60)) $i; done > "$d/s8"
+	for f in s0 s3 s8; do
+		o=$(soak_samples "$d/$f")
+		echo "$f $(grep -c "^RESULT cpu " <<< "$o") $(grep -c "^RESULT driver-counters " <<< "$o")"
+	done
+	rm -rf "$d"
+' _ "$LIVE" 2>&1)
+check live-soak-samples "$(grep -qx 's0 1 1' <<< "$out" && grep -qx 's3 1 1' <<< "$out" &&
+	grep -qx 's8 1 1' <<< "$out"; echo $?)" \
+	"(samples, RESULT cpu lines, RESULT driver-counters lines: $(tr '\n' ';' <<< "$out"))"
 echo "FAILS $fails"
 [ "$fails" = 0 ]

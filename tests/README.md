@@ -171,7 +171,11 @@ as `tools/testsrc/scrub.py` for `obs-events.py`); and `av_results` fails
 `STEP-check` when a checker gives no RESULT line, naming its error (a
 recheck in the VM died that way and failed nothing:
 `logs/20261127-094342_6.8.12-gc573dbg_live.log`); the `remnant` step's
-helpers (frame runs, kept frames and their times) on made-up output.
+helpers (frame runs, kept frames and their times) on made-up output; and
+`soak_samples` gives its RESULT cpu and driver-counters lines with 0, 3
+and 8 made-up samples (with fewer than 7 it gave INFO only, which
+`av_results` failed as a dead checker:
+`logs/20261127-175524_6.8.0-151-generic_live.log`).
 
 `card-release-check.sh` (root, in a VM; `tools/vms/install-test.sh` runs
 it in every matrix VM): the checks `tools/install.sh` and `uninstall.sh`
