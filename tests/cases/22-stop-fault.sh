@@ -201,7 +201,10 @@ dead_checks() {
 # bypassed (exp_pm bit 0), a sleep as far as the devices' suspend (pm_test
 # "devices") must be refused at gc573-sleep's prepare for the dead card,
 # before any device's suspend. The card reads idle (confirmed_idle): a
-# wrong pass would suspend an idle card
+# wrong pass would suspend an idle card, and every other device of the
+# VM; a virtio-gpu without freeze/restore (6.8) comes back dead from that
+# and the VM's poweroff hangs. Then tools/vms/card-idle.sh first, and a
+# forced power-off only on its "safe"
 backstop_check() {
 	local t log st
 	[ -w "$pmparam" ] || fail "no exp_pm parameter"

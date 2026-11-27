@@ -20,7 +20,11 @@
 #   refuses, naming the card for bits 1 and 2 and the count for bit 3; the
 #   PM core reports gc573-sleep not prepared; no notifier refused, and no
 #   device's suspend ran (no "suspend debug" wait), bus mastering still on.
-#   A wrong pass would suspend the idle card only;
+#   A wrong pass would suspend the idle card, and every other device of
+#   the VM: a virtio-gpu without freeze/restore (6.8) comes back dead and
+#   the VM's poweroff hangs (then tools/vms/card-idle.sh first, and a
+#   forced power-off only on its "safe"). No sleep meant to go through
+#   goes past the freezer;
 # - bit 0 alone, pm_test at "freezer": the sleep goes through, nothing
 #   refused.
 # Then exp_pm 0 and the count of stops 0 (debugfs gc573/stops).
