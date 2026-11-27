@@ -7,8 +7,8 @@
 # kernel built that the table lacks and one in it that its VM did not build.
 # Optional: --load (insmod/rmmod of the running kernel's build; no card needed, so
 # only module init/exit and symbol resolution are tested, and the sleep backstop
-# with no card: its device bound, a suspend to idle with pm_test at "devices"
-# through, and refused at its prepare with exp_pm 9), --dkms (dkms add/build
+# with no card: its device bound, a suspend to idle with pm_test at "freezer"
+# through, and at "devices" refused at its prepare with exp_pm 9), --dkms (dkms add/build
 # for every kernel with headers, then remove).
 # Starts shut-off VMs and powers them off afterwards. Never touches the VM that
 # holds the card unless it is named explicitly (and then never loads the module).
@@ -74,10 +74,14 @@ cd ~/gc573-matrix/gc573
 echo "distro: $PRETTY_NAME"; echo "running: $(uname -r)"; echo "cc: $(gcc --version | head -1)"
 # The sleep backstop with no card (re-review of 5ec1a5a, R1 and R2): its
 # device gc573-sleep bound, debugfs gc573/stops 0. With /sys/power/pm_test
-# at "devices" (prepare, then every device's suspend, 1 s, resume) a
-# suspend to idle goes through; with exp_pm 9 (the notifiers bypassed, one
-# stop counted) the backstop alone refuses it at its prepare, before any
-# device's suspend. Prints STATUS<tab>detail; the kernel log cleared after
+# at "freezer" (the notifiers, the freezer, 1 s, thaw: no device touched)
+# a suspend to idle goes through; at "devices" with exp_pm 9 (the
+# notifiers bypassed, one stop counted) the backstop alone refuses it at
+# its prepare, before any device's suspend. Never a devices-level sleep
+# that goes through: every device in the VM is suspended and resumed, and
+# a virtio-gpu without freeze/restore (EL9's 5.14, 6.8) comes back dead.
+# gc573-alma9 then hung at its poweroff, systemd blocked on the console
+# (tests/logs/matrix/20261127T185721Z-cff5a98378fb). Prints STATUS<tab>detail; the kernel log cleared after
 backstop() {
   local p=/sys/power dl=/sys/module/suspend/parameters/pm_test_delay d0 st l1 l2 ok=1 ref=0
   [ -e /sys/bus/platform/devices/gc573-sleep/driver ] || { echo "FAIL	no gc573-sleep device bound"; return; }
@@ -88,10 +92,11 @@ backstop() {
   fi
   d0=$(cat $dl 2>/dev/null)
   [ -z "$d0" ] || echo 1 | sudo tee $dl > /dev/null
-  echo devices | sudo tee $p/pm_test > /dev/null
+  echo freezer | sudo tee $p/pm_test > /dev/null
   sudo dmesg -C
   echo freeze | sudo tee $p/state > /dev/null 2>&1 || ok=0
   l1=$(sudo dmesg)
+  echo devices | sudo tee $p/pm_test > /dev/null
   echo 9 | sudo tee /sys/module/gc573/parameters/exp_pm > /dev/null
   sudo dmesg -C
   echo freeze | sudo tee $p/state > /dev/null 2>&1 || ref=1
@@ -100,10 +105,10 @@ backstop() {
   echo none | sudo tee $p/pm_test > /dev/null
   [ -z "$d0" ] || echo "$d0" | sudo tee $dl > /dev/null
   sudo dmesg -C
-  if [ $ok = 1 ] && grep -q 'suspend debug: Waiting' <<< "$l1" && ! grep -q 'gc573-sleep: system sleep refused' <<< "$l1" &&
+  if [ $ok = 1 ] && grep -q 'suspend debug: Waiting' <<< "$l1" && ! grep -q 'system sleep refused' <<< "$l1" &&
     [ $ref = 1 ] && grep -qF 'gc573-sleep: system sleep refused: 1 DMA stop(s) not confirmed yet' <<< "$l2" &&
     ! grep -q 'suspend debug: Waiting' <<< "$l2"; then
-    echo "PASS	gc573-sleep bound, stops 0; pm_test devices: suspend to idle went through, and with exp_pm 9 the backstop alone refused it"
+    echo "PASS	gc573-sleep bound, stops 0; pm_test freezer: suspend to idle went through, nothing refused; pm_test devices with exp_pm 9: the backstop alone refused it, before any device's suspend"
   else
     echo "FAIL	went through: $ok, refused with exp_pm 9: $ref; $(grep -hE 'gc573|PM: (suspend|Some)|suspend debug' <<< "$l1
 $l2" | tr '\n' ' ' | cut -c1-400)"
