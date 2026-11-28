@@ -516,7 +516,7 @@ check live-drvsoak-xstream "$(x cok stream PASS && x cok restart PASS && x c1ev 
 	x cerr stream FAIL && x cdma stream FAIL &&
 	x eok stream PASS && x eok restart PASS && x ecarry stream FAIL && x eshort stream FAIL &&
 	x nok stream PASS && x nok restart PASS && x nevent stream FAIL &&
-	x gok stream PASS && x gok restart PASS && x gloss stream FAIL && x gerr stream FAIL &&
+	x gok stream PASS && ! grep -q '^R gok-restart ' <<< "$out" && x gloss stream FAIL && x gerr stream FAIL &&
 	x dead stream FAIL && x dead restart FAIL && x rivl stream PASS && x rivl restart FAIL &&
 	x rsize restart FAIL; echo $?)" \
 	"($(grep -E '^R [a-z0-9]+-(stream|restart) ' <<< "$out" | awk '{ printf "%s %s; ", $2, $3 }'))"

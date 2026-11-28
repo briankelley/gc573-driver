@@ -1370,7 +1370,7 @@ ps_persistent_held_case() {
 	fi
 	# the stream, then the gap under it: what the stream policy gives for a
 	# lock that holds (ds_xkind gap: no SOURCE_CHANGE, no error, frames to
-	# the end), and its restart
+	# the end); no restart (ds_xstart)
 	DS_MODE=1280x720 DS_RATE=59.94
 	kmsg_mark poison-persistent-held-gap
 	ds_xstart gap
@@ -2769,13 +2769,16 @@ DS_XFILE=/tmp/gc573-live-ds-x.txt
 # last SOURCE_CHANGE (sleep: 12 s, past the 8 s off, so that the relock
 # comes under it too), a DQBUF error after one, or DS_XSECS (45 s; 10 s for
 # edid-same, where none comes); then the restart: the lock, its timings set,
-# 60 frames
+# 60 frames. No restart after the poison step's gap: its lock is on a
+# poisoned record, whose custom timings S_DV_TIMINGS refuses (it takes the
+# CTA and DMT presets only)
 ds_xstart() {
-	local a=5000
+	local a=5000 r=-r
 	DS_XSECS=45
 	[ "$(ds_xkind "$1")" != none ] || DS_XSECS=10
 	[ "$1" != sleep ] || a=12000
-	vm "sudo $W/gc573-cap -d $vdev -f YUYV -b 4 -n 60 -X $DS_XSECS -A $a -r -D $dbgdir/video" > "$DS_XFILE" 2>&1 &
+	[ "$1" != gap ] || r=""
+	vm "sudo $W/gc573-cap -d $vdev -f YUYV -b 4 -n 60 -X $DS_XSECS -A $a $r -D $dbgdir/video" > "$DS_XFILE" 2>&1 &
 	DS_XPID=$!
 	sleep "$DS_XPRE"
 }
@@ -2833,6 +2836,7 @@ ds_xjudge() {
 	else
 		result "$tag-stream" PASS "($want, as the stream policy has it; no DMA outside the queued images: $line)"
 	fi
+	[ "$2" != gap ] || return 0	# no restart (ds_xstart)
 	cl=$(grep '^RESULT capture ' <<< "$3" | tail -1)
 	fps=$(grep '^LOCK ' <<< "$3" | tail -1 | sed -nE 's/.* fps=([0-9.]+) .*/\1/p')
 	check "$tag-restart" "$(awk -v fps="${fps:-0}" -v l="$cl" -v m="$DS_MODE" 'BEGIN {
