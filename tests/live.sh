@@ -31,6 +31,14 @@
 #             nothing more in 30 s, and the lock once valid; with fpga_heal
 #             0 no attempt, and with 1 again the restart and the lock. The
 #             output on without a test player (VM only)
+#   poison    the lock-time recheck (spec/hdmi-it6805.md 7.8, open question
+#             45) against a stale record of the stable entry (the
+#             experiments exp_entry_poison and exp_record_poison): a
+#             poisoned entry at the source's return, the same with the
+#             FPGA's measurement not valid past the delivery settle, and a
+#             held lock's record poisoned during an FPGA outage; the lock
+#             at 720p59.94's exact CTA timings, the record the source's
+#             again, one lock-time re-entry each (step_poison; VM only)
 #   capture   1080p60 and 1080p59.94, 6 formats x GC573_LIVE_FRAMES (600):
 #             each format's last frame compared with pattern.py, all frames
 #             identical (full-frame hash), no sequence gaps, G_PARM equal
@@ -147,8 +155,14 @@
 #             gc573-aud -V -P capture of avsync.sh --pattern for the rest
 #             of the segment, never reopened (live-av.py --exact: sequence
 #             gaps, intervals, A/V offset), the driver's counters, the
-#             stops count back to 0; memory over the run (step_drvsoak; not
-#             in the default steps)
+#             stops count back to 0; memory over the run. The relock is to
+#             the mode's exact CTA timings, and each segment's lock-time
+#             rechecks are INFO; a re-entry stops the soak unless it is the
+#             Q45 case (step_drvsoak; not in the default steps)
+#   sleepstress  GC573_SLEEPSTRESS_N (100) sleeps at 720p59.94, each judged
+#             as drvsoak's sleep segment without its capture, with the
+#             published signal bit sampled through each 8 s off: how many
+#             kept the clock (step_sleepstress; not in the default steps)
 #   apps      ffmpeg, GStreamer and VLC (each present; GStreamer not on the
 #             host): captures checked against the pattern, the audio and
 #             the A/V offset, and each source change with what the app did
@@ -250,7 +264,12 @@
 #   q25back   the filter back: the lock without a reload, and the pattern
 # Every run ends with live-holders: no process may hold the card's nodes
 # open then but the sound server's own (tests/card-holders.sh), so that a
-# test process that outlived its step fails the run.
+# test process that outlived its step fails the run. With a driver that
+# has the lock-time recheck (spec/hdmi-it6805.md 7.8, open question 45),
+# each step's lock-time re-entries are counted (debugfs hdmi lock_checks,
+# lock_reentries): any beyond the step's own (the poison cases, the Q45
+# cases of drvsoak and sleepstress) fails, and the run stops after that
+# step for its analysis (lock-reentries; lr_control).
 # Prints RESULT lines and a SUMMARY; log: tests/logs/<UTC>_<kernel>_live.log.
 # Event log: tests/logs/<UTC>_<kernel>_live-events.log, every action that
 # changes the card's input or its streams (UTC, ms), and the lines of
@@ -864,6 +883,46 @@ kmsg_since() {
 		END { if (n) for (i = n + 1; i <= NR; i++) print l[i] }'"
 }
 fpga_waits() { hdmi_dbg | grep -oE 'fpga_waits [0-9]+' | cut -d' ' -f2; }
+# The lock-time recheck (spec/hdmi-it6805.md 7.8, open question 45): its
+# debugfs hdmi counters "lock_checks N lock_reentries N" as "CHECKS
+# REENTRIES"; nothing on a driver without it
+lr_counts() { hdmi_dbg | sed -nE 's/.* lock_checks ([0-9]+) lock_reentries ([0-9]+).*/\1 \2/p'; }
+# The change from lr_counts $1 to $2 as "CHECKS REENTRIES" (from 0 when $2
+# is lower: the module was loaded again in between), or "none"
+lr_delta() {
+	[ -n "$1" ] && [ -n "$2" ] || { echo none; return; }
+	# shellcheck disable=SC2086 # the four numbers
+	set -- $1 $2
+	if [ "$3" -lt "$1" ] || [ "$4" -lt "$2" ]; then echo "$3 $4"; else echo "$(($3 - $1)) $(($4 - $2))"; fi
+}
+# The lock-time re-entry lines of the kernel log $1
+lr_lines() { grep 'IT6805: at the lock:' <<< "$1"; }
+# The no-spurious control, after the step $1 (lr_counts before it, $2, and
+# after it, $3): its lock-time re-entries beyond those it judged itself
+# (LR_EXPECT: the poison cases, drvsoak's and sleepstress's Q45 cases) fail,
+# and the run stops (status 1) for their analysis; so do counters that can
+# no longer be read. Re-entries before a step's last module load (unload,
+# reload) are not seen. Adds to LR_CHECKS, LR_OWN and LR_STEPS
+lr_control() {
+	local d c r
+	d=$(lr_delta "$2" "$3")
+	if [ "$d" = none ]; then
+		result lock-reentries FAIL "(after step $1 the lock-time recheck counters could not be read: the run stops here)"
+		return 1
+	fi
+	c=${d% *} r=${d#* }
+	LR_CHECKS=$((LR_CHECKS + c)) LR_OWN=$((LR_OWN + LR_EXPECT)) LR_STEPS=$((LR_STEPS + 1))
+	echo "  INFO $1-recheck lock-time checks +$c, re-entries +$r ($LR_EXPECT the step's own)"
+	if [ "$r" -gt "$LR_EXPECT" ]; then
+		result lock-reentries FAIL "(step $1: $r lock-time re-entries, $LR_EXPECT of them the step's own: any other is a FAIL; the run stops here for its analysis)"
+		return 1
+	fi
+	return 0
+}
+# The stable entry's record (debugfs it6805 "mode WxHp total TWxTH ... kHz
+# HDMI|DVI ...") as "WxH TWxTH HDMI|DVI", and the entries since load
+it_record() { hdmi_dbg | sed -nE 's/^it6805: mode ([0-9]+x[0-9]+)[pi] total ([0-9]+x[0-9]+) .* kHz (HDMI|DVI) .*/\1 \2 \3/p'; }
+it_entries() { hdmi_dbg | sed -nE 's/^it6805: state .* entries ([0-9]+) .*/\1/p'; }
 lock_lines() { grep -c 'HDMI: locked' <<< "$1"; }
 lock_rates() { grep -oE 'frame period [0-9a-fx]+ \([0-9.]+ Hz\)' <<< "$1" | paste -sd, - | sed 's/,/, /g'; }
 step_fpgawait() {
@@ -929,6 +988,131 @@ step_fpgawait() {
 		! grep -q 'frame period 0 ' <<< "$log"; echo $?)" \
 		"(the measurement valid 30 polls after the stable entry: locked $t ms after the output came on; $(lock_lines "$log") lock lines: $(lock_rates "$log"))"
 	[ -z "$h0" ] || heal_param "$h0"
+}
+
+# poison: the lock-time recheck (spec/hdmi-it6805.md 7.8, open question 45)
+# against a stale record of the stable entry. In the 24 h host soak a source
+# stopped its timing and kept its clock; an entry measured the transition
+# and the next lock used it. The experiments change the driver's record
+# only (the chip stays programmed as measured): exp_entry_poison=1, the
+# next entry records what that entry did (VTotal 5 lines short, vsync and
+# vfp 0, DVI, no AVI); exp_record_poison=1, the current record's VTotal 5
+# short, vsync and vfp 0, now. At 720p59.94, the soak's mode:
+#   first   a poisoned entry at the source's return, the FPGA measuring:
+#           the check inside the delivery settle
+#   outage  a poisoned entry, and exp_fpga_invalid holding the FPGA's
+#           measurement not valid for 60 polls from each entry (3 s, past
+#           the settle): the check and the lock meet in one window
+#   held    a lock held through an exp_fpga_invalid outage (after its
+#           passing check), its record poisoned during the outage: the check
+#           when the FPGA measures again
+# first and outage: QUERY_DV_TIMINGS gives the mode with its exact CTA
+# timings (ds_mode_ok), and no "HDMI: locked" line has the poisoned record
+# (every one is 720p59.94's CTA clock, not DVI). held: no QUERY_DV_TIMINGS
+# other than that mode throughout (a gap without a lock at the new entry is
+# allowed), no lock-time check during the outage, and once the FPGA
+# measures again the record has the source's totals. Each: one lock-time
+# re-entry (debugfs lock_reentries) and at least one check. The step's
+# re-entries are its own (LR_EXPECT). A driver without the recheck fails
+# every case, its failing-before test (the lock on the record, the record
+# still stale, no counters); one without the experiments SKIPs.
+POISON_ENTRY=/sys/module/gc573/parameters/exp_entry_poison
+POISON_RECORD=/sys/module/gc573/parameters/exp_record_poison
+poison_param() { vm "echo $2 | sudo tee /sys/module/gc573/parameters/$1 > /dev/null"; }
+# lock lines of the kernel log $1 other than 720p59.94's CTA lock (the
+# 74.25 MHz x 1000/1001 clock, RGB without DVI)
+ps_bad_locks() {
+	grep 'HDMI: locked' <<< "$1" |
+		grep -cvE 'HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x[0-9a-f]+ \([0-9.]+ Hz\), RGB'
+}
+# the case's re-entry check: lr_counts before ($2) and after ($3)
+ps_recheck() {
+	local d c="" r=""
+	d=$(lr_delta "$2" "$3")
+	if [ "$d" != none ]; then
+		c=${d% *} r=${d#* }
+		LR_EXPECT=$((LR_EXPECT + r))
+	fi
+	check "poison-$1-recheck" "$([ "$r" = 1 ] && [ "${c:-0}" -ge 1 ]; echo $?)" \
+		"(lock-time checks +${c:-?}, re-entries +${r:-?}: one re-entry from the check, at least one check; debugfs hdmi lock_checks/lock_reentries $([ -n "$3" ] && echo "$3" || echo 'missing: no lock-time recheck'))"
+}
+# a case with a poisoned entry ($1: tag; $2: exp_fpga_invalid polls)
+ps_entry_case() {
+	local tag=$1 lr0 lr1 e0 e1 t q log left
+	src_off
+	wait_unlocked
+	[ "$2" = 0 ] || fpga_param "$2"
+	poison_param exp_entry_poison 1
+	lr0=$(lr_counts) e0=$(it_entries)
+	kmsg_mark "poison-$tag"
+	DS_T0=$(date +%s%N)
+	src_on 1280x720 59.94
+	t=$(ds_time_to_mode "$DS_T0" 1280x720 59.94 30)
+	q=$(ds_mode_of "$(query)")
+	fpga_param 0
+	left=$(vm "cat $POISON_ENTRY")
+	poison_param exp_entry_poison 0
+	lr1=$(lr_counts) e1=$(it_entries)
+	log=$(kmsg_since "poison-$tag" | grep gc573)
+	grep -E 'IT6805: (stable|experiment|at the lock)|HDMI: locked' <<< "$log" | sed 's/^/  | /'
+	check "poison-$tag-mode" "$([ "$t" != none ] && ds_mode_ok "$q" 1280x720 59.94 &&
+		[ "$(ps_bad_locks "$log")" = 0 ] && grep -q 'experiment exp_entry_poison' <<< "$log" && [ "$left" = 0 ]; echo $?)" \
+		"(the poisoned entry $(grep -q 'experiment exp_entry_poison' <<< "$log" && echo made || echo 'NOT made') (exp_entry_poison now ${left:-?}); 1280x720@59.94's CTA timings $([ "$t" = none ] && echo 'not held 2 s within 30 s' || echo "from $t ms after the output came on"), QUERY_DV_TIMINGS $q; $(lock_lines "$log") lock lines, $(ps_bad_locks "$log") not the CTA clock; entries ${e0:-?} -> ${e1:-?})"
+	ps_recheck "$tag" "$lr0" "$lr1"
+}
+ps_held_case() {
+	local lr0 lr1 lr2 r0 r1 r2 i q good=0 nolock=0 bad=""
+	src_on 1280x720 59.94
+	ds_time_to_mode "$(date +%s%N)" 1280x720 59.94 15 > /dev/null
+	r0=$(it_record)
+	lr0=$(lr_counts)
+	kmsg_mark poison-held
+	# the outage under the held lock, then the record poisoned in it
+	fpga_param 4294967295
+	sleep 1
+	poison_param exp_record_poison 1
+	for i in $(seq 15); do	# about 2 s of the outage, QUERY_DV_TIMINGS sampled
+		q=$(ds_mode_of "$(query)")
+		if [ -z "$q" ]; then nolock=$((nolock + 1)); elif ds_mode_ok "$q" 1280x720 59.94; then good=$((good + 1)); else bad+=" $q;"; fi
+		sleep 0.1
+	done
+	r1=$(it_record)
+	lr1=$(lr_counts)
+	fpga_param 0
+	for i in $(seq 100); do	# the FPGA measures again: about 12 s sampled
+		q=$(ds_mode_of "$(query)")
+		if [ -z "$q" ]; then nolock=$((nolock + 1)); elif ds_mode_ok "$q" 1280x720 59.94; then good=$((good + 1)); else bad+=" $q;"; fi
+		sleep 0.05
+	done
+	r2=$(it_record)
+	lr2=$(lr_counts)
+	q=$(ds_mode_of "$(query)")
+	kmsg_since poison-held | grep -E 'IT6805: (stable|experiment|at the lock)|HDMI: (locked|signal|5 V)' | sed 's/^/  | /'
+	check poison-held-mode "$([ -z "$bad" ] && ds_mode_ok "$q" 1280x720 59.94; echo $?)" \
+		"(QUERY_DV_TIMINGS through the outage and after it: $good samples 1280x720@59.94's CTA timings, $nolock without a lock${bad:+, other:$bad}; now $q)"
+	check poison-held-record "$([ "$r0" = '1280x720 1650x750 HDMI' ] && [ "$r1" = '1280x720 1650x745 HDMI' ] &&
+		[ "$r2" = '1280x720 1650x750 HDMI' ] && [ "$(lr_delta "$lr0" "$lr1")" = '0 0' ]; echo $?)" \
+		"(the record: ${r0:-?} at the lock, ${r1:-?} poisoned in the outage, ${r2:-?} after it; lock-time checks in the outage: $(lr_delta "$lr0" "$lr1"))"
+	ps_recheck held "$lr1" "$lr2"
+}
+step_poison() {
+	local h0
+	if ! vm "test -e $POISON_ENTRY && test -e $POISON_RECORD && test -e $FPGA_PARAM"; then
+		result poison SKIP "(the loaded gc573 has no exp_entry_poison, exp_record_poison or exp_fpga_invalid)"
+		return
+	fi
+	# the self-heal off for the step, as in fpgawait
+	h0=$(vm "cat $HEAL_PARAM" 2>/dev/null)
+	[ -z "$h0" ] || heal_param 0
+	ps_entry_case first 0
+	ps_entry_case outage 60
+	ps_held_case
+	poison_param exp_entry_poison 0
+	poison_param exp_record_poison 0
+	fpga_param 0
+	[ -z "$h0" ] || heal_param "$h0"
+	src_on 1920x1080 60
+	time_to_lock 10 > /dev/null
 }
 
 # fpgaheal: the measurement self-heal (spec/hdmi-chips.md "Lock policy",
@@ -2151,26 +2335,60 @@ DS_MIN_CAP=20	# s, the shortest capture
 DS_STOPS=/sys/kernel/debug/gc573/stops
 DS_CHANGES="sleep rate-60 rate-59.94 res-720p res-1080p edid-same edid-new edid-default"
 
-# The mode in QUERY_DV_TIMINGS output ($1) as WxH@RATE (RATE in Hz with two
-# decimals: the pixel clock over the totals, x 1000/1001 with the reduced
-# rate flag), or nothing without timings
+# The mode in QUERY_DV_TIMINGS output ($1) as "WxH@RATE TWxTH VIC PIXELCLOCK
+# REDUCED" (RATE in Hz with two decimals: the pixel clock over the totals,
+# x 1000/1001 with the reduced rate flag; VIC 0 without one; REDUCED 1 with
+# that flag, else 0), or nothing without timings
 ds_mode_of() {
 	awk '/Active width:/ { w = $3 } /Active height:/ { h = $3 } /Total width:/ { tw = $3 }
 		/Total height:/ { th = $3 } /Pixelclock:/ { pc = $2 } /framerate is reduced by/ { red = 1 }
+		/C[ET]A-861 VIC:/ { vic = $NF }
 		END { if (w && h && tw && th && pc)
-			printf "%dx%d@%.2f\n", w, h, pc / (tw * th) * (red ? 1000 / 1001 : 1) }' <<< "$1"
+			printf "%dx%d@%.2f %dx%d %d %d %d\n", w, h, pc / (tw * th) * (red ? 1000 / 1001 : 1),
+				tw, th, vic, pc, red }' <<< "$1"
+}
+
+# The CTA-861 timings of the modes the source shows (the default EDID's
+# VICs; the driver reports a 1000/1001 rate as the integer rate's clock with
+# the reduced flag) as ds_mode_of's "TWxTH VIC PIXELCLOCK REDUCED", for WxH
+# ($1) at RATE ($2); nothing for another mode
+ds_cta() {
+	case $1@$2 in
+	1920x1080@60) echo "2200x1125 16 148500000 0" ;;
+	1920x1080@59.94) echo "2200x1125 16 148500000 1" ;;
+	1920x1080@50) echo "2640x1125 31 148500000 0" ;;
+	1920x1080@30) echo "2200x1125 34 74250000 0" ;;
+	1920x1080@29.97) echo "2200x1125 34 74250000 1" ;;
+	1920x1080@25) echo "2640x1125 33 74250000 0" ;;
+	1920x1080@24) echo "2750x1125 32 74250000 0" ;;
+	1920x1080@23.98) echo "2750x1125 32 74250000 1" ;;
+	1280x720@60) echo "1650x750 4 74250000 0" ;;
+	1280x720@59.94) echo "1650x750 4 74250000 1" ;;
+	1280x720@50) echo "1980x750 19 74250000 0" ;;
+	esac
+}
+
+# Is ds_mode_of's $1 the mode $2 (WxH) at $3 Hz, with that mode's exact
+# CTA-861 timings (ds_cta: totals, VIC, pixel clock and the reduced flag)?
+# A lock on a stale record (spec/hdmi-it6805.md 7.8, open question 45:
+# 1650x745 at 73693834 Hz, no VIC, read as 59.95 Hz) is not 720p59.94
+ds_mode_ok() {
+	local m=${1%% *} cta
+	cta=$(ds_cta "$2" "$3")
+	[ -n "$cta" ] && [ "${m%@*}" = "$2" ] && rate_is "${m#*@}" "$3" && [ "${1#* }" = "$cta" ]
 }
 
 # ms from $1 (date +%s%N) to the start of DS_STABLE s in which every
-# QUERY_DV_TIMINGS reported the mode $2 (WxH) at $3 Hz; such a run must
-# start within $4 s of $1. "none" if none did
+# QUERY_DV_TIMINGS reported the mode $2 (WxH) at $3 Hz with its exact CTA
+# timings (ds_mode_ok); such a run must start within $4 s of $1. "none" if
+# none did
 ds_time_to_mode() {
 	local q got now first=""
 	while :; do
 		q=$(vm "v4l2-ctl -d $vdev --query-dv-timings 2>/dev/null")
 		got=$(ds_mode_of "$q")
 		now=$(date +%s%N)
-		if [ "${got%@*}" = "$2" ] && rate_is "${got#*@}" "$3"; then
+		if ds_mode_ok "$got" "$2" "$3"; then
 			[ -n "$first" ] || first=$now
 			if [ $((now - first)) -ge $((DS_STABLE * 1000000000)) ]; then
 				echo $(((first - $1) / 1000000))
@@ -2340,14 +2558,74 @@ ds_show() {
 	return 1
 }
 
+# The published signal bit (debugfs hdmi "input: ... signal N": the
+# splitter's clock detect, a level read every poll) about every 0.23 s
+# through a sleep's 8 s off, in the background: does the source keep its
+# TMDS clock (spec/hdmi-it6805.md 7.8, open question 45)? ds_sig_stop
+# waits for it and sets DS_SIG1 and DS_SIG0, the samples with the bit set
+# and clear
+DS_SIGFILE=/tmp/gc573-live-ds-sig.txt
+ds_sig_start() {
+	vm "for i in \$(seq 34); do sudo grep '^input:' $dbgdir/hdmi | grep -oE 'signal [01]'; sleep 0.2; done" \
+		> "$DS_SIGFILE" 2>&1 &
+	DS_SIGPID=$!
+}
+ds_sig_stop() {
+	wait "$DS_SIGPID" 2>/dev/null
+	DS_SIG1=$(grep -c '^signal 1$' "$DS_SIGFILE")
+	DS_SIG0=$(grep -c '^signal 0$' "$DS_SIGFILE")
+}
+
+# The lock-time recheck across the change $2 (segment tag $1, whose kernel
+# log mark is $1-start; lr_counts before it, $3, and now, $4; $5: 1 if the
+# relock to the exact mode passed): an INFO line with the counts. A
+# re-entry is the Q45 case (spec/hdmi-it6805.md 7.8, open question 45: a
+# source that stops its timing and keeps its clock) only if all of these
+# hold: the change is a sleep; the signal bit stayed set through its off
+# (every DS_SIG sample, 20 or more); one re-entry, whose line comes after
+# the output came back (the check at the return, mark $1-on); and the
+# relock to the exact mode. Then an INFO line with the entry against the
+# registers, and LR_EXPECT counts it. Any other re-entry fails: status 1,
+# and the run stops for its analysis. Nothing on a driver without the
+# counters
+ds_reentry() {
+	local tag=$1 d c r seg before why=""
+	d=$(lr_delta "$3" "$4")
+	[ "$d" != none ] || return 0
+	c=${d% *} r=${d#* }
+	echo "  INFO $tag-recheck lock-time checks +$c, re-entries +$r"
+	[ "$r" != 0 ] || return 0
+	seg=$(kmsg_since "$tag-start")
+	before=$(sed "/gc573-live: $tag-on\$/,\$d" <<< "$seg")
+	lr_lines "$seg" | sed 's/^/  | /'
+	if [ "$2" != sleep ]; then
+		why+=" the change is $2, not a sleep;"
+	elif [ "${DS_SIG0:-1}" != 0 ] || [ "${DS_SIG1:-0}" -lt 20 ]; then
+		why+=" the signal bit not set through the off (${DS_SIG1:-0} samples set, ${DS_SIG0:-?} clear);"
+	fi
+	[ "$r" = 1 ] || why+=" $r re-entries;"
+	[ -z "$(lr_lines "$before")" ] || why+=" a re-entry before the output came back;"
+	[ "$(lr_lines "$seg" | grep -c .)" -ge 1 ] || why+=" no re-entry line in the kernel log;"
+	[ "$5" = 1 ] || why+=" no relock to $DS_MODE@$DS_RATE's CTA timings;"
+	if [ -z "$why" ]; then
+		LR_EXPECT=$((LR_EXPECT + r))
+		echo "  INFO $tag-q45 the Q45 case: the clock kept through the off ($DS_SIG1 samples), the check at the return, the relock to $DS_MODE@$DS_RATE's CTA timings: $(lr_lines "$seg" | sed -E 's/^\[ *[0-9.]+\] //; s/^gc573 [^ ]+ //' | head -1)"
+		return 0
+	fi
+	result "$tag-reentry" FAIL "(a lock-time re-entry outside the Q45 case:$why the run stops for its analysis)"
+	return 1
+}
+
 # The change $1 on the host, as tests/obs-events.py makes it, from the
 # state in DS_MODE, DS_RATE and DS_EDID (default or other), which it
 # updates. DS_T0: its step, the relock's reference (date +%s%N); DS_LOSS:
-# for sleep, ms from the output off to the driver's loss, or none. Status
-# 1 when the step itself failed, DS_NOTE saying why
+# for sleep, ms from the output off to the driver's loss, or none; for
+# sleep also the signal bit through the off (ds_sig_stop: DS_SIG1,
+# DS_SIG0) and the kernel log marks $DS_TAG-off and $DS_TAG-on. Status 1
+# when the step itself failed, DS_NOTE saying why
 ds_change() {
 	local t target changed=0
-	DS_NOTE="" DS_LOSS=""
+	DS_NOTE="" DS_LOSS="" DS_SIG1="" DS_SIG0=""
 	case $1 in
 	start|rate-*|res-*)
 		# as tests/obs-events.py: 720p at 59.94 Hz (of 720p the EDID lists
@@ -2364,11 +2642,15 @@ ds_change() {
 		;;
 	sleep)
 		ds_players_off
+		kmsg_mark "$DS_TAG-off"
 		ev "output off $OUT"
 		xrandr --output "$OUT" --off
 		t=$(date +%s%N)
+		ds_sig_start
 		DS_LOSS=$(ds_time_to_loss "$t" 8)
 		sleep "$(awk -v t="$t" -v n="$(date +%s%N)" 'BEGIN { s = 8 - (n - t) / 1e9; print (s > 0 ? s : 0) }')"
+		ds_sig_stop
+		kmsg_mark "$DS_TAG-on"
 		DS_T0=$(date +%s%N)
 		ds_show || { DS_NOTE="show.sh did not start in $DS_MODE@$DS_RATE after the output off"; return 1; }
 		;;
@@ -2585,7 +2867,7 @@ ds_memory() {
 }
 
 step_drvsoak() {
-	local rot=() c n k name tag t0 secs captured=0 lost="" relocked hung=0
+	local rot=() c n k name tag t0 secs captured=0 lost="" relocked hung=0 stop=0 lr1 lr_end
 	IFS=, read -r -a rot <<< "$DRVSOAK_ROTATION"
 	for c in "${rot[@]}"; do
 		case " $DS_CHANGES " in
@@ -2609,6 +2891,8 @@ step_drvsoak() {
 	DS_MODE=1920x1080 DS_RATE=60 DS_EDID=default
 	echo "  drvsoak: $DRVSOAK_SECS s from $(date -u '+%H:%M:%S UTC'), $n segments of $DRVSOAK_EVERY s; rotation $DRVSOAK_ROTATION"
 	ds_sampler_start
+	# the lock-time recheck's counters, judged after each change (ds_reentry)
+	LR_LAST=$(lr_counts)
 	t0=$(date +%s)
 	for k in $(seq 0 $((n - 1))); do
 		name=start
@@ -2617,6 +2901,8 @@ step_drvsoak() {
 		while [ "$(date +%s)" -lt $((t0 + k * DRVSOAK_EVERY)) ]; do sleep 0.5; done
 		echo "  -- segment $k at +$(($(date +%s) - t0)) s: $name, from $DS_MODE@$DS_RATE with the $DS_EDID EDID"
 		ev "drvsoak segment $k: $name"
+		DS_TAG=$tag
+		kmsg_mark "$tag-start"
 		# the change under a stream (none before the first segment)
 		[ "$k" = 0 ] || ds_xstart "$name"
 		if ! ds_change "$name"; then
@@ -2631,6 +2917,9 @@ step_drvsoak() {
 		relocked=1
 		ds_relock "$tag" "$name" || relocked=0
 		[ "$k" = 0 ] || ds_xend "$tag" "$name" || { hung=1; break; }
+		lr1=$(lr_counts)
+		ds_reentry "$tag" "$name" "$LR_LAST" "$lr1" "$relocked" || { stop=1; break; }
+		LR_LAST=$lr1
 		if [ "$relocked" = 0 ]; then
 			result "$tag-capture" FAIL "(no lock: the segment has no capture)"
 			lost+=" $k"
@@ -2655,6 +2944,16 @@ step_drvsoak() {
 		result drvsoak-segments FAIL "(stopped in segment $k: the stream across its change did not end; the EDID, the source and the stops count left as they are)"
 		return
 	fi
+	if [ "$stop" = 1 ]; then
+		result drvsoak-segments FAIL "(stopped in segment $k: a lock-time re-entry outside the Q45 case, above; the EDID and the source left as they are for its analysis)"
+		return
+	fi
+	# re-entries after the last change's judgement (its capture): none
+	lr_end=$(lr_counts)
+	if [ "$(lr_delta "$LR_LAST" "$lr_end")" != none ]; then
+		check drvsoak-recheck "$([ "$(lr_delta "$LR_LAST" "$lr_end" | cut -d' ' -f2)" = 0 ]; echo $?)" \
+			"(lock-time re-entries after the last change's relock, in its capture: $(lr_delta "$LR_LAST" "$lr_end" | cut -d' ' -f2))"
+	fi
 	ds_players_off
 	if [ "$DS_EDID" != default ]; then
 		vm "v4l2-ctl -d $vdev --set-edid=file=$W/ds-edid-default.bin,format=raw" > /dev/null
@@ -2671,6 +2970,80 @@ step_drvsoak() {
 	ds_stops drvsoak
 	check drvsoak-segments "$([ "$captured" = "$n" ]; echo $?)" \
 		"($captured of $n segments had their capture (each judged above)${lost:+; none in segments$lost}; $DRVSOAK_EVERY s each, the last change due at +$(((n - 1) * DRVSOAK_EVERY)) s)"
+}
+
+# sleepstress: SLEEPSTRESS_N sleeps (default 100) of the source at 720p59.94,
+# the mode of the 24 h host soak's stale entry (spec/hdmi-it6805.md 7.8, open
+# question 45), back to back. Each is judged as drvsoak's sleep segment
+# without its A/V capture: the stream across it (gc573-cap -X -r: carry,
+# the loss and the relock under it, the restart), the loss, the relock to
+# the exact CTA mode within the budget, the stops count and the live memory
+# after it. The published signal bit is sampled through each 8 s off (a
+# sleep that keeps the clock keeps it set) and the kernel log looked at
+# for "5 V, no signal". A lock-time re-entry is INFO only as the Q45 case
+# (ds_reentry); any other fails and stops the step. About 30 s a sleep.
+SLEEPSTRESS_N=${GC573_SLEEPSTRESS_N:-100}
+step_sleepstress() {
+	local k tag lr1 relocked judged=0 kept=0 keptlist="" nolog=0 nologlist="" hung=0 stop=0 seg nosig
+	DS_MODE=1280x720 DS_RATE=59.94 DS_EDID=default DS_TAG=ss0
+	ds_players_off
+	DS_T0=$(date +%s%N)
+	ds_show
+	if ! ds_relock ss0 start; then
+		result sleepstress FAIL "(no lock in 1280x720@59.94 at the start: no sleeps)"
+		return
+	fi
+	echo "  sleepstress: $SLEEPSTRESS_N sleeps at 1280x720@59.94 from $(date -u '+%H:%M:%S UTC')"
+	LR_LAST=$(lr_counts)
+	for k in $(seq 1 "$SLEEPSTRESS_N"); do
+		tag=ss$k
+		DS_TAG=$tag
+		ev "sleepstress sleep $k"
+		kmsg_mark "$tag-start"
+		ds_xstart sleep
+		if ! ds_change sleep; then
+			result "$tag-step" FAIL "($DS_NOTE)"
+			ds_xend "$tag" sleep || { hung=1; break; }
+			continue
+		fi
+		check "$tag-loss" "$([ "$DS_LOSS" != none ]; echo $?)" \
+			"($([ "$DS_LOSS" = none ] && echo 'QUERY_DV_TIMINGS still gave timings 8 s after the output off' ||
+				echo "the loss reported $DS_LOSS ms after the output off"))"
+		relocked=1
+		ds_relock "$tag" sleep || relocked=0
+		ds_xend "$tag" sleep || { hung=1; break; }
+		lr1=$(lr_counts)
+		ds_reentry "$tag" sleep "$LR_LAST" "$lr1" "$relocked" || { stop=1; break; }
+		LR_LAST=$lr1
+		seg=$(kmsg_since "$tag-start" | sed "/gc573-live: $tag-on\$/,\$d")
+		nosig=$(grep -c 'HDMI: 5 V, no signal' <<< "$seg")
+		if [ "$nosig" = 0 ]; then
+			nolog=$((nolog + 1))
+			nologlist+=" $k"
+		fi
+		if [ "${DS_SIG0:-1}" = 0 ] && [ "${DS_SIG1:-0}" -ge 20 ]; then
+			kept=$((kept + 1))
+			keptlist+=" $k"
+		fi
+		echo "  $tag: signal bit set in ${DS_SIG1:-?}, clear in ${DS_SIG0:-?} samples through the off; \"5 V, no signal\" $nosig; loss after ${DS_LOSS:-?} ms"
+		ds_stops "$tag"
+		ds_mem "$tag"
+		judged=$((judged + 1))
+	done
+	if [ "$hung" = 1 ]; then
+		result sleepstress-sleeps FAIL "(stopped at sleep $k: the stream across it did not end; the source left as it is)"
+		return
+	fi
+	if [ "$stop" = 1 ]; then
+		result sleepstress-sleeps FAIL "(stopped at sleep $k: a lock-time re-entry outside the Q45 case, above; the source left as it is for its analysis)"
+		return
+	fi
+	echo "  INFO sleepstress-clock $kept of $judged sleeps kept the signal bit set through the off${keptlist:+ (sleeps$keptlist)}; $nolog had no \"5 V, no signal\" line before the output came back${nologlist:+ (sleeps$nologlist)}"
+	check sleepstress-sleeps "$([ "$judged" = "$SLEEPSTRESS_N" ]; echo $?)" \
+		"($judged of $SLEEPSTRESS_N sleeps through their checks, each judged above)"
+	DS_MODE=1920x1080 DS_RATE=60
+	ds_show
+	ds_players_off
 }
 
 # M5: the driver's A/V timing across source changes that restart the
@@ -4950,7 +5323,7 @@ fi
 
 # ---- main ----
 
-all="bringup lock relock fpgawait fpgaheal capture modes change blip loss colour colorimetry audio exact avsync audioloss"
+all="bringup lock relock fpgawait fpgaheal poison capture modes change blip loss colour colorimetry audio exact avsync audioloss"
 all+=" obs obsav obschange obsws obsevents avchange unload reload compliance"
 [ "$LOCAL" = 0 ] || all="bringup lock relock capture modes change blip loss audio exact avsync audioloss compliance"
 ROKU_STEPS="rokuwhich rokuwhichkey rokulock rokucompliance rokucapture rokuobs rokusleep rokumodes rokustart rokurelock rokuobsany rokureboot rokuobssoak rokusoakany q25 q25back"
@@ -5013,11 +5386,23 @@ fi
 	else
 		echo "module:  srcversion $(vm "cat /sys/module/gc573/srcversion") loaded, $(vm "modinfo -F srcversion $VMDIR/gc573.ko") in ~/$VMDIR, $vdev"
 	fi
+	LR_ON=$(lr_counts)
+	[ -n "$LR_ON" ] ||
+		echo "INFO the loaded gc573 has no lock-time recheck counters (debugfs hdmi lock_checks, lock_reentries): the no-spurious control does not apply"
+	LR_CHECKS=0 LR_OWN=0 LR_STEPS=0 LR_STOPPED=""
 	for s in "$@"; do
 		echo
 		echo "## $s"
+		LR_EXPECT=0
+		lr_a=$(lr_counts)
 		"step_$s"
+		[ -n "$LR_ON" ] || continue
+		lr_control "$s" "$lr_a" "$(lr_counts)" || { LR_STOPPED=$s; break; }
 	done
+	if [ -n "$LR_ON" ] && [ -z "$LR_STOPPED" ]; then
+		result lock-reentries PASS "(no lock-time re-entry but the steps' own ($LR_OWN: the poison cases, the Q45 cases) in $LR_STEPS steps; lock-time checks $LR_CHECKS)"
+	fi
+	[ -z "$LR_STOPPED" ] || echo "the run stopped after step $LR_STOPPED: a lock-time re-entry to analyse before anything else"
 	echo
 	echo "## card holders"
 	holders_check

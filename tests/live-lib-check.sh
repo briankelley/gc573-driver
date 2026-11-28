@@ -14,7 +14,11 @@
 # budgets (obssoak's) and its judges on made-up input, the negative
 # controls among them: a sequence gap, a relock after its budget, a
 # missing RESULT line, a stops count that stays above 0 and a stream that
-# does not do what the stream policy says across a change must fail.
+# does not do what the stream policy says across a change must fail; so
+# must a relock on the 24 h host soak's stale record (not the exact CTA
+# mode). The lock-time recheck's judges (spec/hdmi-it6805.md 7.8, open
+# question 45): the Q45 case and the ways a re-entry is not it, the
+# no-spurious control after each step, and the poison step's lock lines.
 # Usage: tests/live-lib-check.sh   (PASS/FAIL lines; exit 1 on a failure)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -188,28 +192,86 @@ q720() {
 		'Frame format: progressive' 'Pixelclock: 74250000 Hz (60.00 frames per second)' \
 		'Flags: framerate can be reduced by 1/1.001, CE-video, has CTA-861 VIC' 'CTA-861 VIC: 4'
 }
+q720r() {	# 720p59.94 as the driver reports it: the 60 Hz clock and the flag
+	printf '\t%s\n' 'Active width: 1280' 'Active height: 720' 'Total width: 1650' 'Total height: 750' \
+		'Frame format: progressive' 'Pixelclock: 74250000 Hz (59.94 frames per second)' \
+		'Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, CE-video, has CTA-861 VIC' \
+		'CTA-861 VIC: 4'
+}
+# the lock on the 24 h host soak's stale record (2026-11-28 17:43:27Z,
+# spec/hdmi-it6805.md 7.8, open question 45): 1650x745 with vsync and vfp
+# 0, the pixel clock from the FPGA's frame period, no CTA match
+q1743() {
+	printf '\t%s\n' 'Active width: 1280' 'Active height: 720' 'Total width: 1650' 'Total height: 745' \
+		'Frame format: progressive' 'Polarities: -vsync -hsync' 'Pixelclock: 73693834 Hz (59.95 frames per second)' \
+		'Horizontal frontporch: 110' 'Horizontal sync: 40' 'Horizontal backporch: 220' 'Vertical frontporch: 0' \
+		'Vertical sync: 0' 'Vertical backporch: 25' 'Standards:' 'Flags:'
+}
+# v4l2-ctl 1.20 (EL9) spells it CEA; 720p59.94's totals with the 1000/1001
+# clock and no flag; and with the flag, no VIC
+q720cea() { q720r | sed 's/CTA-861 VIC: 4/CEA-861 VIC: 4/; s/has CTA-861 VIC/has CEA-861 VIC/'; }
+q720noflag() { q720r | sed 's/Pixelclock: 74250000 Hz/Pixelclock: 74175824 Hz/; s/framerate is reduced by 1\/1.001, //'; }
+q720novic() { q720r | grep -v 'VIC: 4'; }
 Q60=$(q1080 'framerate can be reduced by 1/1.001, CE-video, has CTA-861 VIC')
 Q5994=$(q1080 'framerate is reduced by 1/1.001, CE-video, has CTA-861 VIC')
 Q720=$(q720)
-export Q60 Q5994 Q720
+Q720R=$(q720r)
+Q1743=$(q1743)
+Q720CEA=$(q720cea)
+Q720NOFLAG=$(q720noflag)
+Q720NOVIC=$(q720novic)
+export Q60 Q5994 Q720 Q720R Q1743 Q720CEA Q720NOFLAG Q720NOVIC
 out=$(bash -s "$LIVE" <<'EOF' 2>&1
 . <(sed -n '/^ds_mode_of() {/,/^}/p' "$1")
 echo "60 $(ds_mode_of "$Q60")"
 echo "5994 $(ds_mode_of "$Q5994")"
 echo "720 $(ds_mode_of "$Q720")"
+echo "720r $(ds_mode_of "$Q720R")"
+echo "1743 $(ds_mode_of "$Q1743")"
+echo "cea $(ds_mode_of "$Q720CEA")"
 echo "none [$(ds_mode_of 'VIDIOC_QUERY_DV_TIMINGS: failed: Link has been severed')]"
 EOF
 )
-check live-drvsoak-mode "$(grep -qx '60 1920x1080@60.00' <<< "$out" && grep -qx '5994 1920x1080@59.94' <<< "$out" &&
-	grep -qx '720 1280x720@60.00' <<< "$out" && grep -qx 'none \[\]' <<< "$out"; echo $?)" \
+check live-drvsoak-mode "$(grep -qx '60 1920x1080@60.00 2200x1125 16 148500000 0' <<< "$out" &&
+	grep -qx '5994 1920x1080@59.94 2200x1125 16 148500000 1' <<< "$out" &&
+	grep -qx '720 1280x720@60.00 1650x750 4 74250000 0' <<< "$out" &&
+	grep -qx '720r 1280x720@59.94 1650x750 4 74250000 1' <<< "$out" &&
+	grep -qx '1743 1280x720@59.95 1650x745 0 73693834 0' <<< "$out" &&
+	grep -qx 'cea 1280x720@59.94 1650x750 4 74250000 1' <<< "$out" &&
+	grep -qx 'none \[\]' <<< "$out"; echo $?)" \
 	"($(tr '\n' ';' <<< "$out"))"
+
+# The exact CTA mode (ds_mode_ok): each mode's own timings pass; the 17:43
+# stale lock (negative control: its 59.95 Hz is within rate_is of 59.94,
+# its totals and VIC are not 720p59.94's), the other rate, the clock
+# without the flag, a lock without the VIC and another size fail
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(for f in ds_mode_of ds_cta ds_mode_ok rate_is; do sed -n "/^$f() {/,/^}/p" "$1"; done)
+ok() { if ds_mode_ok "$(ds_mode_of "$2")" "$3" "$4"; then echo "$1 ok"; else echo "$1 no"; fi; }
+ok 60 "$Q60" 1920x1080 60
+ok 5994 "$Q5994" 1920x1080 59.94
+ok 720r "$Q720R" 1280x720 59.94
+ok 720 "$Q720" 1280x720 60
+ok cea "$Q720CEA" 1280x720 59.94
+ok stale "$Q1743" 1280x720 59.94
+ok rate "$Q60" 1920x1080 59.94
+ok noflag "$Q720NOFLAG" 1280x720 59.94
+ok novic "$Q720NOVIC" 1280x720 59.94
+ok size "$Q720R" 1920x1080 59.94
+ok empty "" 1280x720 59.94
+EOF
+)
+cta_ok=0
+for c in 60 5994 720r 720 cea; do grep -qx "$c ok" <<< "$out" || cta_ok=1; done
+for c in stale rate noflag novic size empty; do grep -qx "$c no" <<< "$out" || cta_ok=1; done
+check live-drvsoak-cta "$cta_ok" "($(tr '\n' ';' <<< "$out"))"
 
 # The relock (negative control: over the budget), with made-up lock
 # windows (ms from the step) and short budgets: a lock in time passes; one
 # after the budget, none, one in another mode and a res-* lock after its
 # own budget fail; a lock that did not hold DS_STABLE s does not count
 out=$(bash -s "$LIVE" <<'EOF' 2>&1
-. <(for f in ds_mode_of ds_time_to_mode ds_relock rate_is query; do
+. <(for f in ds_mode_of ds_cta ds_mode_ok ds_time_to_mode ds_relock rate_is query; do
 	sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
 DS_STABLE=1 DS_BUDGET=2 DS_BUDGET_RES=1 DS_WAIT=3 DS_NOTE="" vdev=/dev/v4l/by-path/made-up
 result() { echo "R $1 $2 $3"; }
@@ -234,6 +296,8 @@ run never rate-59.94 1920x1080 59.94 "$Q5994" ""
 run othermode rate-59.94 1920x1080 59.94 "$Q60" "0-99999"
 run reslate res-720p 1280x720 60 "$Q720" "1500-99999"
 run flap rate-59.94 1920x1080 59.94 "$Q5994" "100-600 1000-99999"
+run stale sleep 1280x720 59.94 "$Q1743" "300-99999"
+run good sleep 1280x720 59.94 "$Q720R" "300-99999"
 EOF
 )
 ms() { sed -n "s/^$1 [A-Z]* (locked in [^ ]* \([0-9]*\) ms after.*/\1/p" <<< "$out"; }
@@ -242,7 +306,9 @@ check live-drvsoak-relock "$(grep -q '^intime PASS ' <<< "$out" && [ "$(ms intim
 	grep -q '^never FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s' <<< "$out" &&
 	grep -q '^othermode FAIL (no lock in 1920x1080@59.94 .*QUERY_DV_TIMINGS now: 1920x1080@60.00' <<< "$out" &&
 	grep -q '^reslate FAIL (locked in 1280x720@60 15[0-9][0-9] ms after .*budget 1 s' <<< "$out" &&
-	grep -q '^flap PASS ' <<< "$out" && [ "$(ms flap)" -ge 1000 ] && [ "$(ms flap)" -lt 1200 ]; echo $?)" \
+	grep -q '^flap PASS ' <<< "$out" && [ "$(ms flap)" -ge 1000 ] && [ "$(ms flap)" -lt 1200 ] &&
+	grep -q '^stale FAIL (no lock in 1280x720@59.94 that held 1 s within 3 s.*QUERY_DV_TIMINGS now: 1280x720@59.95 1650x745 0 73693834 0' <<< "$out" &&
+	grep -q '^good PASS ' <<< "$out"; echo $?)" \
 	"($(cut -c1-110 <<< "$out" | tr '\n' ';'))"
 
 # A segment's capture through ds_capture and the real live-av.py, on a
@@ -443,5 +509,90 @@ EOF
 )
 check live-drvsoak-memory "$(grep -qx 'flat 0' <<< "$out" && grep -qx 'grow 1' <<< "$out" &&
 	grep -qx 'few 1' <<< "$out"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
+
+# ---- the lock-time recheck (spec/hdmi-it6805.md 7.8, open question 45) ----
+# ds_reentry on made-up counters and kernel logs: a re-entry is the Q45
+# case (INFO, LR_EXPECT counts it) only at a sleep whose signal bit stayed
+# set through the off, one re-entry whose line comes after the output
+# came back, and the relock to the exact mode. Negative controls: the
+# signal dropped, the re-entry before the return, two re-entries, a
+# change that is not a sleep, no relock: each fails with status 1
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(for f in ds_reentry lr_delta lr_lines; do sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
+result() { echo "R $1 $2 $3"; }
+DS_MODE=1280x720 DS_RATE=59.94
+RE='[  812.250001] gc573 0000:06:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again'
+kmsg_since() {	# $LOG: "before" puts the re-entry before the -on mark, "two" twice after it
+	echo '[  800.000000] gc573-live: x-off'
+	[ "$LOG" != before ] || echo "$RE"
+	echo '[  808.000000] gc573-live: x-on'
+	[ "$LOG" = before ] || echo "$RE"
+	[ "$LOG" != two ] || echo "$RE"
+}
+run() {	# case, change, lr before, lr after, relocked, signal set, signal clear, log
+	local rc
+	LR_EXPECT=0 DS_SIG1=$6 DS_SIG0=$7 LOG=$8
+	ds_reentry x "$2" "$3" "$4" "$5" > /tmp/gc573-llc-re.txt
+	rc=$?
+	echo "$1 rc=$rc expect=$LR_EXPECT $(grep -oE 'INFO x-q45|R x-reentry FAIL \(.*' /tmp/gc573-llc-re.txt | tr '\n' ' ')"
+}
+run q45 sleep '10 0' '12 1' 1 34 0 after
+run dropped sleep '10 0' '12 1' 1 3 31 after
+run early sleep '10 0' '12 1' 1 34 0 before
+run two sleep '10 0' '13 2' 1 34 0 two
+run rate rate-60 '10 0' '12 1' 1 34 0 after
+run norelock sleep '10 0' '12 1' 0 34 0 after
+run zero sleep '10 0' '12 0' 1 34 0 after
+run nocounters sleep '' '' 1 34 0 after
+rm -f /tmp/gc573-llc-re.txt
+EOF
+)
+q() { grep -E "^$1 rc=$2 expect=$3 ${4:-}" <<< "$out" > /dev/null; }
+check live-q45-reentry "$(q q45 0 1 'INFO x-q45' && q dropped 1 0 'R x-reentry FAIL .*signal bit not set' &&
+	q early 1 0 'R x-reentry FAIL .*before the output came back' && q two 1 0 'R x-reentry FAIL .*2 re-entries' &&
+	q rate 1 0 'R x-reentry FAIL .*not a sleep' && q norelock 1 0 'R x-reentry FAIL .*no relock' &&
+	q zero 0 0 && ! grep -q '^zero .*R x-' <<< "$out" && q nocounters 0 0 &&
+	! grep -q '^nocounters .*R x-' <<< "$out"; echo $?)" "($(cut -c1-90 <<< "$out" | tr '\n' ';'))"
+
+# lr_control, the no-spurious control after each step: the step's own
+# re-entries pass; one more (negative control), counters that can no
+# longer be read, and a re-entry after a module reload fail (status 1)
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(for f in lr_control lr_delta; do sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
+result() { echo "R $1 $2 $3"; }
+LR_CHECKS=0 LR_OWN=0 LR_STEPS=0
+run() { LR_EXPECT=$4; lr_control s "$2" "$3" > /tmp/gc573-llc-lr.txt; echo "$1 rc=$? $(grep -c '^R lock-reentries FAIL' /tmp/gc573-llc-lr.txt)"; }
+run own '5 1' '9 2' 1
+run none '5 1' '9 1' 0
+run extra '5 1' '9 3' 1
+run gone '5 1' '' 0
+run reload '50 4' '3 0' 0
+run reloadre '50 4' '3 1' 0
+echo "totals $LR_CHECKS $LR_OWN $LR_STEPS"
+rm -f /tmp/gc573-llc-lr.txt
+EOF
+)
+check live-lr-control "$(grep -qx 'own rc=0 0' <<< "$out" && grep -qx 'none rc=0 0' <<< "$out" &&
+	grep -qx 'extra rc=1 1' <<< "$out" && grep -qx 'gone rc=1 1' <<< "$out" &&
+	grep -qx 'reload rc=0 0' <<< "$out" && grep -qx 'reloadre rc=1 1' <<< "$out"; echo $?)" \
+	"($(tr '\n' ';' <<< "$out"))"
+
+# The poison step's lock lines: only 720p59.94's CTA lock is good; the
+# 17:43 lock on the stale record (DVI, the record's clock) and another
+# mode's are not
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(sed -n "/^ps_bad_locks() {/,/^}/p" "$1")
+good='[ 1.0] gc573 0000:06:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d2 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0'
+stale='[ 2.0] gc573 0000:06:00.0: HDMI: locked: 1280x720p, 73693834 Hz pixel clock, frame period 0x1973d2 (59.950 Hz), DVI, RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0'
+hd='[ 3.0] gc573 0000:06:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196dad (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438'
+echo "good $(ps_bad_locks "$good")"
+echo "stale $(ps_bad_locks "$good
+$stale")"
+echo "hd $(ps_bad_locks "$hd")"
+echo "none $(ps_bad_locks 'IT6805: stable')"
+EOF
+)
+check live-poison-locks "$(grep -qx 'good 0' <<< "$out" && grep -qx 'stale 1' <<< "$out" &&
+	grep -qx 'hd 1' <<< "$out" && grep -qx 'none 0' <<< "$out"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
 echo "FAILS $fails"
 [ "$fails" = 0 ]
