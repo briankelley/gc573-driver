@@ -40,9 +40,11 @@
 #             at 720p59.94's exact CTA timings, the record the source's
 #             again, one lock-time re-entry each; and three poisoned
 #             entries in a row: two re-entries, then the give-up's lock on
-#             the record. Each case from a fresh entry (an EDID hot-plug
-#             and back, then the exact mode); GC573_POISON_CASES picks
-#             them (step_poison; VM only)
+#             the record, held through a one-poll FPGA gap inside the
+#             settle and through one under a stream (exp_fpga_invalid's gap
+#             values). Each case from a fresh entry (an EDID hot-plug and
+#             back, then the exact mode); GC573_POISON_CASES picks them
+#             (step_poison; VM only)
 #   capture   1080p60 and 1080p59.94, 6 formats x GC573_LIVE_FRAMES (600):
 #             each format's last frame compared with pattern.py, all frames
 #             identical (full-frame hash), no sequence gaps, G_PARM equal
@@ -273,7 +275,10 @@
 # each step's lock-time re-entries are counted (debugfs hdmi lock_checks,
 # lock_reentries): any beyond the step's own (the poison cases, the Q45
 # cases of drvsoak and sleepstress) fails, and the run stops after that
-# step for its analysis (lock-reentries; lr_control).
+# step for its analysis (lock-reentries; lr_control). With debugfs hdmi
+# locks, each step's checks per lock are reported, and over the run (INFO;
+# a NOTE above 3: a lock normally takes 2, one at its first valid
+# measurement and one after the re-phase gap inside the delivery settle).
 # Prints RESULT lines and a SUMMARY; log: tests/logs/<UTC>_<kernel>_live.log.
 # Event log: tests/logs/<UTC>_<kernel>_live-events.log, every action that
 # changes the card's input or its streams (UTC, ms), and the lines of
@@ -905,22 +910,44 @@ lr_giveups() { hdmi_dbg | sed -nE 's/.* lock_check_giveups ([0-9]+).*/\1/p'; }
 # The lock-time re-entry lines of the kernel log $1 (a give-up's warning
 # says "locked on the entry", not "stable entry again")
 lr_lines() { grep 'IT6805: at the lock:.*stable entry again' <<< "$1"; }
+# debugfs hdmi locks: the locks published since load, held ones not
+# counted; nothing on a driver without it
+lr_locks() { hdmi_dbg | sed -nE 's/.* locks ([0-9]+) gpio .*/\1/p'; }
+# "; locks +L, X checks per lock" for C checks ($1) and L locks ($2: none
+# without the counter), and " (NOTE: above 3)" past 3: a lock normally
+# takes 2, one at its first valid measurement and one after the re-phase
+# gap inside the delivery settle
+lr_per_lock() {
+	[ -n "$2" ] || return 0
+	if [ "$2" = 0 ]; then
+		echo "; locks +0"
+	else
+		awk -v c="$1" -v l="$2" 'BEGIN { x = c / l; printf "; locks +%d, %.1f checks per lock%s", l, x,
+			(x > 3 ? " (NOTE: above 3)" : "") }'
+	fi
+}
 # The no-spurious control, after the step $1 (lr_counts before it, $2, and
-# after it, $3): its lock-time re-entries beyond those it judged itself
-# (LR_EXPECT: the poison cases, drvsoak's and sleepstress's Q45 cases) fail,
-# and the run stops (status 1) for their analysis; so do counters that can
-# no longer be read. Re-entries before a step's last module load (unload,
-# reload) are not seen. Adds to LR_CHECKS, LR_OWN and LR_STEPS
+# after it, $3; lr_locks before and after, $4 and $5): its lock-time
+# re-entries beyond those it judged itself (LR_EXPECT: the poison cases,
+# drvsoak's and sleepstress's Q45 cases) fail, and the run stops (status 1)
+# for their analysis; so do counters that can no longer be read.
+# Re-entries before a step's last module load (unload, reload) are not
+# seen. Reports the checks per lock (INFO). Adds to LR_CHECKS, LR_OWN,
+# LR_STEPS, and with a lock counter LR_LOCKS and LR_LCHECKS
 lr_control() {
-	local d c r
+	local d c r l=""
 	d=$(lr_delta "$2" "$3")
 	if [ "$d" = none ]; then
 		result lock-reentries FAIL "(after step $1 the lock-time recheck counters could not be read: the run stops here)"
 		return 1
 	fi
 	c=${d% *} r=${d#* }
+	if [ -n "${4:-}" ] && [ -n "${5:-}" ]; then
+		if [ "$5" -lt "$4" ]; then l=$5; else l=$(($5 - $4)); fi
+		LR_LOCKS=$((${LR_LOCKS:-0} + l)) LR_LCHECKS=$((${LR_LCHECKS:-0} + c))
+	fi
 	LR_CHECKS=$((LR_CHECKS + c)) LR_OWN=$((LR_OWN + LR_EXPECT)) LR_STEPS=$((LR_STEPS + 1))
-	echo "  INFO $1-recheck lock-time checks +$c, re-entries +$r ($LR_EXPECT the step's own)"
+	echo "  INFO $1-recheck lock-time checks +$c, re-entries +$r ($LR_EXPECT the step's own)$(lr_per_lock "$c" "$l")"
 	if [ "$r" -gt "$LR_EXPECT" ]; then
 		result lock-reentries FAIL "(step $1: $r lock-time re-entries, $LR_EXPECT of them the step's own: any other is a FAIL; the run stops here for its analysis)"
 		return 1
@@ -1014,27 +1041,46 @@ step_fpgawait() {
 #   held    a lock held through an exp_fpga_invalid outage (after its
 #           passing check), its record poisoned during the outage: the check
 #           when the FPGA measures again
-#   persistent  exp_entry_poison=3: every entry the check runs again is
-#           poisoned too, so after two re-entries the third difference
-#           gives up and locks on the latest entry, as designed
+#   persistent-settle  exp_entry_poison=3: every entry the check runs
+#           again is poisoned too, so after two re-entries the third
+#           difference gives up and locks on the latest entry, as designed;
+#           and exp_fpga_invalid 0xfffffffd, one poll without a valid
+#           measurement at the give-up's own poll, inside the delivery
+#           settle: the check after that gap passes (the give-up holds for
+#           its entry), no third re-entry
+#   persistent-held  the same give-up's lock on the third entry, then under
+#           a stream (gc573-cap -X, as OBS's would run) exp_fpga_invalid
+#           0xfffffffc, one poll without a valid measurement at the next
+#           poll that holds the lock: the check after it passes, so no
+#           re-entry, no lost lock, no SOURCE_CHANGE or DQBUF error, and the
+#           stream carries on (spec/open-questions.md #45; G5 of 2d7a3fa: a
+#           gap in the settle had run the entry a third time)
 # first and outage: QUERY_DV_TIMINGS gives the mode with its exact CTA
 # timings (ds_mode_ok), and no "HDMI: locked" line has the poisoned record
 # (every one is 720p59.94's CTA clock, not DVI). held: no QUERY_DV_TIMINGS
 # other than that mode throughout (a gap without a lock at the new entry is
 # allowed), no lock-time check during the outage, and once the FPGA
 # measures again the record has the source's totals. Each: one lock-time
-# re-entry (debugfs lock_reentries) and at least one check. persistent:
-# two re-entries, one give-up (debugfs lock_check_giveups and its
-# warning), a lock with the record's 1650x745; then a clean entry and the
-# exact mode again. The step's re-entries are its own (LR_EXPECT). A
-# driver without the recheck fails every case, its failing-before test
-# (the lock on the record, the record still stale, no counters); one
-# without the experiments SKIPs. Each case starts from a fresh entry, on any
-# driver (ps_fresh): on 2ecd07d the held case had started on the lock the
-# outage case left. GC573_POISON_CASES: the cases, in order (default all).
+# re-entry (debugfs lock_reentries) and at least one check.
+# persistent-settle: two re-entries, one give-up (debugfs
+# lock_check_giveups and its warning), at least one check after the gap,
+# the gap made (the parameter reads 0 again), a lock with the record's
+# 1650x745. persistent-held: the lock on that record, then under the
+# stream the gap made, at least one check, no re-entry and no entry or
+# loss. After each, a clean entry and the exact mode again. The step's
+# re-entries are its own (LR_EXPECT). A driver without the recheck fails
+# every case, its failing-before test (the lock on the record, the record
+# still stale, no counters); one without the experiments SKIPs. Each case
+# starts from a fresh entry, on any driver (ps_fresh): on 2ecd07d the held
+# case had started on the lock the outage case left. GC573_POISON_CASES:
+# the cases, in order (default all).
 POISON_ENTRY=/sys/module/gc573/parameters/exp_entry_poison
 POISON_RECORD=/sys/module/gc573/parameters/exp_record_poison
-POISON_CASES=${GC573_POISON_CASES:-first outage held persistent}
+POISON_CASES=${GC573_POISON_CASES:-first outage held persistent-settle persistent-held}
+# exp_fpga_invalid's one-poll gaps: at the next give-up's poll; at the next
+# poll that holds a lock (the parameter reads 0 after either)
+FPGA_GAP_GIVEUP=4294967293
+FPGA_GAP_HELD=4294967292
 poison_param() { vm "echo $2 | sudo tee /sys/module/gc573/parameters/$1 > /dev/null"; }
 # A fresh entry before a case: the players closed, the EDID set to the one
 # in use with another serial number and then back (a hot-plug each, which
@@ -1142,37 +1188,109 @@ ps_held_case() {
 		"(the record: ${r0:-?} at the lock, ${r1:-?} poisoned in the outage, ${r2:-?} after it; lock-time checks in the outage: $(lr_delta "$lr0" "$lr1"))"
 	ps_recheck held "$lr1" "$lr2"
 }
-ps_persistent_case() {
-	local lr0 lr1 g0 g1 d t q log left
-	ps_start persistent || return
+# persistent's lock on the third poisoned entry (case $1): the output off,
+# exp_entry_poison 3 (and exp_fpga_invalid $2, if given), the output on,
+# QUERY_DV_TIMINGS 2 s after the lock. Sets PP_LR0, PP_LR1 (lr_counts
+# before and after), PP_G0, PP_G1 (lr_giveups), PP_T (the lock's ms, or
+# none), PP_Q (the mode), PP_LEFT (exp_entry_poison after), PP_GAP
+# (exp_fpga_invalid after) and PP_LOG (the case's kernel lines); the
+# re-entries go to LR_EXPECT
+pp_lock() {
+	local d
 	src_off
 	wait_unlocked
 	poison_param exp_entry_poison 3
-	lr0=$(lr_counts) g0=$(lr_giveups)
-	kmsg_mark poison-persistent
+	[ -z "${2:-}" ] || fpga_param "$2"
+	PP_LR0=$(lr_counts) PP_G0=$(lr_giveups)
+	kmsg_mark "poison-$1"
 	src_on 1280x720 59.94
-	t=$(time_to_lock 30)
+	PP_T=$(time_to_lock 30)
 	sleep 2
-	q=$(ds_mode_of "$(query)")
-	left=$(vm "cat $POISON_ENTRY")
+	PP_Q=$(ds_mode_of "$(query)")
+	PP_LEFT=$(vm "cat $POISON_ENTRY") PP_GAP=$(vm "cat $FPGA_PARAM")
 	poison_param exp_entry_poison 0
-	lr1=$(lr_counts) g1=$(lr_giveups)
-	log=$(kmsg_since poison-persistent | grep gc573)
-	grep -E 'IT6805: (stable|experiment|at the lock)|HDMI: locked' <<< "$log" | sed 's/^/  | /'
-	d=$(lr_delta "$lr0" "$lr1")
+	fpga_param 0
+	PP_LR1=$(lr_counts) PP_G1=$(lr_giveups)
+	PP_LOG=$(kmsg_since "poison-$1" | grep gc573)
+	grep -E 'IT6805: (stable|experiment|at the lock)|HDMI: locked' <<< "$PP_LOG" | sed 's/^/  | /'
+	d=$(lr_delta "$PP_LR0" "$PP_LR1")
 	[ "$d" = none ] || LR_EXPECT=$((LR_EXPECT + ${d#* }))
-	check poison-persistent-giveup "$([ "$d" != none ] && [ "${d#* }" = 2 ] && [ -n "$g0" ] && [ -n "$g1" ] &&
-		[ $((g1 - g0)) = 1 ] && [ "$t" != none ] && [ "$(cut -d' ' -f2 <<< "$q")" = 1650x745 ] &&
-		[ "$left" = 0 ] && grep -q 'locked on the entry' <<< "$log"; echo $?)" \
-		"(three poisoned entries: lock-time re-entries +${d#* }, give-ups ${g0:-?} -> ${g1:-?}, the warning $(grep -q 'locked on the entry' <<< "$log" && echo logged || echo 'NOT logged'); a lock $([ "$t" = none ] && echo 'NOT within 30 s' || echo "$t ms after the output came on") on the record: QUERY_DV_TIMINGS ${q:-none} (1650x745 expected); exp_entry_poison now ${left:-?})"
-	# the record clean again
+}
+# pp_lock's give-up: two re-entries and one give-up with its warning, as
+# "re-entries +R, checks +C, give-ups A -> B, the warning logged"; status 1
+# if that is not what it did
+pp_giveup() {
+	local d w
+	d=$(lr_delta "$PP_LR0" "$PP_LR1")
+	w=$(grep -q 'locked on the entry' <<< "$PP_LOG" && echo logged || echo 'NOT logged')
+	echo "lock-time re-entries +${d#* }, checks +${d% *}, give-ups ${PP_G0:-?} -> ${PP_G1:-?}, the warning $w"
+	[ "$d" != none ] && [ "${d#* }" = 2 ] && [ -n "$PP_G0" ] && [ -n "$PP_G1" ] &&
+		[ $((PP_G1 - PP_G0)) = 1 ] && [ "$w" = logged ]
+}
+# pp_lock's lock on the third entry's record, as "a lock T ms after the
+# output came on on the record: QUERY_DV_TIMINGS Q (1650x745 expected);
+# exp_entry_poison now N"; status 1 if not
+pp_record() {
+	echo "a lock $([ "$PP_T" = none ] && echo 'NOT within 30 s' || echo "$PP_T ms after the output came on") on the third entry's record: QUERY_DV_TIMINGS ${PP_Q:-none} (1650x745 expected); exp_entry_poison now ${PP_LEFT:-?}"
+	[ "$PP_T" != none ] && [ "$(cut -d' ' -f2 <<< "$PP_Q")" = 1650x745 ] && [ "$PP_LEFT" = 0 ]
+}
+# a clean entry after persistent case $1: the record the source's again
+pp_clean() {
+	local t
 	src_off
 	wait_unlocked
 	DS_T0=$(date +%s%N)
 	src_on 1280x720 59.94
 	t=$(ds_time_to_mode "$DS_T0" 1280x720 59.94 30)
-	check poison-persistent-clean "$([ "$t" != none ]; echo $?)" \
+	check "poison-$1-clean" "$([ "$t" != none ]; echo $?)" \
 		"(a clean entry after it: 1280x720@59.94's CTA timings $([ "$t" = none ] && echo 'not held 2 s within 30 s' || echo "from $t ms after the output came on"))"
+}
+ps_persistent_settle_case() {
+	local g r d
+	ps_start persistent-settle || return
+	pp_lock persistent-settle "$FPGA_GAP_GIVEUP"
+	d=$(lr_delta "$PP_LR0" "$PP_LR1")
+	g=$(pp_giveup) r=$?
+	check poison-persistent-settle-giveup "$([ "$r" = 0 ] && [ "${d% *}" -ge 4 ] && [ "$PP_GAP" = 0 ]; echo $?)" \
+		"(three poisoned entries and a gap at the give-up's poll, inside the settle: $g; at least one check after the gap (4 or more in all); the gap made: exp_fpga_invalid now ${PP_GAP:-?})"
+	g=$(pp_record) r=$?
+	check poison-persistent-settle-record "$r" "($g)"
+	pp_clean persistent-settle
+}
+ps_persistent_held_case() {
+	local g r d lr2 gap log losses entries
+	ps_start persistent-held || return
+	pp_lock persistent-held
+	g=$(pp_giveup) r=$?
+	check poison-persistent-held-giveup "$r" "(three poisoned entries: $g)"
+	g=$(pp_record) r=$?
+	check poison-persistent-held-record "$r" "($g)"
+	if [ "$r" != 0 ]; then
+		result poison-persistent-held-gap FAIL "(no give-up's lock on the record to hold through the gap)"
+		pp_clean persistent-held
+		return
+	fi
+	# the stream, then the gap under it: what the stream policy gives for a
+	# lock that holds (ds_xkind gap: no SOURCE_CHANGE, no error, frames to
+	# the end), and its restart
+	DS_MODE=1280x720 DS_RATE=59.94
+	kmsg_mark poison-persistent-held-gap
+	ds_xstart gap
+	fpga_param "$FPGA_GAP_HELD"
+	ds_xend poison-persistent-held gap || return
+	gap=$(vm "cat $FPGA_PARAM")
+	fpga_param 0
+	lr2=$(lr_counts)
+	log=$(kmsg_since poison-persistent-held-gap | grep gc573)
+	grep -E 'IT6805: (stable|experiment|at the lock)|HDMI: ' <<< "$log" | sed 's/^/  | /'
+	d=$(lr_delta "$PP_LR1" "$lr2")
+	[ "$d" = none ] || LR_EXPECT=$((LR_EXPECT + ${d#* }))
+	losses=$(grep -cE 'HDMI: (signal, not locked|5 V, no signal|no 5 V)' <<< "$log")
+	entries=$(grep -c 'IT6805: stable:' <<< "$log")
+	check poison-persistent-held-gap "$([ "$gap" = 0 ] && [ "$d" != none ] && [ "${d#* }" = 0 ] &&
+		[ "${d% *}" -ge 1 ] && [ "$losses" = 0 ] && [ "$entries" = 0 ]; echo $?)" \
+		"(the gap under the stream, at a poll that held the lock: exp_fpga_invalid now ${gap:-?}; lock-time checks +${d% *} (1 or more), re-entries +${d#* } (0), $losses lock losses and $entries entries (0); the give-up holds for its entry)"
+	pp_clean persistent-held
 }
 step_poison() {
 	local h0 c
@@ -1195,8 +1313,9 @@ step_poison() {
 		first) ps_entry_case first 0 ;;
 		outage) ps_entry_case outage 60 ;;
 		held) ps_held_case ;;
-		persistent) ps_persistent_case ;;
-		*) result poison-cases FAIL "(GC573_POISON_CASES: first, outage, held or persistent, not '$c')" ;;
+		persistent-settle) ps_persistent_settle_case ;;
+		persistent-held) ps_persistent_held_case ;;
+		*) result poison-cases FAIL "(GC573_POISON_CASES: first, outage, held, persistent-settle or persistent-held, not '$c')" ;;
 		esac
 	done
 	poison_param exp_entry_poison 0
@@ -2533,12 +2652,13 @@ ds_players_off() {
 #          its last SOURCE_CHANGE
 #   error  other timings (res-*): the DQBUF error when the 1 s hold ends,
 #          0.9-1.6 s after the last SOURCE_CHANGE (the lock)
-#   none   the driver's no-op (edid-same): no SOURCE_CHANGE, no error,
-#          frames to the end
+#   none   the driver's no-op (edid-same), and a lock that holds through
+#          an FPGA gap (gap: the poison step's persistent-held case): no
+#          SOURCE_CHANGE, no error, frames to the end
 ds_xkind() {
 	case $1 in
 	res-*) echo error ;;
-	edid-same) echo none ;;
+	edid-same | gap) echo none ;;
 	*) echo carry ;;
 	esac
 }
@@ -5495,19 +5615,21 @@ fi
 	LR_ON=$(lr_counts)
 	[ -n "$LR_ON" ] ||
 		echo "INFO the loaded gc573 has no lock-time recheck counters (debugfs hdmi lock_checks, lock_reentries): the no-spurious control does not apply"
-	LR_CHECKS=0 LR_OWN=0 LR_STEPS=0 LR_STOPPED=""
+	LR_CHECKS=0 LR_OWN=0 LR_STEPS=0 LR_STOPPED="" LR_LOCKS=0 LR_LCHECKS=0
 	for s in "$@"; do
 		echo
 		echo "## $s"
 		LR_EXPECT=0
-		lr_a=$(lr_counts)
+		lr_a=$(lr_counts) lk_a=$(lr_locks)
 		"step_$s"
 		[ -n "$LR_ON" ] || continue
-		lr_control "$s" "$lr_a" "$(lr_counts)" || { LR_STOPPED=$s; break; }
+		lr_control "$s" "$lr_a" "$(lr_counts)" "$lk_a" "$(lr_locks)" || { LR_STOPPED=$s; break; }
 	done
 	if [ -n "$LR_ON" ] && [ -z "$LR_STOPPED" ]; then
 		result lock-reentries PASS "(no lock-time re-entry but the steps' own ($LR_OWN: the poison cases, the Q45 cases) in $LR_STEPS steps; lock-time checks $LR_CHECKS)"
 	fi
+	[ "$LR_LOCKS" = 0 ] ||
+		echo "INFO lock-checks-per-lock over the run's steps: $LR_LCHECKS checks for $LR_LOCKS locks$(lr_per_lock "$LR_LCHECKS" "$LR_LOCKS" | sed 's/^; locks +[0-9]*,/:/')"
 	[ -z "$LR_STOPPED" ] || echo "the run stopped after step $LR_STOPPED: a lock-time re-entry to analyse before anything else"
 	echo
 	echo "## card holders"

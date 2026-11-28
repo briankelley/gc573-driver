@@ -28,11 +28,15 @@
 
 /* exp_fpga_invalid: not valid until the self-heal's first attempt */
 #define GC573_EXP_FPGA_UNTIL_HEAL	0xfffffffe
+/* exp_fpga_invalid: one poll not valid, right after the next give-up */
+#define GC573_EXP_FPGA_GAP_GIVEUP	0xfffffffd
+/* exp_fpga_invalid: one poll not valid, at the next poll holding a lock */
+#define GC573_EXP_FPGA_GAP_HELD		0xfffffffc
 
 static unsigned int exp_fpga_invalid;
 module_param(exp_fpga_invalid, uint, 0644);
 MODULE_PARM_DESC(exp_fpga_invalid,
-		 "Experiment, a test of the lock policy (hdmi-chips.md \"Lock policy\"); read per poll. For this many polls after each stable entry the poll sees the FPGA's input measurement not valid yet: 0x1004[1:0] = 1, as in the boot race, and 0x1010 = 0; 0xfffffffe: until the self-heal's first attempt, again after each lock or 5 V loss (a case the first attempt fixes); 0xffffffff: always (a case nothing fixes). Default 0");
+		 "Experiment, a test of the lock policy (hdmi-chips.md \"Lock policy\"); read per poll. For this many polls after each stable entry the poll sees the FPGA's input measurement not valid yet: 0x1004[1:0] = 1, as in the boot race, and 0x1010 = 0; 0xfffffffe: until the self-heal's first attempt, again after each lock or 5 V loss (a case the first attempt fixes); 0xfffffffd: one poll, the one of the next lock-time give-up (inside the delivery settle); 0xfffffffc: one poll, the next one that holds a lock; after either gap the parameter reads 0; 0xffffffff: always (a case nothing fixes). Default 0");
 
 static bool fpga_heal = true;
 module_param(fpga_heal, bool, 0644);
@@ -592,7 +596,7 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 	struct gc573 *gc = h->gc;
 	const struct gc573_input *old = &h->in;
 	struct gc573_input in = { };
-	bool changed, hold = false, valid, recheck;
+	bool changed, hold = false, valid, recheck, gap;
 	u32 period, prev = h->period_raw;
 	u32 exp = READ_ONCE(exp_fpga_invalid);
 
@@ -603,12 +607,32 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 	in.fpga[1] = gc573_rd(gc, GC573_IN_WIDTH);
 	in.fpga[2] = gc573_rd(gc, GC573_IN_HEIGHT);
 
+	/* experiment: the give-up gap counts the give-ups from its first poll */
+	if (exp != GC573_EXP_FPGA_GAP_GIVEUP) {
+		h->exp_gap_armed = false;
+	} else if (!h->exp_gap_armed) {
+		h->exp_gap_armed = true;
+		h->exp_gap_giveups = h->lock_check_giveups;
+	}
+
 	if (h->it.state == GC573_IT_STABLE && h->it.released) {
-		if (exp == GC573_EXP_FPGA_UNTIL_HEAL ? !h->heal_tries :
-		    h->lock_polls < exp) {
+		if (exp == GC573_EXP_FPGA_GAP_GIVEUP)
+			gap = h->lock_check_giveups != h->exp_gap_giveups;
+		else if (exp == GC573_EXP_FPGA_GAP_HELD)
+			gap = old->locked;
+		else
+			gap = exp == GC573_EXP_FPGA_UNTIL_HEAL ? !h->heal_tries :
+			      h->lock_polls < exp;
+		if (gap) {
 			/* experiment: the boot race's FPGA state */
 			in.fpga[0] = (in.fpga[0] & ~3U) | 1;
 			period = 0;
+			/* a one-poll gap: the experiment ends with it */
+			if (exp == GC573_EXP_FPGA_GAP_GIVEUP ||
+			    exp == GC573_EXP_FPGA_GAP_HELD) {
+				WRITE_ONCE(exp_fpga_invalid, 0);
+				h->exp_gap_armed = false;
+			}
 		}
 		valid = gc573_hdmi_fpga_ok(h, period, prev, in.fpga);
 		if (valid) {
@@ -685,6 +709,9 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 		in.ddr = h->it.mode.ddr;
 	}
 
+	/* debugfs locks: a new lock, not a held one */
+	if (in.locked && !old->locked)
+		h->locks++;
 	spin_lock(&h->slock);
 	changed = in.power != h->in.power || in.locked != h->in.locked ||
 		  (in.locked &&
@@ -873,14 +900,14 @@ static int gc573_hdmi_debugfs_show(struct seq_file *m, void *unused)
 	struct gc573_input in;
 
 	mutex_lock(&h->lock);
-	seq_printf(m, "hdmi: polling %d failed %d polls %u poll_errors %u poll_ms_max %u xfers %u xfer_errors %u retries %u resyncs %u runs %u lock_polls %u period_raw %#x fpga_rejects %u fpga_waits %u settle_polls %u fpga_heals %u fpga_heal_fixes %u fpga_heal_giveups %u heal_tries %u lock_checks %u lock_reentries %u lock_check_giveups %u gpio %#010x\n",
+	seq_printf(m, "hdmi: polling %d failed %d polls %u poll_errors %u poll_ms_max %u xfers %u xfer_errors %u retries %u resyncs %u runs %u lock_polls %u period_raw %#x fpga_rejects %u fpga_waits %u settle_polls %u fpga_heals %u fpga_heal_fixes %u fpga_heal_giveups %u heal_tries %u lock_checks %u lock_reentries %u lock_check_giveups %u locks %u gpio %#010x\n",
 		   h->polling, h->failed, h->polls, h->poll_errors,
 		   h->poll_ms_max, h->xfers, h->xfer_errors, h->retries,
 		   h->resyncs, h->runs, h->lock_polls, h->period_raw,
 		   h->fpga_rejects, h->fpga_waits, h->settle_polls,
 		   h->fpga_heals, h->fpga_heal_fixes, h->fpga_heal_giveups,
 		   h->heal_tries, h->lock_checks, h->lock_reentries,
-		   h->lock_check_giveups, gc573_rd(gc, GC573_GPIO));
+		   h->lock_check_giveups, h->locks, gc573_rd(gc, GC573_GPIO));
 	gc573_it6805_show(h, m);
 	gc573_sp_show(h, m);
 	mutex_unlock(&h->lock);

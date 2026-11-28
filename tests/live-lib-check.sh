@@ -498,6 +498,11 @@ DS_MODE=1920x1080 XM="" DS_XSECS=10
 ds_xjudge nok edid-same "$(x events=0 event_ms=-1 last_event_ms=-1 frames_after_event=0 frames_after_last_event=0 frames=597 last_frame_ms=9990
 	echo 'FAIL change: no SOURCE_CHANGE within 10 s')" 1
 ds_xjudge nevent edid-same "$(x events=1 frames=597 last_frame_ms=9990)" 0
+# the poison step's persistent-held: a lock that holds through a gap
+ds_xjudge gok gap "$(x events=0 event_ms=-1 last_event_ms=-1 frames_after_event=0 frames_after_last_event=0 frames=597 last_frame_ms=9990
+	echo 'FAIL change: no SOURCE_CHANGE within 10 s')" 1
+ds_xjudge gloss gap "$(x events=2 last_event_ms=6400 frames=500 last_frame_ms=9990)" 0
+ds_xjudge gerr gap "$(x events=1 last_event_ms=4100 dqbuf_error_ms=5200 frames=250 last_frame_ms=5200)" 0
 DS_XSECS=45
 ds_xjudge dead sleep 'gc573-cap: VIDIOC_STREAMON: Device or resource busy' 2
 XMAX=40.000
@@ -511,6 +516,7 @@ check live-drvsoak-xstream "$(x cok stream PASS && x cok restart PASS && x c1ev 
 	x cerr stream FAIL && x cdma stream FAIL &&
 	x eok stream PASS && x eok restart PASS && x ecarry stream FAIL && x eshort stream FAIL &&
 	x nok stream PASS && x nok restart PASS && x nevent stream FAIL &&
+	x gok stream PASS && x gok restart PASS && x gloss stream FAIL && x gerr stream FAIL &&
 	x dead stream FAIL && x dead restart FAIL && x rivl stream PASS && x rivl restart FAIL &&
 	x rsize restart FAIL; echo $?)" \
 	"($(grep -E '^R [a-z0-9]+-(stream|restart) ' <<< "$out" | awk '{ printf "%s %s; ", $2, $3 }'))"
@@ -579,9 +585,12 @@ check live-q45-reentry "$(q q45 0 1 'INFO x-q45' && q dropped 1 0 'R x-reentry F
 
 # lr_control, the no-spurious control after each step: the step's own
 # re-entries pass; one more (negative control), counters that can no
-# longer be read, and a re-entry after a module reload fail (status 1)
+# longer be read, and a re-entry after a module reload fail (status 1).
+# With debugfs hdmi locks it reports the checks per lock: 2 alone, 4 with
+# its NOTE (above 3), none without a lock, those since a reload; nothing
+# without the counter
 out=$(bash -s "$LIVE" <<'EOF' 2>&1
-. <(for f in lr_control lr_delta; do sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
+. <(for f in lr_control lr_delta lr_per_lock; do sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
 result() { echo "R $1 $2 $3"; }
 LR_CHECKS=0 LR_OWN=0 LR_STEPS=0
 run() { LR_EXPECT=$4; lr_control s "$2" "$3" > /tmp/gc573-llc-lr.txt; echo "$1 rc=$? $(grep -c '^R lock-reentries FAIL' /tmp/gc573-llc-lr.txt)"; }
@@ -591,13 +600,24 @@ run extra '5 1' '9 3' 1
 run gone '5 1' '' 0
 run reload '50 4' '3 0' 0
 run reloadre '50 4' '3 1' 0
-echo "totals $LR_CHECKS $LR_OWN $LR_STEPS"
+per() { LR_EXPECT=0; lr_control s "$2" "$3" "$4" "$5" | sed -n "s/^  INFO s-recheck /$1 /p"; }
+per two '5 1' '9 1' 10 12
+per four '5 1' '9 1' 10 11
+per zero '5 1' '6 1' 10 10
+per reload '50 4' '6 0' 10 3
+per nocounter '5 1' '9 1' '' ''
+echo "totals $LR_CHECKS $LR_OWN $LR_STEPS ${LR_LOCKS:-} ${LR_LCHECKS:-}"
 rm -f /tmp/gc573-llc-lr.txt
 EOF
 )
 check live-lr-control "$(grep -qx 'own rc=0 0' <<< "$out" && grep -qx 'none rc=0 0' <<< "$out" &&
 	grep -qx 'extra rc=1 1' <<< "$out" && grep -qx 'gone rc=1 1' <<< "$out" &&
-	grep -qx 'reload rc=0 0' <<< "$out" && grep -qx 'reloadre rc=1 1' <<< "$out"; echo $?)" \
+	grep -qx 'reload rc=0 0' <<< "$out" && grep -qx 'reloadre rc=1 1' <<< "$out" &&
+	grep -qx "two lock-time checks +4, re-entries +0 (0 the step's own); locks +2, 2.0 checks per lock" <<< "$out" &&
+	grep -qx "four lock-time checks +4, re-entries +0 (0 the step's own); locks +1, 4.0 checks per lock (NOTE: above 3)" <<< "$out" &&
+	grep -qx "zero lock-time checks +1, re-entries +0 (0 the step's own); locks +0" <<< "$out" &&
+	grep -qx "reload lock-time checks +6, re-entries +0 (0 the step's own); locks +3, 2.0 checks per lock" <<< "$out" &&
+	grep -qx "nocounter lock-time checks +4, re-entries +0 (0 the step's own)" <<< "$out"; echo $?)" \
 	"($(tr '\n' ';' <<< "$out"))"
 
 # The poison step's lock lines: only 720p59.94's CTA lock is good; the
