@@ -126,6 +126,9 @@ cleanup() {
 	echo 'teardown stop failed: the card keeps bus mastering and gets no driver until reboot'
 	echo 'HDMI: .*failed: -19'
 	echo 'system sleep refused: 1 card\(s\) did not confirm their DMA stopped'
+	# the remove and rescan, and the bind: the card refused by the driver's
+	# record (its "refused" is KMSG_DRV_BAD's)
+	echo "this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start \\(bus mastering off after a bring-up\\): not used; reboot before using the card again"
 	echo 'WARNING: CPU: [0-9]+ PID: [0-9]+ at kernel/dma/debug\.c:[0-9]+ dma_debug_device_change'
 	echo 'DMA-API: Mapped at:'
 } >> "$GC573_KMSG_ALLOW"

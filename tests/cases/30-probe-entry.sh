@@ -85,6 +85,9 @@ trap cleanup EXIT
 	echo 'exp_stop_fault 0x[0-9a-f]+: the probe stop was confirmed'
 	echo 'the stop of the engines at probe is not confirmed: DMA still on'
 	echo 'the stop of the engines at probe failed: the card keeps bus mastering and gets no driver until reboot'
+	# the second bind: the card refused by the driver's record (its
+	# "refused" is KMSG_DRV_BAD's)
+	echo "this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start \\(bus mastering off after a bring-up\\): not used; reboot before using the card again"
 	echo 'system sleep refused: 1 card\(s\) did not confirm their DMA stopped'
 	echo 'WARNING: CPU: [0-9]+ PID: [0-9]+ at kernel/dma/debug\.c:[0-9]+ dma_debug_device_change'
 	echo 'DMA-API: Mapped at:'
