@@ -8,6 +8,10 @@ live-av.py LOG RAW [--min-secs S] [--bursts] [--tail S] [--segments T1,T2,..]
 LOG: gc573-aud -v output (A lines; V lines with -V); RAW: its -o samples
 (S16_LE, 2 channels, 48 kHz). Prints RESULT lines (PASS/FAIL):
 
+  lines      (only as a FAIL) an A or V line that does not parse: a
+             capture cut short, or read while gc573-aud still wrote it; the
+             line is left out, and with fewer than 2 A lines duration fails
+             and nothing else is judged
   duration   the capture lasted at least S seconds (default 0)
   xruns      gc573-aud reported no overrun
   rate       frames against CLOCK_MONOTONIC: within 0.05 % of 48 kHz
@@ -285,13 +289,20 @@ def main():
     log, raw = args
     a_hw, a_ts, v_seq, v_ts, v_y, v_c = [], [], [], [], [], []
     xruns = 0
-    for line in open(log):
+    bad = []	# A and V lines that do not parse: a capture cut short
+    for line in open(log, errors='replace'):
         if line.startswith('A '):
             m = re.search(r'hw=(\d+) ts_ns=(\d+)', line)
+            if not m:
+                bad.append(line.rstrip('\n'))
+                continue
             a_hw.append(int(m.group(1)))
             a_ts.append(int(m.group(2)))
         elif line.startswith('V '):
             m = re.search(r'seq=(\d+) ts_ns=(\d+) y=(\d+)', line)
+            if not m:
+                bad.append(line.rstrip('\n'))
+                continue
             v_seq.append(int(m.group(1)))
             v_ts.append(int(m.group(2)))
             v_y.append(int(m.group(3)))
@@ -305,6 +316,13 @@ def main():
     a_ts = np.array(a_ts, dtype=np.int64)
     x = np.memmap(raw, dtype='<i2', mode='r').reshape(-1, 2)
     ok = True
+    if bad:
+        # gc573-aud ended early, or the file was read while it still wrote it
+        ok &= result('lines', False, f"{len(bad)} A or V line{'s' if len(bad) > 1 else ''} that do not "
+                     f"parse, the first {bad[0][:80]!r}: a capture cut short")
+    if len(a_ts) < 2:
+        result('duration', False, f'{len(a_ts)} audio reads: no capture to judge')
+        return 1
 
     t0 = a_ts[0]
     at = (a_ts - t0) / 1e9			# seconds since the first read

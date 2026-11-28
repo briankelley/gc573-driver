@@ -360,8 +360,31 @@ def write(name, vlines, last=True):
 write('syn', vl)
 write('gap', [e for e in vl if not e[1].startswith('V seq=600 ')])
 write('nores', vl, last=False)
+# a capture read while gc573-aud still wrote it (the G5 avsync step of
+# 2d7a3fa, cut by the run's stop): the file ends inside a V line, with no
+# RESULT line; and one with no A line at all
+with open(f'{d}/syn.txt') as f:
+    t = f.read()
+cut = t[:t.rindex('V seq=1100 ')]
+cut += [ln for ln in t[len(cut):].splitlines() if ln.startswith('V seq=1100 ')][0].split(' y=')[0]
+with open(f'{d}/cut.txt', 'w') as f:
+    f.write(cut)
+with open(f'{d}/noaud.txt', 'w') as f:
+    f.write('PARAMS pcm=made-up rate=48000 channels=2 period=480 buffer=9600\n')
 EOF
 cp "$here/live-av.py" "$syn/"
+# live-av.py itself on those two (negative controls: a FAIL, no traceback)
+# and on the clean capture (no lines FAIL)
+lav=""
+for c in syn cut noaud; do
+	o=$(cd "$syn" && python3 live-av.py "$c.txt" syn.raw 2>&1)
+	lav+="$c rc=$? tb=$(grep -c Traceback <<< "$o") $(grep -E '^RESULT (lines|duration)' <<< "$o" | tr '\n' ' ')
+"
+done
+check live-av-cut "$(grep -qE '^syn rc=0 tb=0 RESULT duration +PASS' <<< "$lav" && ! grep -q '^syn .*RESULT lines' <<< "$lav" &&
+	grep -qE "^cut rc=1 tb=0 RESULT lines +FAIL \(1 A or V line that do not parse, the first 'V seq=1100 ts_ns=[0-9]+': a capture cut short\)" <<< "$lav" &&
+	grep -qE '^noaud rc=1 tb=0 RESULT duration +FAIL \(0 audio reads: no capture to judge\)' <<< "$lav"; echo $?)" \
+	"($(tr '\n' ';' <<< "$lav" | cut -c1-400))"
 out=$(bash -s "$LIVE" "$syn" <<'EOF' 2>&1
 . <(for f in ds_capture ds_counters av_results aud_dbg aud_stat vid_counters; do
 	sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)
