@@ -1,0 +1,65 @@
+# GC573 live-input suite (PC loopback)
+date:    2026-11-28 23:18:57 UTC
+vm:      gc573-dev, kernel 6.8.0-151-generic
+rev:     da06b8106392
+source:  host brian-intel DVI-D-0, NVIDIA GeForce GT 710, 470.256.02
+steps:   poison
+module:  srcversion 8E59191AD65F4FA74B5ED52 loaded, 46BB578C8810265A9A6B03D in ~/gc573-driver, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+
+## poison
+RESULT poison-persistent-settle-start PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4566 ms after the default's set)
+  | [ 3099.066967] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [ 3099.066973] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 73682 kHz, DVI, AVI 00 00 00 00 00, single pixel
+RESULT poison-persistent-settle-giveup FAIL (three poisoned entries and a gap at the give-up's poll, inside the settle: lock-time re-entries +0, checks +0, give-ups 1 -> 1, the warning NOT logged; at least one check after the gap (4 or more in all); the gap made: exp_fpga_invalid now 4294967293)
+RESULT poison-persistent-settle-record FAIL (a lock NOT within 30 s on the third entry's record: QUERY_DV_TIMINGS none (1650x745 expected); exp_entry_poison now 2)
+RESULT poison-persistent-settle-clean PASS (a clean entry after it: 1280x720@59.94's CTA timings from 2626 ms after the output came on)
+RESULT poison-persistent-held-start PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4371 ms after the default's set)
+  | [ 3157.604203] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [ 3157.604211] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 74046 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [ 3157.879243] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [ 3157.923635] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [ 3157.923640] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 74322 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [ 3158.035872] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [ 3158.080006] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [ 3158.080011] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 74138 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [ 3158.191418] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI, after 2 entries again: locked on the entry
+  | [ 3158.303255] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [ 3158.346771] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x750, 73955 kHz, HDMI, AVI 00 28 88 04 00, single pixel
+  | [ 3159.659283] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d0 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+RESULT poison-persistent-held-giveup FAIL (three poisoned entries: lock-time re-entries +3, checks +6, give-ups 1 -> 2, the warning logged)
+RESULT poison-persistent-held-record FAIL (a lock 2541 ms after the output came on on the third entry's record: QUERY_DV_TIMINGS 1280x720@59.94 1650x750 4 74250000 1 (1650x745 expected); exp_entry_poison now 0)
+RESULT poison-persistent-held-gap FAIL (no give-up's lock on the record to hold through the gap)
+RESULT poison-persistent-held-clean PASS (a clean entry after it: 1280x720@59.94's CTA timings from 2553 ms after the output came on)
+  INFO poison-recheck lock-time checks +13, re-entries +4 (3 the step's own)
+RESULT lock-reentries             FAIL (step poison: 4 lock-time re-entries, 3 of them the step's own: any other is a FAIL; the run stops here for its analysis)
+the run stopped after step poison: a lock-time re-entry to analyse before anything else
+
+## card holders
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+
+## test source
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+
+## kernel log
+  kernel log: 47 driver lines
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+
+## summary
+RESULT poison-persistent-settle-start PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4566 ms after the default's set)
+RESULT poison-persistent-settle-giveup FAIL (three poisoned entries and a gap at the give-up's poll, inside the settle: lock-time re-entries +0, checks +0, give-ups 1 -> 1, the warning NOT logged; at least one check after the gap (4 or more in all); the gap made: exp_fpga_invalid now 4294967293)
+RESULT poison-persistent-settle-record FAIL (a lock NOT within 30 s on the third entry's record: QUERY_DV_TIMINGS none (1650x745 expected); exp_entry_poison now 2)
+RESULT poison-persistent-settle-clean PASS (a clean entry after it: 1280x720@59.94's CTA timings from 2626 ms after the output came on)
+RESULT poison-persistent-held-start PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4371 ms after the default's set)
+RESULT poison-persistent-held-giveup FAIL (three poisoned entries: lock-time re-entries +3, checks +6, give-ups 1 -> 2, the warning logged)
+RESULT poison-persistent-held-record FAIL (a lock 2541 ms after the output came on on the third entry's record: QUERY_DV_TIMINGS 1280x720@59.94 1650x750 4 74250000 1 (1650x745 expected); exp_entry_poison now 0)
+RESULT poison-persistent-held-gap FAIL (no give-up's lock on the record to hold through the gap)
+RESULT poison-persistent-held-clean PASS (a clean entry after it: 1280x720@59.94's CTA timings from 2553 ms after the output came on)
+RESULT lock-reentries             FAIL (step poison: 4 lock-time re-entries, 3 of them the step's own: any other is a FAIL; the run stops here for its analysis)
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+SUMMARY pass=8 fail=6 skip=1
