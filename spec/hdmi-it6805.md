@@ -550,6 +550,15 @@ Step 1 to step 10 took 293–305 ms in RD (`T3/S20` 297.7, `S30` 301.5, `S31` 29
 - AVI change without sync loss, observed with our driver and the PC loopback: the GPU switched RGB from full to limited range (AVI PB3 0x88 → 0x84, Q = 2 → 1) and kept sync. 0:12 bit 0 fired; there was no sync loss and no parameter event. Our driver only re-read the AVI (PB1–PB5) and published the new range, with no register writes, and captures were correct afterwards. Whether RD's full reconfiguration (first bullet) is ever needed for an AVI-only change is unknown. (`E`, driver M3; C for the observation)
 - Driver: while STABLE, re-read the timing registers on 0:12 bit 7 or bit 0; if HTotal, VTotal, HActive, VActive, interlace or AVI Y differ from the values programmed, run the stable entry again and emit a source change; on an AVI-only change re-read PB1–PB5. Our driver does this; mode changes and signal loss while streaming recover (`E`, M3). (`D`; L)
 
+- A source can stop its video timing and keep the TMDS clock. Observed with our driver and the PC loopback in the 24 h host soak, at 1 of 103 source sleeps (2026-11-28 17:43:17Z). Every other sleep dropped the clock:
+  - 35 ms after the source's output was switched off, a parameter event led to a recheck that found the timings changed, and the driver ran the stable entry again. The entry measured the transition: 1650x745 with vsync and vfp 0, DVI, no AVI.
+  - For the next 8 s the splitter's clock-detect level stayed set. At the other sleeps it cleared 0.3–0.45 s after the switch-off (4 checked, at 720p and 1080p). No IT6805 sync or 5 V event came, and the FPGA had no measurement (no frames).
+  - The source then restarted at 720p59.94 without a clock loss, and no new entry followed. The first parameter event after an entry is ignored as self-induced (above). After this entry no self-induced event can have come, since there were no frames to measure, so the source's restart was most likely the event ignored.
+  - The next lock used the entry's measurement of the transition, because the FPGA was valid at the same active size.
+  - RD has the same exposure: it leaves STABLE on events only (§7.5) and ignores the same first event.
+  - Whether 0:19 bit 7 dropped is unknown (it is read only on 0:10 bit 1).
+  - (`E`, 24 h host soak; C for the observation, L for the cause; open question 45.)
+  - Driver: before publishing a lock that follows a stable entry, or a period without a valid FPGA measurement under one entry, re-read the timing registers and 0:13 bit 1, and run the entry again if they differ from it. (L)
 ### 7.9 Loss, re-lock and recovery
 | Case | Events and status | RD actions | Ev | Conf |
 |---|---|---|---|---|
