@@ -40,7 +40,9 @@
 #             at 720p59.94's exact CTA timings, the record the source's
 #             again, one lock-time re-entry each; and three poisoned
 #             entries in a row: two re-entries, then the give-up's lock on
-#             the record (step_poison; VM only)
+#             the record. Each case from a fresh entry (an EDID hot-plug
+#             and back, then the exact mode); GC573_POISON_CASES picks
+#             them (step_poison; VM only)
 #   capture   1080p60 and 1080p59.94, 6 formats x GC573_LIVE_FRAMES (600):
 #             each format's last frame compared with pattern.py, all frames
 #             identical (full-frame hash), no sequence gaps, G_PARM equal
@@ -1027,10 +1029,43 @@ step_fpgawait() {
 # exact mode again. The step's re-entries are its own (LR_EXPECT). A
 # driver without the recheck fails every case, its failing-before test
 # (the lock on the record, the record still stale, no counters); one
-# without the experiments SKIPs.
+# without the experiments SKIPs. Each case starts from a fresh entry, on any
+# driver (ps_fresh): on 2ecd07d the held case had started on the lock the
+# outage case left. GC573_POISON_CASES: the cases, in order (default all).
 POISON_ENTRY=/sys/module/gc573/parameters/exp_entry_poison
 POISON_RECORD=/sys/module/gc573/parameters/exp_record_poison
+POISON_CASES=${GC573_POISON_CASES:-first outage held persistent}
 poison_param() { vm "echo $2 | sudo tee /sys/module/gc573/parameters/$1 > /dev/null"; }
+# A fresh entry before a case: the players closed, the EDID set to the one
+# in use with another serial number and then back (a hot-plug each, which
+# the source answers with a mode set from scratch), and 1280x720@59.94
+# until its exact CTA timings are held 2 s. Prints the ms from the second
+# set to that, or "none"
+ps_fresh() {
+	local t0 i
+	"$ROOT/tools/testsrc/avsync.sh" --off
+	"$ROOT/tools/testsrc/show.sh" --off
+	vm "v4l2-ctl -d $vdev --set-edid=file=$W/ps-edid-other.bin,format=raw" > /dev/null || { echo none; return 1; }
+	sleep 1
+	wait_connected 10
+	t0=$(date +%s%N)
+	vm "v4l2-ctl -d $vdev --set-edid=file=$W/ps-edid-default.bin,format=raw" > /dev/null || { echo none; return 1; }
+	sleep 1
+	wait_connected 10
+	for i in $(seq 40); do
+		src_on 1280x720 59.94 && break
+		sleep 0.25
+	done
+	ds_time_to_mode "$t0" 1280x720 59.94 30
+}
+# the fresh entry for case $1, judged: 0 when it came
+ps_start() {
+	local t
+	t=$(ps_fresh)
+	check "poison-$1-start" "$([ "$t" != none ]; echo $?)" \
+		"(a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings $([ "$t" = none ] && echo 'not held 2 s within 30 s' || echo "held from $t ms after the default's set"))"
+	[ "$t" != none ]
+}
 # lock lines of the kernel log $1 other than 720p59.94's CTA lock (the
 # 74.25 MHz x 1000/1001 clock, RGB without DVI)
 ps_bad_locks() {
@@ -1051,6 +1086,7 @@ ps_recheck() {
 # a case with a poisoned entry ($1: tag; $2: exp_fpga_invalid polls)
 ps_entry_case() {
 	local tag=$1 lr0 lr1 e0 e1 t q log left
+	ps_start "$tag" || return
 	src_off
 	wait_unlocked
 	[ "$2" = 0 ] || fpga_param "$2"
@@ -1074,8 +1110,7 @@ ps_entry_case() {
 }
 ps_held_case() {
 	local lr0 lr1 lr2 r0 r1 r2 i q good=0 nolock=0 bad=""
-	src_on 1280x720 59.94
-	ds_time_to_mode "$(date +%s%N)" 1280x720 59.94 15 > /dev/null
+	ps_start held || return
 	r0=$(it_record)
 	lr0=$(lr_counts)
 	kmsg_mark poison-held
@@ -1109,6 +1144,7 @@ ps_held_case() {
 }
 ps_persistent_case() {
 	local lr0 lr1 g0 g1 d t q log left
+	ps_start persistent || return
 	src_off
 	wait_unlocked
 	poison_param exp_entry_poison 3
@@ -1139,18 +1175,30 @@ ps_persistent_case() {
 		"(a clean entry after it: 1280x720@59.94's CTA timings $([ "$t" = none ] && echo 'not held 2 s within 30 s' || echo "from $t ms after the output came on"))"
 }
 step_poison() {
-	local h0
+	local h0 c
 	if ! vm "test -e $POISON_ENTRY && test -e $POISON_RECORD && test -e $FPGA_PARAM"; then
 		result poison SKIP "(the loaded gc573 has no exp_entry_poison, exp_record_poison or exp_fpga_invalid)"
+		return
+	fi
+	# ps_fresh's images: the EDID in use read back, and the same with another
+	# serial number (as drvsoak's)
+	if ! vm "mkdir -p $W && v4l2-ctl -d $vdev --get-edid=file=$W/ps-edid-default.bin,format=raw > /dev/null &&
+		python3 -c \"import sys; d=bytearray(open(sys.argv[1],'rb').read()); d[0x0c]^=0x5a; d[0x7f]=-sum(d[0:0x7f]) & 0xff; open(sys.argv[2],'wb').write(d)\" $W/ps-edid-default.bin $W/ps-edid-other.bin"; then
+		result poison-edid FAIL "(the EDID in use could not be read back: no fresh entry for the cases)"
 		return
 	fi
 	# the self-heal off for the step, as in fpgawait
 	h0=$(vm "cat $HEAL_PARAM" 2>/dev/null)
 	[ -z "$h0" ] || heal_param 0
-	ps_entry_case first 0
-	ps_entry_case outage 60
-	ps_held_case
-	ps_persistent_case
+	for c in $POISON_CASES; do
+		case $c in
+		first) ps_entry_case first 0 ;;
+		outage) ps_entry_case outage 60 ;;
+		held) ps_held_case ;;
+		persistent) ps_persistent_case ;;
+		*) result poison-cases FAIL "(GC573_POISON_CASES: first, outage, held or persistent, not '$c')" ;;
+		esac
+	done
 	poison_param exp_entry_poison 0
 	poison_param exp_record_poison 0
 	fpga_param 0
