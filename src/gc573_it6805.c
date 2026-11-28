@@ -55,6 +55,21 @@ static const u8 gc573_it_id[4] = { 0x54, 0x49, 0x05, 0x68 };
 #define GC573_IT_AUDIO_COUNT	2
 #define GC573_IT_AUDIO_POLL	4
 
+/*
+ * Experiments, tests of the lock-time recheck (hdmi-it6805.md 7.8, open
+ * question 45). Both change the driver's record of the stable entry
+ * (struct gc573_it_mode) only, never what the chip was programmed with.
+ */
+static unsigned int exp_entry_poison;
+module_param(exp_entry_poison, uint, 0644);
+MODULE_PARM_DESC(exp_entry_poison,
+		 "Experiment, a test of the lock-time recheck (hdmi-it6805.md 7.8, open question 45): the next this-many stable entries record their measurement as the stale entry of the 24 h host soak did (VTotal 5 lines short, vsync and vfp 0, DVI, no AVI); the chip is programmed as measured. Counts down per entry. Default 0");
+
+static bool exp_record_poison;
+module_param(exp_record_poison, bool, 0644);
+MODULE_PARM_DESC(exp_record_poison,
+		 "Experiment, a test of the lock-time recheck: at the next poll in STABLE the current entry's record gets VTotal 5 lines short and vsync and vfp 0 (its HDMI mode and AVI as they are, so the published input does not change), once; the parameter then reads 0. Default 0");
+
 /* ---- X steps of the init (section 3) ---- */
 
 /* 3.3: wait for both ports' calibration flags, with RD's retry rule */
@@ -501,12 +516,37 @@ int gc573_it6805_restart(struct gc573_hdmi *h)
 	return ret ?: gc573_it_audio_off(h);
 }
 
+/*
+ * The experiments' change to the record (exp_entry_poison: ENTRY, as the
+ * stale entry measured the transition; exp_record_poison: the timing
+ * fields only)
+ */
+static void gc573_it_poison(struct gc573_hdmi *h, bool entry)
+{
+	struct gc573_it_mode *m = &h->it.mode;
+	u16 vt = m->vtotal;
+
+	if (m->vtotal >= m->vactive + 5)
+		m->vtotal -= 5;
+	m->vfp = 0;
+	m->vsync = 0;
+	if (entry) {
+		m->hdmi = false;
+		memset(m->avi, 0, sizeof(m->avi));
+	}
+	dev_info(&h->gc->pdev->dev,
+		 "IT6805: experiment %s: the record's VTotal %u -> %u, vfp and vsync 0%s\n",
+		 entry ? "exp_entry_poison" : "exp_record_poison", vt, m->vtotal,
+		 entry ? ", DVI, no AVI" : "");
+}
+
 /* 7.6 */
 static int gc573_it_entry(struct gc573_hdmi *h)
 {
 	struct gc573_it6805 *it = &h->it;
 	struct device *dev = &h->gc->pdev->dev;
 	struct gc573_it_mode *m = &it->mode;
+	unsigned int poison;
 	int ret;
 
 	memset(m, 0, sizeof(*m));
@@ -514,6 +554,11 @@ static int gc573_it_entry(struct gc573_hdmi *h)
 	ret = gc573_seq_run(h, &gc573_seq_it_lock, 0);
 	if (ret)
 		return ret;
+	poison = READ_ONCE(exp_entry_poison);
+	if (poison) {
+		WRITE_ONCE(exp_entry_poison, poison - 1);
+		gc573_it_poison(h, true);
+	}
 
 	it->state = GC573_IT_STABLE;
 	it->entries++;
@@ -842,6 +887,10 @@ int gc573_it6805_poll(struct gc573_hdmi *h)
 	case GC573_IT_STABLE:
 		if (entered)
 			break;
+		if (READ_ONCE(exp_record_poison)) {
+			WRITE_ONCE(exp_record_poison, false);
+			gc573_it_poison(h, false);
+		}
 		if (it->recheck) {
 			it->recheck = false;
 			ret = gc573_it_recheck(h, &changed);
