@@ -569,6 +569,9 @@ static int gc573_it_entry(struct gc573_hdmi *h)
 	it->audio = GC573_AUD_WAIT_READY;
 	it->audio_count = GC573_IT_AUDIO_COUNT;
 	h->lock_polls = 0;
+	/* no lock on this entry before the lock-time recheck */
+	h->lock_check_due = false;
+	h->lock_checked = false;
 
 	dev_info_ratelimited(dev,
 			     "IT6805: stable: %ux%u%s total %ux%u, %u kHz, %s, AVI %*ph, %s%s\n",
@@ -609,6 +612,50 @@ static int gc573_it_release(struct gc573_hdmi *h)
 		it->releases++;
 	}
 	return ret;
+}
+
+/*
+ * The lock-time recheck (hdmi-it6805.md 7.8 driver rule, open question 45):
+ * before a lock is published after a stable entry, after the AV-mute
+ * release or after a poll without a valid FPGA measurement under the
+ * entry, read 7.8's timing fields (HTotal, HActive, VTotal, VActive,
+ * interlace) and the HDMI mode (0:13 bit 1, read in this poll) against
+ * the entry's. A source can stop its video timing and keep its TMDS
+ * clock: no loss is reported, and an entry made meanwhile measured the
+ * transition (1650x745, no vsync, DVI), which the next lock used. A
+ * difference counts and the caller runs the entry again. Bus held.
+ */
+static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
+{
+	struct gc573_it_mode *m = &h->it.mode;
+	u16 ht, ha, vt, va;
+	u8 r[0xa6 - 0x98];
+	bool il, hdmi;
+	unsigned int i;
+	int ret = 0;
+
+	for (i = 0; i < sizeof(r) && !ret; i++)
+		ret = gc573_chip_rd(h, IT, 0, 0x98 + i, &r[i]);
+	if (ret)
+		return ret;
+	ht = r[0x9b - 0x98] + 256 * (r[0x9c - 0x98] & 0x3f);
+	ha = r[0x9d - 0x98] + 256 * (r[0x9e - 0x98] & 0x3f);
+	vt = r[0xa2 - 0x98] + 256 * (r[0xa3 - 0x98] & 0x3f);
+	va = r[0xa4 - 0x98] + 256 * (r[0xa5 - 0x98] & 0x3f);
+	il = r[0] & BIT(1);
+	hdmi = h->it.r13 & BIT(1);
+	h->lock_checks++;
+	*changed = ht != m->htotal || ha != m->hactive || vt != m->vtotal ||
+		   va != m->vactive || il != m->interlaced || hdmi != m->hdmi;
+	if (*changed) {
+		h->lock_reentries++;
+		dev_info_ratelimited(&h->gc->pdev->dev,
+				     "IT6805: at the lock: the input reads %ux%u%s total %ux%u %s, the entry measured %ux%u%s total %ux%u %s: stable entry again\n",
+				     ha, va, il ? "i" : "p", ht, vt, hdmi ? "HDMI" : "DVI",
+				     m->hactive, m->vactive, m->interlaced ? "i" : "p",
+				     m->htotal, m->vtotal, m->hdmi ? "HDMI" : "DVI");
+	}
+	return 0;
 }
 
 /* 7.8: has the input changed under a STABLE entry? */
@@ -900,6 +947,17 @@ int gc573_it6805_poll(struct gc573_hdmi *h)
 				ret = gc573_it_entry(h);
 				break;
 			}
+		}
+		/* asked for by the last publish (gc573_hdmi_publish()) */
+		if (!ret && h->lock_check_due) {
+			h->lock_check_due = false;
+			ret = gc573_it_lock_check(h, &changed);
+			if (!ret && changed) {
+				ret = gc573_it_entry(h);
+				break;
+			}
+			if (!ret)
+				h->lock_checked = true;
 		}
 		if (!ret)
 			ret = gc573_chip_rd(h, IT, 0, 0x4f, &it->r4f);

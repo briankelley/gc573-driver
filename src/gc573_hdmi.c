@@ -577,6 +577,13 @@ static void gc573_hdmi_heal(struct gc573_hdmi *h)
  * settle (GC573_HDMI_SETTLE_MS from the entry). A lock holds while the
  * IT6805 stays stable at the same size; its timings change only when a
  * valid frame period moves by more than 0.05 %, half the 1000/1001 step.
+ * A valid measurement is used, for a lock or a held lock's timings, only
+ * after the lock-time recheck (hdmi-it6805.md 7.8, open question 45):
+ * once since the entry, the release or the FPGA's last poll without a
+ * valid measurement, the IT6805's timing registers are read again against
+ * the entry (gc573_it_lock_check(), in the next poll; inside the settle
+ * it costs no poll), and on a difference the entry runs again. A held
+ * lock keeps its published timings meanwhile.
  * Returns true when the video device has to look: lock, loss, mode or
  * power change.
  */
@@ -585,7 +592,7 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 	struct gc573 *gc = h->gc;
 	const struct gc573_input *old = &h->in;
 	struct gc573_input in = { };
-	bool changed, hold = false;
+	bool changed, hold = false, valid, recheck;
 	u32 period, prev = h->period_raw;
 	u32 exp = READ_ONCE(exp_fpga_invalid);
 
@@ -603,14 +610,23 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 			in.fpga[0] = (in.fpga[0] & ~3U) | 1;
 			period = 0;
 		}
-		if (gc573_hdmi_fpga_ok(h, period, prev, in.fpga))
+		valid = gc573_hdmi_fpga_ok(h, period, prev, in.fpga);
+		if (valid) {
 			in.period = period;
-		else if (!old->locked)
-			h->fpga_rejects++;
+		} else {
+			if (!old->locked)
+				h->fpga_rejects++;
+			/* a gap: the next valid measurement is checked again */
+			h->lock_checked = false;
+		}
 		if (!h->lock_polls)
 			h->stable_at = jiffies;
 		if (h->lock_polls < UINT_MAX)
 			h->lock_polls++;
+		/* the lock-time recheck, run in the next poll */
+		recheck = valid && !h->lock_checked;
+		if (recheck)
+			h->lock_check_due = true;
 		hold = old->locked &&
 		       old->timings.bt.width ==
 		       h->it.mode.hactive * gc573_hdmi_mul(&h->it.mode) &&
@@ -622,8 +638,10 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 			in.period = 0;
 			h->settle_polls++;
 		}
+		if (recheck)
+			in.period = 0;
 		in.locked = in.period || hold;
-		if (!in.locked && h->lock_polls == GC573_HDMI_FPGA_WARN) {
+		if (!in.locked && !valid && h->lock_polls == GC573_HDMI_FPGA_WARN) {
 			h->fpga_waits++;
 			dev_warn_ratelimited(&gc->pdev->dev,
 					     "HDMI: input stable for %u polls, but the FPGA has no valid measurement of it (1004 %#x 1008 %#x 100c %#x 1010 %#x): not locked until it has\n",
@@ -635,6 +653,9 @@ static bool gc573_hdmi_publish(struct gc573_hdmi *h)
 			gc573_hdmi_heal_check(h, &in, period);
 	} else {
 		h->lock_polls = 0;
+		/* not stable or not released: its next lock is checked again */
+		h->lock_check_due = false;
+		h->lock_checked = false;
 	}
 	h->period_raw = period;
 	if (h->heal_tries &&
@@ -852,13 +873,14 @@ static int gc573_hdmi_debugfs_show(struct seq_file *m, void *unused)
 	struct gc573_input in;
 
 	mutex_lock(&h->lock);
-	seq_printf(m, "hdmi: polling %d failed %d polls %u poll_errors %u poll_ms_max %u xfers %u xfer_errors %u retries %u resyncs %u runs %u lock_polls %u period_raw %#x fpga_rejects %u fpga_waits %u settle_polls %u fpga_heals %u fpga_heal_fixes %u fpga_heal_giveups %u heal_tries %u gpio %#010x\n",
+	seq_printf(m, "hdmi: polling %d failed %d polls %u poll_errors %u poll_ms_max %u xfers %u xfer_errors %u retries %u resyncs %u runs %u lock_polls %u period_raw %#x fpga_rejects %u fpga_waits %u settle_polls %u fpga_heals %u fpga_heal_fixes %u fpga_heal_giveups %u heal_tries %u lock_checks %u lock_reentries %u gpio %#010x\n",
 		   h->polling, h->failed, h->polls, h->poll_errors,
 		   h->poll_ms_max, h->xfers, h->xfer_errors, h->retries,
 		   h->resyncs, h->runs, h->lock_polls, h->period_raw,
 		   h->fpga_rejects, h->fpga_waits, h->settle_polls,
 		   h->fpga_heals, h->fpga_heal_fixes, h->fpga_heal_giveups,
-		   h->heal_tries, gc573_rd(gc, GC573_GPIO));
+		   h->heal_tries, h->lock_checks, h->lock_reentries,
+		   gc573_rd(gc, GC573_GPIO));
 	gc573_it6805_show(h, m);
 	gc573_sp_show(h, m);
 	mutex_unlock(&h->lock);
