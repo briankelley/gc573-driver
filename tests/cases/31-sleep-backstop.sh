@@ -109,7 +109,9 @@ for v in 3 5 9; do
 		fail "exp_pm $v: a notifier refused the sleep (bit 0 must let it through)"
 	grep -qF "$GC573_MOD gc573-sleep: system sleep refused: $want" <<< "$log" ||
 		fail "exp_pm $v: not refused by the backstop for '$want'"
-	grep -q 'gc573-sleep: not prepared for power transition: code -16' <<< "$log" ||
+	# the PM core's dev_info, with its "PM: " (dev_fmt) where the kernel
+	# has it: "gc573 gc573-sleep: PM: not prepared ..." on 6.8
+	grep -qE 'gc573-sleep: (PM: )?not prepared for power transition: code -16' <<< "$log" ||
 		fail "exp_pm $v: no line of the PM core's for gc573-sleep's -EBUSY"
 	grep -qF 'suspend debug: Waiting' <<< "$log" &&
 		fail "exp_pm $v: the devices' suspend ran (the backstop let the sleep through)"
