@@ -2107,6 +2107,13 @@ obs_log_since() {
 	vm "tail -n +$(($1 + 1)) \"\$(ls -t ~/.config/obs-studio/logs/*.txt | head -1)\"" |
 		grep -E 'v4l2-input|alsa-input|Recording (Start|Stop)'
 }
+# OBS's log since mark $1 as a file where OBS runs, for obs-av.py --obs-log
+# (OBS's audio buffering lines, timed from its "Recording Start" line):
+# prints its path
+obs_log_file() {
+	vm "tail -n +$(($1 + 1)) \"\$(ls -t ~/.config/obs-studio/logs/*.txt | head -1)\" > $W/obs-run.log" &&
+		echo "$W/obs-run.log"
+}
 
 # Every pixel format OBS offers for the device, through OBS's own
 # conversion: a source screenshot against pattern.py
@@ -2124,7 +2131,7 @@ step_obs() {
 # same avsync.sh session, 60 s with the driver's timestamps (live-av.py)
 # give the source's own offset; the difference is OBS's
 step_obsav() {
-	local out f m lg ref obsm
+	local out f m lg ref obsm ol
 	av_on || { result obsav-source FAIL "(avsync.sh or the IT6805 audio state ON)"; av_off; return; }
 	sleep 3
 	# The source's own offset in this avsync.sh session, from the driver's
@@ -2145,7 +2152,8 @@ step_obsav() {
 	check obsav-obs-log "$(! grep -qE 'select timed out|failed to dequeue|failed to log status' <<< "$lg"; echo $?)" \
 		"($(grep -cE 'select timed out' <<< "$lg") select timeouts, $(grep -cE 'failed to dequeue' <<< "$lg") dequeue failures)"
 	if [ -n "$f" ]; then
-		out=$(vm "python3 $W/obs-av.py '$f' --min-secs $((OBS_SECS * 9 / 10)) ${ref:+--ref $ref}")
+		ol=$(obs_log_file "$m")
+		out=$(vm "python3 $W/obs-av.py '$f' --min-secs $((OBS_SECS * 9 / 10)) ${ref:+--ref $ref} ${ol:+--obs-log $ol}")
 		av_results obsav "$out"
 		vm "rm -f '$f'"
 		obsm=$(sed -n 's/^RESULT offset .*: mean \([-+0-9.]*\) ms.*/\1/p' <<< "$out")
@@ -2164,7 +2172,7 @@ step_obsav() {
 # the source is reopened as a user would (obs-check.py reopen), at 720p
 # and again after a change to 1080p, and must show the pattern.
 step_obschange() {
-	local out f m lg t0 marks="" seg n k w h
+	local out f m lg t0 marks="" seg n k w h ol
 	local names=(before off on 720p)
 	av_on || { result obschange-source FAIL "(avsync.sh or the IT6805 audio state ON)"; av_off; return; }
 	sleep 3
@@ -2185,7 +2193,8 @@ step_obschange() {
 	echo "  obs: $(grep -c 'select timed out' <<< "$lg") select timeouts"
 	if [ -n "$f" ]; then
 		marks=$(python3 -c "print(','.join(f'{float(x):.1f}' for x in '$marks'.split(',')))")
-		out=$(vm "python3 $W/obs-av.py '$f' --segments $marks")
+		ol=$(obs_log_file "$m")
+		out=$(vm "python3 $W/obs-av.py '$f' --segments $marks ${ol:+--obs-log $ol}")
 		grep -E '^(SEGMENT|RESULT video)' <<< "$out" | sed 's/^/  /'
 		for k in 0 1 2 3; do
 			seg=$(awk -v k=$k '$1 == "SEGMENT" && $2 == k' <<< "$out")
@@ -2240,7 +2249,7 @@ pw_card() {
 # card again: nothing holds the module (refcnt 0; while PipeWire manages
 # a card it keeps the card's control device open)
 step_obspw() {
-	local bdf node out f m lg i rc
+	local bdf node out f m lg i rc ol
 	bdf=${dbgdir##*/gc573-}
 	av_on || { result obspw-source FAIL "(avsync.sh or the IT6805 audio state ON)"; av_off; return; }
 	sleep 3
@@ -2269,7 +2278,8 @@ step_obspw() {
 				grep -E 'pulse-input|v4l2-input|Recording (Start|Stop)')
 			sed 's/^/  obs: /' <<< "$lg" | head -20
 			if [ -n "$f" ]; then
-				out=$(vm "python3 $W/obs-av.py '$f' --min-secs $((PW_SECS * 9 / 10))")
+				ol=$(obs_log_file "$m")
+				out=$(vm "python3 $W/obs-av.py '$f' --min-secs $((PW_SECS * 9 / 10)) ${ol:+--obs-log $ol}")
 				av_results obspw "$out"
 				vm "rm -f '$f'"
 			fi
@@ -3186,10 +3196,11 @@ step_avchange() {
 # recording: its image (pattern, counter steps) and its A/V offset (the
 # source's own offset needs avsync.sh's full-frame flash: step obsav)
 step_obsws() {
-	local out f rc
+	local out f rc m ol
 	av_on --pattern || { result obsws-source FAIL "(avsync.sh --pattern or the IT6805 audio state ON)"; av_off; return; }
 	sleep 3
 	obs_up || { result obsws-start FAIL "(OBS with obs-websocket)"; obs_down; av_off; return; }
+	m=$(obs_log_mark)
 	sleep 3
 	av_results obsws "$(python3 "$ROOT/tests/obs-events.py" shots 10 2>&1)"
 	av_results obsws "$(python3 "$ROOT/tests/obs-events.py" meters 20 2>&1)"
@@ -3199,7 +3210,8 @@ step_obsws() {
 	if [ -n "$f" ]; then
 		rc=$(vm "cd $W && python3 obs-events.py recheck '$f' --every 5" 2>&1)
 		av_results obsws "$rc"
-		out=$(vm "python3 $W/obs-av.py '$f' --box 0.70,0.88,0.92,0.92 --min-secs 55" 2>&1)
+		ol=$(obs_log_file "$m")
+		out=$(vm "python3 $W/obs-av.py '$f' --box 0.70,0.88,0.92,0.92 --min-secs 55 ${ol:+--obs-log $ol}" 2>&1)
 		av_results obsws-rec "$out"
 		rec_keep obsws "$f" "$rc" "$out"
 	fi
@@ -3262,7 +3274,7 @@ step_obsevents() {
 # offset between the changes), memory and slab (page cache dropped before
 # each sample, as in step soak), CPU, and OBS's log. The guard watches it all.
 step_obssoak() {
-	local out f m lg sm marks
+	local out f m lg sm marks ol
 	[ "$LOCAL" = 0 ] || { obssoak_local; return; }
 	obs_up || { result obssoak-start FAIL "(OBS with obs-websocket)"; obs_down; return; }
 	m=$(obs_log_mark)
@@ -3289,7 +3301,8 @@ step_obssoak() {
 	marks=$(sed -n 's/^MARK //p' <<< "$out" | paste -sd,)
 	if [ -n "$f" ]; then
 		av_results obssoak "$(vm "cd $W && python3 obs-events.py recheck '$f' --every 30 --across" 2>&1)"
-		av_results obssoak-rec "$(vm "python3 $W/obs-av.py '$f' --box 0.70,0.88,0.92,0.92 ${marks:+--segments $marks}" 2>&1)"
+		ol=$(obs_log_file "$m")
+		av_results obssoak-rec "$(vm "python3 $W/obs-av.py '$f' --box 0.70,0.88,0.92,0.92 ${marks:+--segments $marks} ${ol:+--obs-log $ol}" 2>&1)"
 		vm "rm -f '$f'"
 	fi
 	sm=$(vm "cat $W/obssoak-mem.txt")
@@ -3396,7 +3409,7 @@ drv_mem_check() {
 }
 
 obssoak_local() {
-	local out f m lg sm marks refa="" refc="" seg sp avail first last mem0 mem1 top drv0 drv1
+	local out f m lg sm marks ol refa="" refc="" seg sp avail first last mem0 mem1 top drv0 drv1
 	lib_kmsg_patterns	# for host_sample
 	mkdir -p "$REC_DIR" || { result obssoak-recdir FAIL "(cannot make $REC_DIR)"; return; }
 	# OBS's Simple output: about 6.2 Mb/s; room for three times that
@@ -3442,7 +3455,8 @@ obssoak_local() {
 	if [ -n "$f" ] && [ -f "$f" ]; then
 		echo "  recording: $(du -h "$f" | cut -f1) $f"
 		av_results obssoak "$(python3 "$ROOT/tests/obs-events.py" recheck "$f" --every 30 --across 2>&1)"
-		seg=$(python3 "$ROOT/tests/obs-av.py" "$f" --box 0.70,0.88,0.92,0.92 ${marks:+--segments $marks} 2>&1)
+		ol=$(obs_log_file "$m")
+		seg=$(python3 "$ROOT/tests/obs-av.py" "$f" --box 0.70,0.88,0.92,0.92 ${marks:+--segments $marks} ${ol:+--obs-log "$ol"} 2>&1)
 		av_results obssoak-rec "$seg"
 		# OBS's own part of the offset where the driver's is known: the
 		# first and the last segment, each in the session gc573-aud measured.

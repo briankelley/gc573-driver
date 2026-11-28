@@ -1,0 +1,999 @@
+gc573: the 24 h host soak's recording judged again offline by obs-av.py, with OBS's own steps told apart
+(main's decision: (b) plus attribution)
+recording: ~/gc573-kept/20261127T185216Z-obssoak-24h/ (86401.7 s) of the run
+           tests/logs/20261127-185105_6.8.0-151-generic_live*; kept until the fix passes its gate, then deleted
+command:   obs-av.py FILE --box 0.70,0.88,0.92,0.92 --segments <the run's 479 change marks, from its SEGMENT
+           lines> --obs-log <OBS's log of the run> --cache <a scratch .npz: the frames decoded once>
+date:      2026-11-28 (decoded 20:53-21:20Z; judged again from the cache after the ppm estimate's fix)
+
+THE RUN'S VERDICTS (obs-av.py as of 2d7a3fa):
+  RESULT obssoak-rec-audio-timeline FAIL (... OBS's own resets at its 70 ms threshold: 26 (...); other
+    intervals off the media period: 6056.5 s -91.3 ms, 82504.6 s -395.1 ms)
+  RESULT obssoak-rec-segments FAIL (480 segments ... a mean offset from -45 to +125 ms (BT.1359); not:
+    segments 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 25, 27, 28, 29, 31, 32, 112, 284, 377; ...)
+
+NOW: rec-segments PASS (480 of 480 within -45 to +211.7 ms); rec-audio-timeline FAIL on the stale
+lock's relock alone (82504.6 s, -395.1 ms: spec open question 45), the -91.3 ms interval at 6056.5 s
+OBS's own (within 1 s of its one buffering line, 42 ms at 6055.9 s); the cross-check: the 26 resets
+imply +21.1 ppm, the flash frames +26.9 ppm (+21.6 at 60 Hz, +31.1 at 59.94 Hz; AGENTS.md: the
+display +24 at 60 Hz and +13 at 59.94, the GPU's HDMI audio +24; gc573-aud in this run 48001.355 and
+48001.169 Hz, +28 and +24). A first pass took the flashes' media period by their median interval,
+which at 59.94 Hz on the 60 Hz canvas is 1.000 s (most flashes 60 canvas frames apart): -521.7 ppm.
+The period is the mean interval now, and the estimate the whole periods over each session's span
+(tests/obs-av-check.py obsav-ppm-5994 and obsav-ppm-mixed).
+
+obs-av.py's output:
+OBSLOG 1 audio buffering line for GC573 audio while it recorded: 6055.9 s +42 ms
+RESULT duration PASS (86401.7 s of video, 86401.7 s of audio)
+RESULT video PASS (5184103 frames, period 16.667 ms, largest interval 16.7 ms, 0 over 1.5 periods)
+RESULT flashes PASS (82973 flash frames, 83451 burst onsets, 82693 paired within 0.5 s; unpaired at 192.3, 907.1, 1272.7, 1448.3, 1625.1, 1812.5, 3067.8, 3245.6, 3432.0, 4147.4 s)
+SEGMENT 0 0.0 181.0 flashes=181 bursts=181 back=+0.00 pairs_after=181 offset=+62.0 ok
+SEGMENT 1 181.0 361.4 flashes=163 bursts=170 back=+12.25 pairs_after=161 offset=+81.9 ok
+SEGMENT 2 361.4 541.9 flashes=171 bursts=176 back=+5.43 pairs_after=171 offset=+99.6 ok
+SEGMENT 3 541.9 721.1 flashes=174 bursts=179 back=+0.10 pairs_after=174 offset=+90.0 ok
+SEGMENT 4 721.1 901.7 flashes=177 bursts=177 back=+5.45 pairs_after=176 offset=+96.5 ok
+SEGMENT 5 901.7 1080.1 flashes=173 bursts=172 back=+6.28 pairs_after=172 offset=+113.9 ok
+SEGMENT 6 1080.1 1261.8 flashes=175 bursts=176 back=+7.62 pairs_after=174 offset=+120.4 ok
+SEGMENT 7 1261.8 1441.7 flashes=169 bursts=169 back=+12.90 pairs_after=167 offset=+130.9 ok
+SEGMENT 8 1441.7 1620.3 flashes=173 bursts=171 back=+7.58 pairs_after=172 offset=+137.6 ok
+SEGMENT 9 1620.3 1801.2 flashes=177 bursts=176 back=+5.82 pairs_after=176 offset=+133.8 ok
+SEGMENT 10 1801.2 1981.4 flashes=162 bursts=169 back=+13.07 pairs_after=161 offset=+136.8 ok
+SEGMENT 11 1981.4 2161.9 flashes=175 bursts=176 back=+4.48 pairs_after=175 offset=+125.8 ok
+SEGMENT 12 2161.9 2340.9 flashes=176 bursts=179 back=+0.13 pairs_after=176 offset=+144.6 ok
+SEGMENT 13 2340.9 2521.5 flashes=177 bursts=176 back=+5.47 pairs_after=176 offset=+146.8 ok
+SEGMENT 14 2521.5 2701.9 flashes=173 bursts=174 back=+7.38 pairs_after=173 offset=+164.1 ok
+SEGMENT 15 2701.9 2881.7 flashes=174 bursts=174 back=+5.67 pairs_after=174 offset=+161.0 ok
+SEGMENT 16 2881.7 3061.6 flashes=165 bursts=168 back=+12.85 pairs_after=164 offset=+168.5 ok
+SEGMENT 17 3061.6 3241.8 flashes=170 bursts=174 back=+7.18 pairs_after=168 offset=+80.3 ok
+SEGMENT 18 3241.8 3420.7 flashes=176 bursts=176 back=+4.78 pairs_after=175 offset=+80.0 ok
+SEGMENT 19 3420.7 3600.8 flashes=166 bursts=167 back=+13.12 pairs_after=165 offset=+88.4 ok
+SEGMENT 20 3600.8 3781.3 flashes=175 bursts=177 back=+5.50 pairs_after=174 offset=+109.7 ok
+SEGMENT 21 3781.3 3960.5 flashes=176 bursts=179 back=+0.17 pairs_after=176 offset=+71.2 ok
+SEGMENT 22 3960.5 4141.1 flashes=177 bursts=177 back=+5.52 pairs_after=176 offset=+103.0 ok
+SEGMENT 23 4141.1 4321.5 flashes=174 bursts=174 back=+7.33 pairs_after=173 offset=+111.9 ok
+SEGMENT 24 4321.5 4501.4 flashes=175 bursts=175 back=+5.82 pairs_after=173 offset=+112.3 ok
+SEGMENT 25 4501.4 4681.3 flashes=169 bursts=168 back=+12.83 pairs_after=167 offset=+130.3 ok
+SEGMENT 26 4681.3 4861.7 flashes=166 bursts=174 back=+6.42 pairs_after=166 offset=+122.2 ok
+SEGMENT 27 4861.7 5040.6 flashes=176 bursts=174 back=+5.88 pairs_after=174 offset=+125.0 ok
+SEGMENT 28 5040.6 5220.8 flashes=167 bursts=168 back=+14.13 pairs_after=167 offset=+138.5 ok
+SEGMENT 29 5220.8 5401.3 flashes=171 bursts=177 back=+5.47 pairs_after=171 offset=+133.4 ok
+SEGMENT 30 5401.3 5580.6 flashes=176 bursts=179 back=+0.15 pairs_after=176 offset=+108.4 ok
+SEGMENT 31 5580.6 5761.2 flashes=171 bursts=178 back=+4.45 pairs_after=170 offset=+140.2 ok
+SEGMENT 32 5761.2 5941.7 flashes=174 bursts=174 back=+7.37 pairs_after=173 offset=+130.3 ok
+SEGMENT 33 5941.7 6121.5 flashes=175 bursts=175 back=+5.68 pairs_after=174 offset=+110.3 ok
+SEGMENT 34 6121.5 6301.4 flashes=167 bursts=168 back=+12.85 pairs_after=166 offset=+70.3 ok
+SEGMENT 35 6301.4 6481.9 flashes=173 bursts=175 back=+7.38 pairs_after=170 offset=+44.1 ok
+SEGMENT 36 6481.9 6660.8 flashes=175 bursts=175 back=+5.82 pairs_after=174 offset=+69.8 ok
+SEGMENT 37 6660.8 6840.8 flashes=168 bursts=168 back=+13.00 pairs_after=167 offset=+60.2 ok
+SEGMENT 38 6840.8 7021.4 flashes=175 bursts=176 back=+5.57 pairs_after=174 offset=+82.8 ok
+SEGMENT 39 7021.4 7200.6 flashes=178 bursts=179 back=+0.15 pairs_after=178 offset=+72.6 ok
+SEGMENT 40 7200.6 7381.2 flashes=178 bursts=178 back=+4.53 pairs_after=177 offset=+69.9 ok
+SEGMENT 41 7381.2 7561.5 flashes=175 bursts=173 back=+7.23 pairs_after=173 offset=+96.3 ok
+SEGMENT 42 7561.5 7741.3 flashes=174 bursts=174 back=+6.72 pairs_after=172 offset=+97.1 ok
+SEGMENT 43 7741.3 7921.2 flashes=167 bursts=167 back=+12.82 pairs_after=166 offset=+106.7 ok
+SEGMENT 44 7921.2 8101.8 flashes=177 bursts=175 back=+6.50 pairs_after=175 offset=+107.8 ok
+SEGMENT 45 8101.8 8280.8 flashes=168 bursts=175 back=+5.92 pairs_after=168 offset=+115.9 ok
+SEGMENT 46 8280.8 8460.9 flashes=170 bursts=169 back=+12.00 pairs_after=169 offset=+87.6 ok
+SEGMENT 47 8460.9 8641.5 flashes=175 bursts=177 back=+4.55 pairs_after=175 offset=+104.7 ok
+SEGMENT 48 8641.5 8820.7 flashes=176 bursts=179 back=+0.08 pairs_after=176 offset=+82.8 ok
+SEGMENT 49 8820.7 9001.2 flashes=178 bursts=177 back=+5.42 pairs_after=176 offset=+52.6 ok
+SEGMENT 50 9001.2 9181.6 flashes=173 bursts=174 back=+7.40 pairs_after=173 offset=+71.3 ok
+SEGMENT 51 9181.6 9361.4 flashes=173 bursts=173 back=+6.73 pairs_after=172 offset=+68.2 ok
+SEGMENT 52 9361.4 9541.4 flashes=168 bursts=167 back=+12.88 pairs_after=166 offset=+64.1 ok
+SEGMENT 53 9541.4 9721.8 flashes=175 bursts=174 back=+7.33 pairs_after=174 offset=+69.2 ok
+SEGMENT 54 9721.8 9900.8 flashes=172 bursts=175 back=+5.90 pairs_after=170 offset=+71.4 ok
+SEGMENT 55 9900.8 10080.9 flashes=168 bursts=169 back=+13.00 pairs_after=168 offset=+84.6 ok
+SEGMENT 56 10080.9 10261.5 flashes=175 bursts=176 back=+4.55 pairs_after=175 offset=+91.9 ok
+SEGMENT 57 10261.5 10440.7 flashes=175 bursts=179 back=+0.13 pairs_after=175 offset=+95.8 ok
+SEGMENT 58 10440.7 10621.4 flashes=171 bursts=177 back=+5.53 pairs_after=170 offset=+114.4 ok
+SEGMENT 59 10621.4 10801.9 flashes=172 bursts=173 back=+7.43 pairs_after=171 offset=+98.4 ok
+SEGMENT 60 10801.9 10981.8 flashes=174 bursts=174 back=+6.77 pairs_after=172 offset=+118.0 ok
+SEGMENT 61 10981.8 11161.8 flashes=169 bursts=169 back=+12.92 pairs_after=167 offset=+108.7 ok
+SEGMENT 62 11161.8 11340.2 flashes=174 bursts=173 back=+6.27 pairs_after=173 offset=+118.6 ok
+SEGMENT 63 11340.2 11521.2 flashes=177 bursts=175 back=+5.93 pairs_after=176 offset=+125.0 ok
+SEGMENT 64 11521.2 11701.3 flashes=165 bursts=170 back=+13.05 pairs_after=165 offset=+62.4 ok
+SEGMENT 65 11701.3 11881.9 flashes=173 bursts=175 back=+5.58 pairs_after=173 offset=+43.9 ok
+SEGMENT 66 11881.9 12061.1 flashes=177 bursts=179 back=+0.15 pairs_after=177 offset=+64.0 ok
+SEGMENT 67 12061.1 12241.8 flashes=178 bursts=177 back=+5.57 pairs_after=176 offset=+55.6 ok
+SEGMENT 68 12241.8 12420.3 flashes=173 bursts=172 back=+6.42 pairs_after=172 offset=+74.3 ok
+SEGMENT 69 12420.3 12601.9 flashes=176 bursts=176 back=+6.63 pairs_after=175 offset=+71.4 ok
+SEGMENT 70 12601.9 12781.9 flashes=168 bursts=167 back=+12.93 pairs_after=167 offset=+83.7 ok
+SEGMENT 71 12781.9 12960.2 flashes=151 bursts=172 back=+7.32 pairs_after=151 offset=+83.8 ok
+SEGMENT 72 12960.2 13141.3 flashes=177 bursts=176 back=+6.05 pairs_after=176 offset=+86.1 ok
+SEGMENT 73 13141.3 13321.5 flashes=169 bursts=168 back=+13.18 pairs_after=168 offset=+80.6 ok
+SEGMENT 74 13321.5 13500.2 flashes=172 bursts=174 back=+5.62 pairs_after=172 offset=+101.3 ok
+SEGMENT 75 13500.2 13681.5 flashes=179 bursts=181 back=+0.08 pairs_after=179 offset=+96.1 ok
+SEGMENT 76 13681.5 13860.1 flashes=175 bursts=175 back=+5.50 pairs_after=174 offset=+116.2 ok
+SEGMENT 77 13860.1 14040.6 flashes=173 bursts=174 back=+7.40 pairs_after=172 offset=+104.7 ok
+SEGMENT 78 14040.6 14220.4 flashes=175 bursts=174 back=+6.68 pairs_after=173 offset=+112.4 ok
+SEGMENT 79 14220.4 14400.2 flashes=168 bursts=168 back=+12.80 pairs_after=166 offset=+104.0 ok
+SEGMENT 80 14400.2 14580.7 flashes=174 bursts=174 back=+7.45 pairs_after=174 offset=+46.7 ok
+SEGMENT 81 14580.7 14761.7 flashes=176 bursts=176 back=+5.87 pairs_after=176 offset=+57.3 ok
+SEGMENT 82 14761.7 14941.8 flashes=164 bursts=167 back=+13.13 pairs_after=163 offset=+60.7 ok
+SEGMENT 83 14941.8 15120.3 flashes=175 bursts=175 back=+4.55 pairs_after=174 offset=+66.1 ok
+SEGMENT 84 15120.3 15301.7 flashes=179 bursts=181 back=+0.18 pairs_after=179 offset=+61.2 ok
+SEGMENT 85 15301.7 15480.2 flashes=171 bursts=175 back=+5.43 pairs_after=170 offset=+79.4 ok
+SEGMENT 86 15480.2 15660.6 flashes=174 bursts=174 back=+7.37 pairs_after=173 offset=+78.8 ok
+SEGMENT 87 15660.6 15840.4 flashes=174 bursts=173 back=+6.72 pairs_after=173 offset=+89.6 ok
+SEGMENT 88 15840.4 16020.4 flashes=168 bursts=168 back=+12.92 pairs_after=167 offset=+83.3 ok
+SEGMENT 89 16020.4 16200.9 flashes=176 bursts=175 back=+6.48 pairs_after=175 offset=+104.8 ok
+SEGMENT 90 16200.9 16381.9 flashes=177 bursts=177 back=+5.87 pairs_after=176 offset=+84.2 ok
+SEGMENT 91 16381.9 16560.0 flashes=163 bursts=165 back=+14.05 pairs_after=163 offset=+109.6 ok
+SEGMENT 92 16560.0 16740.7 flashes=175 bursts=176 back=+5.57 pairs_after=174 offset=+113.1 ok
+SEGMENT 93 16740.7 16921.8 flashes=178 bursts=181 back=+26.13 pairs_after=154 offset=+109.3 ok
+SEGMENT 94 16921.8 17100.1 flashes=177 bursts=175 back=+4.27 pairs_after=175 offset=+116.9 ok
+SEGMENT 95 17100.1 17280.6 flashes=174 bursts=174 back=+7.37 pairs_after=173 offset=+122.9 ok
+SEGMENT 96 17280.6 17460.4 flashes=174 bursts=175 back=+6.67 pairs_after=173 offset=+118.2 ok
+SEGMENT 97 17460.4 17640.3 flashes=168 bursts=168 back=+12.80 pairs_after=166 offset=+60.2 ok
+SEGMENT 98 17640.3 17820.9 flashes=175 bursts=175 back=+7.50 pairs_after=174 offset=+76.1 ok
+SEGMENT 99 17820.9 18001.8 flashes=176 bursts=176 back=+4.95 pairs_after=176 offset=+58.6 ok
+SEGMENT 100 18001.8 18180.0 flashes=167 bursts=166 back=+13.17 pairs_after=164 offset=+84.1 ok
+SEGMENT 101 18180.0 18360.6 flashes=173 bursts=177 back=+4.57 pairs_after=173 offset=+80.6 ok
+SEGMENT 102 18360.6 18541.8 flashes=179 bursts=181 back=+0.12 pairs_after=179 offset=+94.5 ok
+SEGMENT 103 18541.8 18720.3 flashes=170 bursts=174 back=+5.50 pairs_after=170 offset=+94.1 ok
+SEGMENT 104 18720.3 18900.9 flashes=174 bursts=174 back=+7.52 pairs_after=173 offset=+99.6 ok
+SEGMENT 105 18900.9 19080.8 flashes=175 bursts=175 back=+5.77 pairs_after=174 offset=+107.0 ok
+SEGMENT 106 19080.8 19260.8 flashes=170 bursts=169 back=+11.97 pairs_after=168 offset=+101.2 ok
+SEGMENT 107 19260.8 19441.4 flashes=175 bursts=175 back=+7.45 pairs_after=174 offset=+106.2 ok
+SEGMENT 108 19441.4 19620.3 flashes=175 bursts=174 back=+4.82 pairs_after=175 offset=+124.4 ok
+SEGMENT 109 19620.3 19800.6 flashes=170 bursts=169 back=+12.25 pairs_after=169 offset=+113.2 ok
+SEGMENT 110 19800.6 19981.3 flashes=176 bursts=176 back=+5.63 pairs_after=175 offset=+113.1 ok
+SEGMENT 111 19981.3 20160.6 flashes=175 bursts=179 back=+0.12 pairs_after=175 offset=+117.3 ok
+SEGMENT 112 20160.6 20341.0 flashes=173 bursts=177 back=+5.40 pairs_after=172 offset=+126.2 ok
+SEGMENT 113 20341.0 20521.6 flashes=174 bursts=174 back=+7.55 pairs_after=172 offset=+65.5 ok
+SEGMENT 114 20521.6 20701.3 flashes=173 bursts=173 back=+6.65 pairs_after=173 offset=+72.5 ok
+SEGMENT 115 20701.3 20881.1 flashes=168 bursts=167 back=+12.83 pairs_after=167 offset=+57.6 ok
+SEGMENT 116 20881.1 21061.8 flashes=174 bursts=174 back=+7.58 pairs_after=173 offset=+69.3 ok
+SEGMENT 117 21061.8 21240.8 flashes=175 bursts=175 back=+4.90 pairs_after=175 offset=+66.5 ok
+SEGMENT 118 21240.8 21420.9 flashes=165 bursts=167 back=+13.08 pairs_after=165 offset=+75.7 ok
+SEGMENT 119 21420.9 21601.5 flashes=172 bursts=177 back=+5.57 pairs_after=172 offset=+66.6 ok
+SEGMENT 120 21601.5 21780.7 flashes=177 bursts=179 back=+0.13 pairs_after=177 offset=+84.5 ok
+SEGMENT 121 21780.7 21961.2 flashes=177 bursts=177 back=+5.50 pairs_after=176 offset=+86.4 ok
+SEGMENT 122 21961.2 22141.8 flashes=174 bursts=174 back=+7.50 pairs_after=172 offset=+112.3 ok
+SEGMENT 123 22141.8 22321.7 flashes=176 bursts=174 back=+6.82 pairs_after=173 offset=+108.0 ok
+SEGMENT 124 22321.7 22501.6 flashes=169 bursts=168 back=+12.82 pairs_after=167 offset=+114.9 ok
+SEGMENT 125 22501.6 22680.2 flashes=169 bursts=173 back=+7.43 pairs_after=167 offset=+124.4 ok
+SEGMENT 126 22680.2 22861.2 flashes=176 bursts=177 back=+5.87 pairs_after=176 offset=+119.6 ok
+SEGMENT 127 22861.2 23041.4 flashes=156 bursts=167 back=+13.20 pairs_after=155 offset=+93.5 ok
+SEGMENT 128 23041.4 23222.0 flashes=175 bursts=176 back=+5.47 pairs_after=174 offset=+55.0 ok
+SEGMENT 129 23222.0 23401.2 flashes=177 bursts=179 back=+0.03 pairs_after=177 offset=+35.1 ok
+SEGMENT 130 23401.2 23581.8 flashes=177 bursts=176 back=+5.53 pairs_after=176 offset=+61.5 ok
+SEGMENT 131 23581.8 23760.4 flashes=171 bursts=172 back=+7.48 pairs_after=171 offset=+75.4 ok
+SEGMENT 132 23760.4 23940.2 flashes=176 bursts=175 back=+5.75 pairs_after=174 offset=+88.0 ok
+SEGMENT 133 23940.2 24120.3 flashes=170 bursts=168 back=+13.00 pairs_after=167 offset=+90.0 ok
+SEGMENT 134 24120.3 24300.7 flashes=173 bursts=174 back=+7.35 pairs_after=171 offset=+86.9 ok
+SEGMENT 135 24300.7 24481.8 flashes=175 bursts=177 back=+5.98 pairs_after=175 offset=+98.8 ok
+SEGMENT 136 24481.8 24661.9 flashes=169 bursts=167 back=+13.08 pairs_after=168 offset=+82.0 ok
+SEGMENT 137 24661.9 24840.5 flashes=173 bursts=175 back=+4.50 pairs_after=173 offset=+105.9 ok
+SEGMENT 138 24840.5 25021.7 flashes=181 bursts=181 back=+0.03 pairs_after=181 offset=+101.7 ok
+SEGMENT 139 25021.7 25200.1 flashes=174 bursts=174 back=+5.42 pairs_after=173 offset=+98.2 ok
+SEGMENT 140 25200.1 25380.4 flashes=174 bursts=175 back=+7.28 pairs_after=172 offset=+96.1 ok
+SEGMENT 141 25380.4 25560.4 flashes=174 bursts=175 back=+5.87 pairs_after=173 offset=+108.2 ok
+SEGMENT 142 25560.4 25740.4 flashes=167 bursts=169 back=+11.90 pairs_after=166 offset=+99.1 ok
+SEGMENT 143 25740.4 25920.9 flashes=176 bursts=175 back=+7.38 pairs_after=174 offset=+56.9 ok
+SEGMENT 144 25920.9 26101.9 flashes=173 bursts=177 back=+5.87 pairs_after=173 offset=+69.3 ok
+SEGMENT 145 26101.9 26280.2 flashes=168 bursts=167 back=+12.30 pairs_after=167 offset=+59.2 ok
+SEGMENT 146 26280.2 26460.6 flashes=174 bursts=175 back=+5.35 pairs_after=174 offset=+70.9 ok
+SEGMENT 147 26460.6 26641.9 flashes=179 bursts=181 back=+0.12 pairs_after=179 offset=+77.2 ok
+SEGMENT 148 26641.9 26820.5 flashes=176 bursts=174 back=+5.55 pairs_after=174 offset=+85.5 ok
+SEGMENT 149 26820.5 27001.0 flashes=175 bursts=175 back=+6.43 pairs_after=174 offset=+76.5 ok
+SEGMENT 150 27001.0 27180.8 flashes=175 bursts=175 back=+5.78 pairs_after=173 offset=+101.3 ok
+SEGMENT 151 27180.8 27360.7 flashes=168 bursts=167 back=+12.83 pairs_after=166 offset=+98.9 ok
+SEGMENT 152 27360.7 27541.2 flashes=176 bursts=174 back=+7.43 pairs_after=174 offset=+107.3 ok
+SEGMENT 153 27541.2 27720.3 flashes=167 bursts=176 back=+5.97 pairs_after=167 offset=+110.0 ok
+SEGMENT 154 27720.3 27900.5 flashes=168 bursts=168 back=+13.15 pairs_after=168 offset=+117.5 ok
+SEGMENT 155 27900.5 28081.1 flashes=174 bursts=177 back=+5.52 pairs_after=174 offset=+111.7 ok
+SEGMENT 156 28081.1 28260.3 flashes=178 bursts=179 back=+0.10 pairs_after=178 offset=+93.4 ok
+SEGMENT 157 28260.3 28440.8 flashes=177 bursts=177 back=+5.45 pairs_after=176 offset=+59.1 ok
+SEGMENT 158 28440.8 28621.3 flashes=174 bursts=174 back=+7.45 pairs_after=173 offset=+53.5 ok
+SEGMENT 159 28621.3 28801.1 flashes=172 bursts=173 back=+6.70 pairs_after=172 offset=+54.7 ok
+SEGMENT 160 28801.1 28981.1 flashes=169 bursts=168 back=+12.95 pairs_after=167 offset=+69.7 ok
+SEGMENT 161 28981.1 29161.7 flashes=177 bursts=175 back=+6.63 pairs_after=175 offset=+78.5 ok
+SEGMENT 162 29161.7 29340.7 flashes=175 bursts=174 back=+5.98 pairs_after=174 offset=+69.1 ok
+SEGMENT 163 29340.7 29521.1 flashes=169 bursts=170 back=+13.30 pairs_after=168 offset=+76.4 ok
+SEGMENT 164 29521.1 29701.8 flashes=174 bursts=175 back=+5.57 pairs_after=174 offset=+85.7 ok
+SEGMENT 165 29701.8 29881.1 flashes=176 bursts=179 back=+0.03 pairs_after=176 offset=+75.2 ok
+SEGMENT 166 29881.1 30061.5 flashes=171 bursts=177 back=+5.33 pairs_after=170 offset=+96.9 ok
+SEGMENT 167 30061.5 30242.0 flashes=171 bursts=175 back=+7.40 pairs_after=171 offset=+105.1 ok
+SEGMENT 168 30242.0 30421.9 flashes=173 bursts=175 back=+6.78 pairs_after=172 offset=+108.1 ok
+SEGMENT 169 30421.9 30601.9 flashes=166 bursts=168 back=+12.90 pairs_after=165 offset=+113.8 ok
+SEGMENT 170 30601.9 30780.5 flashes=172 bursts=173 back=+7.45 pairs_after=171 offset=+121.4 ok
+SEGMENT 171 30780.5 30961.3 flashes=176 bursts=175 back=+5.77 pairs_after=176 offset=+79.0 ok
+SEGMENT 172 30961.3 31141.4 flashes=168 bursts=168 back=+13.05 pairs_after=168 offset=+62.2 ok
+SEGMENT 173 31141.4 31322.0 flashes=172 bursts=176 back=+5.45 pairs_after=172 offset=+62.9 ok
+SEGMENT 174 31322.0 31501.2 flashes=178 bursts=179 back=+0.02 pairs_after=178 offset=+70.8 ok
+SEGMENT 175 31501.2 31681.9 flashes=178 bursts=177 back=+5.58 pairs_after=176 offset=+64.8 ok
+SEGMENT 176 31681.9 31860.4 flashes=173 bursts=171 back=+7.40 pairs_after=171 offset=+62.7 ok
+SEGMENT 177 31860.4 32040.2 flashes=176 bursts=175 back=+5.70 pairs_after=174 offset=+83.9 ok
+SEGMENT 178 32040.2 32220.3 flashes=168 bursts=169 back=+12.97 pairs_after=167 offset=+74.0 ok
+SEGMENT 179 32220.3 32400.8 flashes=176 bursts=174 back=+7.43 pairs_after=174 offset=+72.5 ok
+SEGMENT 180 32400.8 32581.9 flashes=177 bursts=177 back=+5.97 pairs_after=176 offset=+83.1 ok
+SEGMENT 181 32581.9 32761.9 flashes=168 bursts=167 back=+12.98 pairs_after=168 offset=+74.1 ok
+SEGMENT 182 32761.9 32940.5 flashes=170 bursts=175 back=+4.53 pairs_after=170 offset=+90.0 ok
+SEGMENT 183 32940.5 33121.7 flashes=179 bursts=181 back=+0.10 pairs_after=179 offset=+90.3 ok
+SEGMENT 184 33121.7 33300.3 flashes=176 bursts=175 back=+4.57 pairs_after=175 offset=+96.9 ok
+SEGMENT 185 33300.3 33480.8 flashes=174 bursts=174 back=+7.48 pairs_after=173 offset=+101.5 ok
+SEGMENT 186 33480.8 33660.7 flashes=174 bursts=174 back=+6.87 pairs_after=173 offset=+105.0 ok
+SEGMENT 187 33660.7 33840.7 flashes=169 bursts=168 back=+12.00 pairs_after=168 offset=+112.2 ok
+SEGMENT 188 33840.7 34021.2 flashes=174 bursts=174 back=+7.47 pairs_after=172 offset=+100.4 ok
+SEGMENT 189 34021.2 34200.4 flashes=174 bursts=174 back=+6.08 pairs_after=174 offset=+124.3 ok
+SEGMENT 190 34200.4 34380.7 flashes=165 bursts=168 back=+13.27 pairs_after=164 offset=+114.8 ok
+SEGMENT 191 34380.7 34561.3 flashes=174 bursts=177 back=+4.57 pairs_after=174 offset=+73.7 ok
+SEGMENT 192 34561.3 34740.5 flashes=177 bursts=179 back=+0.10 pairs_after=177 offset=+31.1 ok
+SEGMENT 193 34740.5 34920.9 flashes=178 bursts=176 back=+5.38 pairs_after=176 offset=+60.6 ok
+SEGMENT 194 34920.9 35101.4 flashes=173 bursts=174 back=+7.37 pairs_after=171 offset=+71.6 ok
+SEGMENT 195 35101.4 35281.2 flashes=176 bursts=174 back=+6.73 pairs_after=173 offset=+77.4 ok
+SEGMENT 196 35281.2 35461.1 flashes=168 bursts=168 back=+12.88 pairs_after=166 offset=+77.9 ok
+SEGMENT 197 35461.1 35641.8 flashes=176 bursts=174 back=+7.60 pairs_after=174 offset=+64.0 ok
+SEGMENT 198 35641.8 35820.7 flashes=167 bursts=173 back=+5.82 pairs_after=167 offset=+93.8 ok
+SEGMENT 199 35820.7 36001.0 flashes=168 bursts=169 back=+13.13 pairs_after=168 offset=+78.0 ok
+SEGMENT 200 36001.0 36181.5 flashes=174 bursts=176 back=+4.48 pairs_after=174 offset=+98.1 ok
+SEGMENT 201 36181.5 36360.6 flashes=175 bursts=179 back=+0.17 pairs_after=175 offset=+90.5 ok
+SEGMENT 202 36360.6 36541.3 flashes=178 bursts=177 back=+5.58 pairs_after=176 offset=+108.8 ok
+SEGMENT 203 36541.3 36721.9 flashes=173 bursts=173 back=+7.47 pairs_after=173 offset=+110.9 ok
+SEGMENT 204 36721.9 36901.6 flashes=174 bursts=175 back=+6.70 pairs_after=172 offset=+115.9 ok
+SEGMENT 205 36901.6 37081.6 flashes=167 bursts=167 back=+12.88 pairs_after=167 offset=+114.8 ok
+SEGMENT 206 37081.6 37260.1 flashes=174 bursts=173 back=+7.43 pairs_after=172 offset=+117.5 ok
+SEGMENT 207 37260.1 37440.9 flashes=176 bursts=176 back=+5.73 pairs_after=176 offset=+50.4 ok
+SEGMENT 208 37440.9 37621.1 flashes=169 bursts=167 back=+13.17 pairs_after=168 offset=+63.7 ok
+SEGMENT 209 37621.1 37801.7 flashes=175 bursts=176 back=+5.58 pairs_after=175 offset=+59.7 ok
+SEGMENT 210 37801.7 37981.0 flashes=178 bursts=179 back=+0.15 pairs_after=178 offset=+56.8 ok
+SEGMENT 211 37981.0 38161.6 flashes=174 bursts=176 back=+5.58 pairs_after=172 offset=+81.5 ok
+SEGMENT 212 38161.6 38340.1 flashes=172 bursts=172 back=+7.45 pairs_after=171 offset=+87.9 ok
+SEGMENT 213 38340.1 38520.0 flashes=174 bursts=175 back=+5.85 pairs_after=173 offset=+99.4 ok
+SEGMENT 214 38520.0 38700.1 flashes=166 bursts=169 back=+14.10 pairs_after=165 offset=+96.6 ok
+SEGMENT 215 38700.1 38880.7 flashes=176 bursts=174 back=+6.57 pairs_after=175 offset=+84.5 ok
+SEGMENT 216 38880.7 39061.7 flashes=177 bursts=177 back=+4.92 pairs_after=177 offset=+103.2 ok
+SEGMENT 217 39061.7 39241.9 flashes=170 bursts=168 back=+13.15 pairs_after=168 offset=+96.9 ok
+SEGMENT 218 39241.9 39420.6 flashes=169 bursts=175 back=+5.55 pairs_after=169 offset=+118.8 ok
+SEGMENT 219 39420.6 39601.9 flashes=178 bursts=181 back=+0.03 pairs_after=178 offset=+116.8 ok
+SEGMENT 220 39601.9 39780.3 flashes=171 bursts=174 back=+5.33 pairs_after=170 offset=+114.3 ok
+SEGMENT 221 39780.3 39960.8 flashes=172 bursts=174 back=+6.42 pairs_after=171 offset=+79.9 ok
+SEGMENT 222 39960.8 40140.6 flashes=175 bursts=175 back=+5.70 pairs_after=173 offset=+65.7 ok
+SEGMENT 223 40140.6 40320.6 flashes=167 bursts=169 back=+12.93 pairs_after=166 offset=+67.5 ok
+SEGMENT 224 40320.6 40500.9 flashes=169 bursts=174 back=+7.28 pairs_after=168 offset=+61.5 ok
+SEGMENT 225 40500.9 40681.9 flashes=176 bursts=177 back=+5.85 pairs_after=176 offset=+81.1 ok
+SEGMENT 226 40681.9 40860.1 flashes=168 bursts=165 back=+13.15 pairs_after=166 offset=+58.5 ok
+SEGMENT 227 40860.1 41040.6 flashes=175 bursts=176 back=+5.52 pairs_after=174 offset=+83.8 ok
+SEGMENT 228 41040.6 41221.9 flashes=180 bursts=181 back=+0.20 pairs_after=180 offset=+81.2 ok
+SEGMENT 229 41221.9 41400.2 flashes=175 bursts=175 back=+4.33 pairs_after=174 offset=+77.8 ok
+SEGMENT 230 41400.2 41580.6 flashes=175 bursts=175 back=+6.40 pairs_after=174 offset=+93.2 ok
+SEGMENT 231 41580.6 41760.4 flashes=174 bursts=174 back=+5.77 pairs_after=174 offset=+99.8 ok
+SEGMENT 232 41760.4 41940.4 flashes=169 bursts=168 back=+12.93 pairs_after=166 offset=+97.2 ok
+SEGMENT 233 41940.4 42120.8 flashes=175 bursts=175 back=+7.35 pairs_after=174 offset=+97.9 ok
+SEGMENT 234 42120.8 42301.7 flashes=173 bursts=176 back=+5.85 pairs_after=173 offset=+97.2 ok
+SEGMENT 235 42301.7 42482.0 flashes=169 bursts=168 back=+13.22 pairs_after=168 offset=+119.0 ok
+SEGMENT 236 42482.0 42660.5 flashes=173 bursts=174 back=+5.43 pairs_after=172 offset=+123.1 ok
+SEGMENT 237 42660.5 42841.9 flashes=176 bursts=181 back=+0.12 pairs_after=176 offset=+70.5 ok
+SEGMENT 238 42841.9 43020.2 flashes=177 bursts=175 back=+5.22 pairs_after=174 offset=+52.8 ok
+SEGMENT 239 43020.2 43200.7 flashes=173 bursts=174 back=+7.40 pairs_after=173 offset=+61.6 ok
+SEGMENT 240 43200.7 43380.6 flashes=175 bursts=174 back=+6.77 pairs_after=172 offset=+62.9 ok
+SEGMENT 241 43380.6 43560.6 flashes=169 bursts=169 back=+12.90 pairs_after=167 offset=+82.2 ok
+SEGMENT 242 43560.6 43740.9 flashes=176 bursts=176 back=+7.23 pairs_after=174 offset=+34.4 ok
+SEGMENT 243 43740.9 43921.9 flashes=176 bursts=176 back=+5.92 pairs_after=176 offset=+80.1 ok
+SEGMENT 244 43921.9 44100.1 flashes=167 bursts=166 back=+13.12 pairs_after=166 offset=+77.7 ok
+SEGMENT 245 44100.1 44280.6 flashes=173 bursts=175 back=+5.48 pairs_after=173 offset=+76.9 ok
+SEGMENT 246 44280.6 44461.9 flashes=179 bursts=181 back=+0.13 pairs_after=179 offset=+98.7 ok
+SEGMENT 247 44461.9 44640.5 flashes=176 bursts=174 back=+5.52 pairs_after=174 offset=+87.3 ok
+SEGMENT 248 44640.5 44820.6 flashes=173 bursts=175 back=+6.03 pairs_after=173 offset=+100.1 ok
+SEGMENT 249 44820.6 45000.4 flashes=176 bursts=174 back=+6.72 pairs_after=173 offset=+100.4 ok
+SEGMENT 250 45000.4 45180.5 flashes=168 bursts=168 back=+12.98 pairs_after=166 offset=+118.7 ok
+SEGMENT 251 45180.5 45360.9 flashes=139 bursts=175 back=+7.35 pairs_after=138 offset=+92.5 ok
+SEGMENT 252 45360.9 45541.8 flashes=177 bursts=177 back=+4.85 pairs_after=177 offset=+118.1 ok
+SEGMENT 253 45541.8 45722.0 flashes=169 bursts=169 back=+13.08 pairs_after=167 offset=+56.4 ok
+SEGMENT 254 45722.0 45900.6 flashes=173 bursts=173 back=+5.48 pairs_after=173 offset=+47.8 ok
+SEGMENT 255 45900.6 46081.9 flashes=180 bursts=181 back=+0.07 pairs_after=180 offset=+64.5 ok
+SEGMENT 256 46081.9 46260.5 flashes=176 bursts=175 back=+5.50 pairs_after=174 offset=+71.6 ok
+SEGMENT 257 46260.5 46440.9 flashes=172 bursts=174 back=+7.35 pairs_after=172 offset=+75.2 ok
+SEGMENT 258 46440.9 46620.6 flashes=175 bursts=175 back=+5.72 pairs_after=174 offset=+70.0 ok
+SEGMENT 259 46620.6 46800.8 flashes=167 bursts=167 back=+13.05 pairs_after=166 offset=+90.3 ok
+SEGMENT 260 46800.8 46981.3 flashes=176 bursts=175 back=+7.40 pairs_after=174 offset=+83.7 ok
+SEGMENT 261 46981.3 47160.3 flashes=171 bursts=174 back=+5.92 pairs_after=170 offset=+77.6 ok
+SEGMENT 262 47160.3 47340.5 flashes=163 bursts=168 back=+13.18 pairs_after=163 offset=+97.2 ok
+SEGMENT 263 47340.5 47521.1 flashes=174 bursts=176 back=+5.47 pairs_after=173 offset=+84.5 ok
+SEGMENT 264 47521.1 47700.3 flashes=176 bursts=179 back=+0.05 pairs_after=176 offset=+99.3 ok
+SEGMENT 265 47700.3 47880.8 flashes=177 bursts=177 back=+5.45 pairs_after=176 offset=+109.6 ok
+SEGMENT 266 47880.8 48061.3 flashes=175 bursts=175 back=+6.43 pairs_after=174 offset=+107.1 ok
+SEGMENT 267 48061.3 48241.2 flashes=175 bursts=174 back=+6.80 pairs_after=173 offset=+121.3 ok
+SEGMENT 268 48241.2 48421.2 flashes=169 bursts=168 back=+11.93 pairs_after=167 offset=+62.8 ok
+SEGMENT 269 48421.2 48601.6 flashes=176 bursts=176 back=+7.32 pairs_after=174 offset=+53.1 ok
+SEGMENT 270 48601.6 48780.5 flashes=171 bursts=173 back=+5.90 pairs_after=171 offset=+58.6 ok
+SEGMENT 271 48780.5 48960.6 flashes=166 bursts=168 back=+13.12 pairs_after=166 offset=+77.3 ok
+SEGMENT 272 48960.6 49141.0 flashes=174 bursts=176 back=+5.30 pairs_after=174 offset=+52.4 ok
+SEGMENT 273 49141.0 49320.3 flashes=178 bursts=179 back=+0.07 pairs_after=178 offset=+69.6 ok
+SEGMENT 274 49320.3 49500.9 flashes=177 bursts=176 back=+5.58 pairs_after=176 offset=+89.9 ok
+SEGMENT 275 49500.9 49681.3 flashes=174 bursts=174 back=+7.32 pairs_after=173 offset=+99.5 ok
+SEGMENT 276 49681.3 49861.1 flashes=175 bursts=173 back=+6.67 pairs_after=173 offset=+94.4 ok
+SEGMENT 277 49861.1 50041.0 flashes=170 bursts=168 back=+12.85 pairs_after=167 offset=+97.5 ok
+SEGMENT 278 50041.0 50221.6 flashes=176 bursts=175 back=+7.50 pairs_after=174 offset=+90.6 ok
+SEGMENT 279 50221.6 50400.6 flashes=150 bursts=173 back=+6.00 pairs_after=149 offset=+102.4 ok
+SEGMENT 280 50400.6 50580.9 flashes=168 bursts=168 back=+13.25 pairs_after=168 offset=+112.0 ok
+SEGMENT 281 50580.9 50761.4 flashes=173 bursts=176 back=+5.42 pairs_after=172 offset=+115.0 ok
+SEGMENT 282 50761.4 50940.7 flashes=176 bursts=179 back=+0.08 pairs_after=176 offset=+96.2 ok
+SEGMENT 283 50940.7 51121.0 flashes=177 bursts=176 back=+5.20 pairs_after=176 offset=+110.0 ok
+SEGMENT 284 51121.0 51301.5 flashes=174 bursts=174 back=+7.40 pairs_after=173 offset=+132.4 ok
+SEGMENT 285 51301.5 51481.4 flashes=175 bursts=174 back=+6.78 pairs_after=173 offset=+92.5 ok
+SEGMENT 286 51481.4 51661.5 flashes=169 bursts=169 back=+12.97 pairs_after=167 offset=+58.6 ok
+SEGMENT 287 51661.5 51840.1 flashes=173 bursts=174 back=+6.45 pairs_after=172 offset=+60.5 ok
+SEGMENT 288 51840.1 52020.8 flashes=175 bursts=176 back=+5.68 pairs_after=175 offset=+77.0 ok
+SEGMENT 289 52020.8 52201.0 flashes=169 bursts=168 back=+13.20 pairs_after=166 offset=+76.9 ok
+SEGMENT 290 52201.0 52381.5 flashes=175 bursts=176 back=+5.43 pairs_after=173 offset=+81.2 ok
+SEGMENT 291 52381.5 52560.8 flashes=175 bursts=179 back=+0.10 pairs_after=175 offset=+62.7 ok
+SEGMENT 292 52560.8 52741.4 flashes=178 bursts=177 back=+4.55 pairs_after=177 offset=+75.8 ok
+SEGMENT 293 52741.4 52921.9 flashes=175 bursts=174 back=+7.43 pairs_after=173 offset=+86.7 ok
+SEGMENT 294 52921.9 53101.7 flashes=174 bursts=173 back=+6.80 pairs_after=172 offset=+88.6 ok
+SEGMENT 295 53101.7 53281.8 flashes=167 bursts=167 back=+12.97 pairs_after=166 offset=+106.8 ok
+SEGMENT 296 53281.8 53460.2 flashes=174 bursts=172 back=+7.37 pairs_after=172 offset=+99.5 ok
+SEGMENT 297 53460.2 53641.2 flashes=174 bursts=177 back=+5.87 pairs_after=173 offset=+98.3 ok
+SEGMENT 298 53641.2 53821.4 flashes=168 bursts=168 back=+13.15 pairs_after=168 offset=+116.9 ok
+SEGMENT 299 53821.4 54000.0 flashes=171 bursts=174 back=+5.52 pairs_after=170 offset=+108.2 ok
+SEGMENT 300 54000.0 54181.2 flashes=177 bursts=181 back=+0.12 pairs_after=177 offset=+116.8 ok
+SEGMENT 301 54181.2 54361.7 flashes=175 bursts=176 back=+5.47 pairs_after=173 offset=+60.0 ok
+SEGMENT 302 54361.7 54540.3 flashes=171 bursts=172 back=+7.45 pairs_after=170 offset=+72.1 ok
+SEGMENT 303 54540.3 54720.2 flashes=175 bursts=174 back=+6.75 pairs_after=173 offset=+67.9 ok
+SEGMENT 304 54720.2 54900.2 flashes=169 bursts=169 back=+11.90 pairs_after=168 offset=+82.1 ok
+SEGMENT 305 54900.2 55080.7 flashes=175 bursts=175 back=+7.38 pairs_after=174 offset=+77.4 ok
+SEGMENT 306 55080.7 55261.5 flashes=177 bursts=175 back=+5.78 pairs_after=176 offset=+66.2 ok
+SEGMENT 307 55261.5 55441.7 flashes=149 bursts=168 back=+13.18 pairs_after=148 offset=+78.2 ok
+SEGMENT 308 55441.7 55621.0 flashes=174 bursts=174 back=+6.33 pairs_after=173 offset=+90.1 ok
+SEGMENT 309 55621.0 55800.3 flashes=177 bursts=179 back=+0.20 pairs_after=177 offset=+90.8 ok
+SEGMENT 310 55800.3 55980.8 flashes=178 bursts=177 back=+5.38 pairs_after=176 offset=+80.1 ok
+SEGMENT 311 55980.8 56161.3 flashes=174 bursts=173 back=+7.43 pairs_after=172 offset=+100.5 ok
+SEGMENT 312 56161.3 56341.2 flashes=174 bursts=175 back=+6.80 pairs_after=172 offset=+115.3 ok
+SEGMENT 313 56341.2 56521.3 flashes=168 bursts=169 back=+12.00 pairs_after=167 offset=+107.9 ok
+SEGMENT 314 56521.3 56701.8 flashes=171 bursts=175 back=+7.43 pairs_after=170 offset=+108.6 ok
+SEGMENT 315 56701.8 56880.8 flashes=173 bursts=174 back=+6.00 pairs_after=173 offset=+106.5 ok
+SEGMENT 316 56880.8 57061.1 flashes=170 bursts=168 back=+13.28 pairs_after=168 offset=+77.5 ok
+SEGMENT 317 57061.1 57241.7 flashes=174 bursts=176 back=+5.47 pairs_after=174 offset=+54.4 ok
+SEGMENT 318 57241.7 57420.8 flashes=178 bursts=179 back=+0.03 pairs_after=178 offset=+60.1 ok
+SEGMENT 319 57420.8 57601.2 flashes=176 bursts=176 back=+5.37 pairs_after=175 offset=+59.1 ok
+SEGMENT 320 57601.2 57781.8 flashes=175 bursts=174 back=+7.47 pairs_after=173 offset=+71.1 ok
+SEGMENT 321 57781.8 57961.5 flashes=175 bursts=174 back=+6.63 pairs_after=173 offset=+85.5 ok
+SEGMENT 322 57961.5 58141.5 flashes=169 bursts=169 back=+11.97 pairs_after=168 offset=+92.9 ok
+SEGMENT 323 58141.5 58320.0 flashes=174 bursts=173 back=+7.42 pairs_after=172 offset=+67.8 ok
+SEGMENT 324 58320.0 58501.0 flashes=171 bursts=176 back=+5.85 pairs_after=170 offset=+90.3 ok
+SEGMENT 325 58501.0 58681.3 flashes=170 bursts=168 back=+13.17 pairs_after=168 offset=+83.7 ok
+SEGMENT 326 58681.3 58861.8 flashes=175 bursts=175 back=+5.38 pairs_after=174 offset=+101.5 ok
+SEGMENT 327 58861.8 59040.8 flashes=177 bursts=179 back=+0.07 pairs_after=177 offset=+95.6 ok
+SEGMENT 328 59040.8 59221.4 flashes=178 bursts=177 back=+5.47 pairs_after=176 offset=+114.2 ok
+SEGMENT 329 59221.4 59401.9 flashes=173 bursts=173 back=+7.43 pairs_after=173 offset=+110.2 ok
+SEGMENT 330 59401.9 59581.8 flashes=175 bursts=174 back=+6.87 pairs_after=172 offset=+107.2 ok
+SEGMENT 331 59581.8 59761.9 flashes=166 bursts=167 back=+13.07 pairs_after=166 offset=+90.1 ok
+SEGMENT 332 59761.9 59940.3 flashes=171 bursts=171 back=+7.40 pairs_after=171 offset=+54.2 ok
+SEGMENT 333 59940.3 60121.3 flashes=178 bursts=177 back=+5.93 pairs_after=176 offset=+55.0 ok
+SEGMENT 334 60121.3 60301.5 flashes=168 bursts=168 back=+13.18 pairs_after=168 offset=+66.7 ok
+SEGMENT 335 60301.5 60480.1 flashes=173 bursts=175 back=+4.55 pairs_after=173 offset=+54.5 ok
+SEGMENT 336 60480.1 60661.4 flashes=178 bursts=181 back=+0.10 pairs_after=178 offset=+54.2 ok
+SEGMENT 337 60661.4 60841.8 flashes=152 bursts=176 back=+5.38 pairs_after=151 offset=+78.9 ok
+SEGMENT 338 60841.8 61020.3 flashes=170 bursts=172 back=+7.50 pairs_after=169 offset=+84.7 ok
+SEGMENT 339 61020.3 61201.9 flashes=175 bursts=175 back=+6.52 pairs_after=175 offset=+101.8 ok
+SEGMENT 340 61201.9 61381.9 flashes=169 bursts=168 back=+12.95 pairs_after=167 offset=+90.4 ok
+SEGMENT 341 61381.9 61560.5 flashes=174 bursts=173 back=+7.45 pairs_after=172 offset=+95.2 ok
+SEGMENT 342 61560.5 61741.4 flashes=177 bursts=175 back=+5.85 pairs_after=176 offset=+86.3 ok
+SEGMENT 343 61741.4 61921.7 flashes=170 bursts=169 back=+13.17 pairs_after=168 offset=+108.9 ok
+SEGMENT 344 61921.7 62100.3 flashes=170 bursts=173 back=+5.55 pairs_after=169 offset=+108.7 ok
+SEGMENT 345 62100.3 62281.6 flashes=179 bursts=181 back=+0.10 pairs_after=179 offset=+115.3 ok
+SEGMENT 346 62281.6 62461.8 flashes=178 bursts=177 back=+5.17 pairs_after=176 offset=+44.5 ok
+SEGMENT 347 62461.8 62640.3 flashes=172 bursts=172 back=+7.43 pairs_after=171 offset=+54.7 ok
+SEGMENT 348 62640.3 62820.3 flashes=175 bursts=174 back=+6.87 pairs_after=173 offset=+70.6 ok
+SEGMENT 349 62820.3 63000.2 flashes=168 bursts=168 back=+12.82 pairs_after=167 offset=+65.3 ok
+SEGMENT 350 63000.2 63180.8 flashes=169 bursts=175 back=+7.55 pairs_after=168 offset=+53.2 ok
+SEGMENT 351 63180.8 63361.6 flashes=177 bursts=175 back=+5.78 pairs_after=176 offset=+77.2 ok
+SEGMENT 352 63361.6 63541.9 flashes=168 bursts=168 back=+13.27 pairs_after=168 offset=+78.2 ok
+SEGMENT 353 63541.9 63720.4 flashes=173 bursts=175 back=+5.48 pairs_after=173 offset=+84.1 ok
+SEGMENT 354 63720.4 63901.8 flashes=177 bursts=181 back=+0.15 pairs_after=177 offset=+86.0 ok
+SEGMENT 355 63901.8 64080.4 flashes=175 bursts=174 back=+5.57 pairs_after=174 offset=+85.5 ok
+SEGMENT 356 64080.4 64261.0 flashes=174 bursts=174 back=+7.48 pairs_after=173 offset=+102.0 ok
+SEGMENT 357 64261.0 64440.8 flashes=175 bursts=175 back=+5.77 pairs_after=174 offset=+107.1 ok
+SEGMENT 358 64440.8 64620.8 flashes=168 bursts=169 back=+12.97 pairs_after=167 offset=+99.3 ok
+SEGMENT 359 64620.8 64801.4 flashes=176 bursts=175 back=+7.50 pairs_after=174 offset=+98.0 ok
+SEGMENT 360 64801.4 64980.4 flashes=172 bursts=174 back=+5.95 pairs_after=172 offset=+102.2 ok
+SEGMENT 361 64980.4 65160.6 flashes=169 bursts=169 back=+13.15 pairs_after=168 offset=+87.2 ok
+SEGMENT 362 65160.6 65341.1 flashes=176 bursts=175 back=+5.47 pairs_after=175 offset=+49.4 ok
+SEGMENT 363 65341.1 65520.3 flashes=174 bursts=179 back=+0.15 pairs_after=174 offset=+53.3 ok
+SEGMENT 364 65520.3 65700.8 flashes=177 bursts=177 back=+5.43 pairs_after=176 offset=+62.6 ok
+SEGMENT 365 65700.8 65881.2 flashes=175 bursts=173 back=+7.42 pairs_after=173 offset=+74.4 ok
+SEGMENT 366 65881.2 66060.9 flashes=174 bursts=174 back=+6.67 pairs_after=173 offset=+82.3 ok
+SEGMENT 367 66060.9 66241.0 flashes=170 bursts=168 back=+13.03 pairs_after=167 offset=+80.7 ok
+SEGMENT 368 66241.0 66421.4 flashes=176 bursts=173 back=+7.38 pairs_after=174 offset=+76.9 ok
+SEGMENT 369 66421.4 66600.3 flashes=173 bursts=175 back=+4.97 pairs_after=173 offset=+72.9 ok
+SEGMENT 370 66600.3 66780.7 flashes=170 bursts=168 back=+13.33 pairs_after=168 offset=+90.7 ok
+SEGMENT 371 66780.7 66961.1 flashes=176 bursts=177 back=+4.37 pairs_after=176 offset=+90.2 ok
+SEGMENT 372 66961.1 67140.4 flashes=176 bursts=179 back=+0.10 pairs_after=176 offset=+70.8 ok
+SEGMENT 373 67140.4 67320.9 flashes=173 bursts=176 back=+5.42 pairs_after=171 offset=+98.5 ok
+SEGMENT 374 67320.9 67500.9 flashes=172 bursts=175 back=+6.93 pairs_after=172 offset=+118.6 ok
+SEGMENT 375 67500.9 67680.7 flashes=174 bursts=175 back=+6.80 pairs_after=173 offset=+108.0 ok
+SEGMENT 376 67680.7 67860.7 flashes=169 bursts=168 back=+11.93 pairs_after=168 offset=+120.6 ok
+SEGMENT 377 67860.7 68041.3 flashes=176 bursts=174 back=+7.48 pairs_after=174 offset=+127.0 ok
+SEGMENT 378 68041.3 68220.3 flashes=175 bursts=176 back=+4.87 pairs_after=175 offset=+103.6 ok
+SEGMENT 379 68220.3 68400.7 flashes=169 bursts=168 back=+13.28 pairs_after=168 offset=+62.3 ok
+SEGMENT 380 68400.7 68581.0 flashes=174 bursts=175 back=+5.27 pairs_after=173 offset=+56.8 ok
+SEGMENT 381 68581.0 68760.2 flashes=179 bursts=179 back=+0.13 pairs_after=179 offset=+39.4 ok
+SEGMENT 382 68760.2 68940.8 flashes=177 bursts=177 back=+5.43 pairs_after=176 offset=+66.8 ok
+SEGMENT 383 68940.8 69121.2 flashes=174 bursts=174 back=+6.38 pairs_after=174 offset=+81.0 ok
+SEGMENT 384 69121.2 69300.9 flashes=174 bursts=173 back=+6.62 pairs_after=172 offset=+89.3 ok
+SEGMENT 385 69300.9 69480.9 flashes=169 bursts=169 back=+11.92 pairs_after=168 offset=+82.0 ok
+SEGMENT 386 69480.9 69661.4 flashes=176 bursts=174 back=+7.45 pairs_after=174 offset=+82.6 ok
+SEGMENT 387 69661.4 69840.4 flashes=169 bursts=174 back=+5.93 pairs_after=169 offset=+96.4 ok
+SEGMENT 388 69840.4 70020.6 flashes=169 bursts=169 back=+13.17 pairs_after=168 offset=+89.2 ok
+SEGMENT 389 70020.6 70201.1 flashes=174 bursts=177 back=+5.37 pairs_after=174 offset=+90.2 ok
+SEGMENT 390 70201.1 70380.3 flashes=179 bursts=179 back=+0.05 pairs_after=179 offset=+87.7 ok
+SEGMENT 391 70380.3 70560.8 flashes=178 bursts=176 back=+5.42 pairs_after=176 offset=+105.4 ok
+SEGMENT 392 70560.8 70741.3 flashes=173 bursts=175 back=+7.45 pairs_after=173 offset=+115.7 ok
+SEGMENT 393 70741.3 70921.1 flashes=174 bursts=174 back=+6.72 pairs_after=173 offset=+109.8 ok
+SEGMENT 394 70921.1 71101.2 flashes=169 bursts=169 back=+12.98 pairs_after=167 offset=+76.5 ok
+SEGMENT 395 71101.2 71281.7 flashes=175 bursts=176 back=+7.33 pairs_after=174 offset=+62.5 ok
+SEGMENT 396 71281.7 71460.6 flashes=173 bursts=174 back=+5.83 pairs_after=173 offset=+62.0 ok
+SEGMENT 397 71460.6 71640.8 flashes=169 bursts=168 back=+13.10 pairs_after=168 offset=+58.5 ok
+SEGMENT 398 71640.8 71821.5 flashes=172 bursts=175 back=+7.55 pairs_after=171 offset=+60.4 ok
+SEGMENT 399 71821.5 72000.7 flashes=176 bursts=179 back=+0.05 pairs_after=176 offset=+50.4 ok
+SEGMENT 400 72000.7 72181.1 flashes=178 bursts=176 back=+5.37 pairs_after=176 offset=+76.9 ok
+SEGMENT 401 72181.1 72361.5 flashes=174 bursts=174 back=+7.25 pairs_after=173 offset=+99.3 ok
+SEGMENT 402 72361.5 72541.4 flashes=174 bursts=174 back=+6.73 pairs_after=172 offset=+98.0 ok
+SEGMENT 403 72541.4 72721.3 flashes=170 bursts=168 back=+12.82 pairs_after=167 offset=+88.8 ok
+SEGMENT 404 72721.3 72901.7 flashes=175 bursts=175 back=+6.47 pairs_after=174 offset=+97.6 ok
+SEGMENT 405 72901.7 73080.8 flashes=174 bursts=176 back=+5.03 pairs_after=173 offset=+109.2 ok
+SEGMENT 406 73080.8 73261.1 flashes=167 bursts=168 back=+13.15 pairs_after=165 offset=+115.5 ok
+SEGMENT 407 73261.1 73441.7 flashes=171 bursts=176 back=+5.45 pairs_after=171 offset=+108.5 ok
+SEGMENT 408 73441.7 73620.9 flashes=179 bursts=179 back=+0.03 pairs_after=179 offset=+45.2 ok
+SEGMENT 409 73620.9 73801.4 flashes=171 bursts=178 back=+5.35 pairs_after=170 offset=+58.8 ok
+SEGMENT 410 73801.4 73981.7 flashes=170 bursts=173 back=+7.33 pairs_after=169 offset=+56.2 ok
+SEGMENT 411 73981.7 74161.5 flashes=172 bursts=173 back=+6.72 pairs_after=172 offset=+73.2 ok
+SEGMENT 412 74161.5 74341.5 flashes=169 bursts=169 back=+11.95 pairs_after=168 offset=+77.5 ok
+SEGMENT 413 74341.5 74521.9 flashes=175 bursts=176 back=+6.45 pairs_after=174 offset=+77.3 ok
+SEGMENT 414 74521.9 74700.9 flashes=153 bursts=174 back=+6.00 pairs_after=153 offset=+44.2 ok
+SEGMENT 415 74700.9 74881.2 flashes=170 bursts=168 back=+13.28 pairs_after=168 offset=+91.0 ok
+SEGMENT 416 74881.2 75061.6 flashes=174 bursts=177 back=+5.38 pairs_after=174 offset=+87.1 ok
+SEGMENT 417 75061.6 75241.0 flashes=179 bursts=179 back=+0.17 pairs_after=179 offset=+103.3 ok
+SEGMENT 418 75241.0 75421.5 flashes=176 bursts=176 back=+5.52 pairs_after=175 offset=+92.1 ok
+SEGMENT 419 75421.5 75600.1 flashes=172 bursts=172 back=+7.47 pairs_after=171 offset=+108.2 ok
+SEGMENT 420 75600.1 75781.8 flashes=176 bursts=176 back=+6.62 pairs_after=174 offset=+104.3 ok
+SEGMENT 421 75781.8 75961.7 flashes=168 bursts=168 back=+12.85 pairs_after=167 offset=+115.1 ok
+SEGMENT 422 75961.7 76140.4 flashes=174 bursts=174 back=+6.57 pairs_after=173 offset=+56.0 ok
+SEGMENT 423 76140.4 76321.3 flashes=172 bursts=176 back=+5.85 pairs_after=171 offset=+49.4 ok
+SEGMENT 424 76321.3 76501.5 flashes=169 bursts=168 back=+12.25 pairs_after=168 offset=+50.3 ok
+SEGMENT 425 76501.5 76681.9 flashes=176 bursts=177 back=+4.33 pairs_after=175 offset=+69.6 ok
+SEGMENT 426 76681.9 76861.2 flashes=177 bursts=179 back=+0.08 pairs_after=177 offset=+46.5 ok
+SEGMENT 427 76861.2 77041.7 flashes=177 bursts=178 back=+5.43 pairs_after=176 offset=+59.2 ok
+SEGMENT 428 77041.7 77222.0 flashes=174 bursts=173 back=+7.23 pairs_after=173 offset=+62.3 ok
+SEGMENT 429 77222.0 77402.0 flashes=175 bursts=173 back=+6.92 pairs_after=173 offset=+64.0 ok
+SEGMENT 430 77402.0 77581.9 flashes=168 bursts=168 back=+12.87 pairs_after=167 offset=+84.9 ok
+SEGMENT 431 77581.9 77760.5 flashes=174 bursts=174 back=+6.53 pairs_after=173 offset=+72.4 ok
+SEGMENT 432 77760.5 77941.5 flashes=176 bursts=175 back=+5.93 pairs_after=176 offset=+87.6 ok
+SEGMENT 433 77941.5 78121.8 flashes=164 bursts=168 back=+13.23 pairs_after=163 offset=+91.2 ok
+SEGMENT 434 78121.8 78300.4 flashes=172 bursts=174 back=+5.45 pairs_after=172 offset=+91.0 ok
+SEGMENT 435 78300.4 78481.6 flashes=180 bursts=181 back=+0.02 pairs_after=180 offset=+58.7 ok
+SEGMENT 436 78481.6 78660.1 flashes=176 bursts=175 back=+4.55 pairs_after=175 offset=+98.4 ok
+SEGMENT 437 78660.1 78840.6 flashes=172 bursts=174 back=+7.33 pairs_after=172 offset=+96.6 ok
+SEGMENT 438 78840.6 79020.3 flashes=175 bursts=174 back=+6.65 pairs_after=173 offset=+116.0 ok
+SEGMENT 439 79020.3 79200.3 flashes=169 bursts=168 back=+11.95 pairs_after=168 offset=+116.1 ok
+SEGMENT 440 79200.3 79380.9 flashes=173 bursts=174 back=+7.55 pairs_after=172 offset=+95.2 ok
+SEGMENT 441 79380.9 79561.9 flashes=176 bursts=176 back=+5.90 pairs_after=176 offset=+103.8 ok
+SEGMENT 442 79561.9 79740.1 flashes=167 bursts=168 back=+13.13 pairs_after=166 offset=+85.8 ok
+SEGMENT 443 79740.1 79920.5 flashes=172 bursts=175 back=+5.40 pairs_after=172 offset=+40.1 ok
+SEGMENT 444 79920.5 80101.9 flashes=181 bursts=181 back=+0.18 pairs_after=181 offset=+44.6 ok
+SEGMENT 445 80101.9 80280.0 flashes=176 bursts=176 back=+5.00 pairs_after=174 offset=+59.5 ok
+SEGMENT 446 80280.0 80460.4 flashes=172 bursts=173 back=+7.32 pairs_after=172 offset=+70.8 ok
+SEGMENT 447 80460.4 80640.3 flashes=174 bursts=175 back=+6.83 pairs_after=172 offset=+67.5 ok
+SEGMENT 448 80640.3 80820.3 flashes=166 bursts=168 back=+12.90 pairs_after=166 offset=+85.8 ok
+SEGMENT 449 80820.3 81000.9 flashes=176 bursts=175 back=+7.45 pairs_after=174 offset=+86.2 ok
+SEGMENT 450 81000.9 81181.8 flashes=176 bursts=175 back=+5.83 pairs_after=175 offset=+73.8 ok
+SEGMENT 451 81181.8 81360.1 flashes=167 bursts=167 back=+12.33 pairs_after=166 offset=+87.4 ok
+SEGMENT 452 81360.1 81540.6 flashes=176 bursts=177 back=+4.53 pairs_after=175 offset=+99.2 ok
+SEGMENT 453 81540.6 81721.9 flashes=180 bursts=181 back=+0.17 pairs_after=180 offset=+104.2 ok
+SEGMENT 454 81721.9 81900.4 flashes=172 bursts=176 back=+5.45 pairs_after=171 offset=+108.0 ok
+SEGMENT 455 81900.4 82080.8 flashes=173 bursts=173 back=+7.32 pairs_after=172 offset=+54.4 ok
+SEGMENT 456 82080.8 82260.6 flashes=173 bursts=173 back=+6.68 pairs_after=172 offset=+51.7 ok
+SEGMENT 457 82260.6 82440.2 flashes=165 bursts=151 back=+30.13 pairs_after=148 offset=+53.7 ok
+SEGMENT 458 82440.2 82620.7 flashes=172 bursts=174 back=+65.37 pairs_after=116 offset=+78.2 ok
+SEGMENT 459 82620.7 82801.6 flashes=177 bursts=176 back=+5.82 pairs_after=176 offset=+78.7 ok
+SEGMENT 460 82801.6 82981.9 flashes=164 bursts=168 back=+12.32 pairs_after=163 offset=+61.7 ok
+SEGMENT 461 82981.9 83160.4 flashes=173 bursts=175 back=+4.48 pairs_after=173 offset=+70.2 ok
+SEGMENT 462 83160.4 83341.7 flashes=179 bursts=181 back=+0.12 pairs_after=179 offset=+56.8 ok
+SEGMENT 463 83341.7 83520.2 flashes=175 bursts=174 back=+5.45 pairs_after=174 offset=+81.2 ok
+SEGMENT 464 83520.2 83700.7 flashes=174 bursts=174 back=+7.30 pairs_after=174 offset=+85.3 ok
+SEGMENT 465 83700.7 83881.2 flashes=173 bursts=174 back=+7.47 pairs_after=173 offset=+95.1 ok
+SEGMENT 466 83881.2 84061.3 flashes=169 bursts=169 back=+12.00 pairs_after=167 offset=+91.6 ok
+SEGMENT 467 84061.3 84241.9 flashes=175 bursts=176 back=+7.45 pairs_after=174 offset=+108.4 ok
+SEGMENT 468 84241.9 84420.9 flashes=174 bursts=174 back=+5.93 pairs_after=174 offset=+94.7 ok
+SEGMENT 469 84420.9 84601.1 flashes=167 bursts=169 back=+13.05 pairs_after=165 offset=+114.1 ok
+SEGMENT 470 84601.1 84781.6 flashes=174 bursts=176 back=+5.47 pairs_after=174 offset=+109.9 ok
+SEGMENT 471 84781.6 84960.8 flashes=175 bursts=179 back=+0.13 pairs_after=175 offset=+96.6 ok
+SEGMENT 472 84960.8 85141.3 flashes=178 bursts=176 back=+5.42 pairs_after=176 offset=+111.0 ok
+SEGMENT 473 85141.3 85321.7 flashes=173 bursts=174 back=+7.43 pairs_after=172 offset=+75.7 ok
+SEGMENT 474 85321.7 85501.6 flashes=174 bursts=174 back=+5.87 pairs_after=174 offset=+59.5 ok
+SEGMENT 475 85501.6 85681.7 flashes=170 bursts=168 back=+13.08 pairs_after=167 offset=+58.6 ok
+SEGMENT 476 85681.7 85860.2 flashes=172 bursts=172 back=+6.52 pairs_after=172 offset=+65.0 ok
+SEGMENT 477 85860.2 86041.3 flashes=176 bursts=178 back=+5.08 pairs_after=175 offset=+68.7 ok
+SEGMENT 478 86041.3 86221.3 flashes=168 bursts=167 back=+12.95 pairs_after=167 offset=+77.5 ok
+SEGMENT 479 86221.3 86401.7 flashes=174 bursts=176 back=+5.38 pairs_after=174 offset=+87.9 ok
+AUDIO 0 P=1.000 bursts=177 ppm=+0.12 resets=- buffering=- other=-
+AUDIO 1 P=1.000 bursts=165 ppm=+0.12 resets=- buffering=- other=-
+AUDIO 2 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 3 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 4 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 5 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 6 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 7 P=1.001 bursts=164 ppm=-0.12 resets=- buffering=- other=-
+AUDIO 8 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 9 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 10 P=1.000 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 11 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 12 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 13 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 14 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 15 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 16 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 17 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 18 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 19 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 20 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 21 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 22 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 23 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 24 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 25 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 26 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 27 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 28 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 29 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 30 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 31 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 32 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 33 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=6056.5:-91.3:42 other=-
+AUDIO 34 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 35 P=1.000 bursts=165 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 36 P=1.000 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 37 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 38 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 39 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 40 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 41 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 42 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 43 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 44 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 45 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 46 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 47 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 48 P=1.001 bursts=163 ppm=-0.01 resets=8736.7:-70.0 buffering=- other=-
+AUDIO 49 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 50 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 51 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 52 P=1.001 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 53 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 54 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 55 P=1.000 bursts=165 ppm=+0.12 resets=- buffering=- other=-
+AUDIO 56 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 57 P=1.001 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 58 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 59 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 60 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 61 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 62 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 63 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 64 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 65 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 66 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 67 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 68 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 69 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 70 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 71 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 72 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 73 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 74 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 75 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 76 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 77 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 78 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 79 P=1.001 bursts=163 ppm=-0.01 resets=14361.4:-70.0 buffering=- other=-
+AUDIO 80 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 81 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 82 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 83 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 84 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 85 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 86 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 87 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 88 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 89 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 90 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 91 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 92 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 93 P=1.001 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 94 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 95 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 96 P=1.001 bursts=163 ppm=-0.26 resets=17414.4:-70.0 buffering=- other=-
+AUDIO 97 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 98 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 99 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 100 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 101 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 102 P=1.001 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 103 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 104 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 105 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 106 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 107 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 108 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 109 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 110 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 111 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 112 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 113 P=1.001 bursts=164 ppm=-0.00 resets=20365.6:-70.0 buffering=- other=-
+AUDIO 114 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 115 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 116 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 117 P=1.000 bursts=163 ppm=-0.12 resets=- buffering=- other=-
+AUDIO 118 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 119 P=1.001 bursts=164 ppm=+0.12 resets=- buffering=- other=-
+AUDIO 120 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 121 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 122 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 123 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 124 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 125 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 126 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 127 P=1.000 bursts=164 ppm=+0.01 resets=22977.4:-70.0 buffering=- other=-
+AUDIO 128 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 129 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 130 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 131 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 132 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 133 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 134 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 135 P=1.000 bursts=166 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 136 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 137 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 138 P=1.001 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 139 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 140 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 141 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 142 P=1.001 bursts=164 ppm=+0.13 resets=25682.4:-70.0 buffering=- other=-
+AUDIO 143 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 144 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 145 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 146 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 147 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 148 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 149 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 150 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 151 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 152 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 153 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 154 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 155 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 156 P=1.001 bursts=163 ppm=-0.13 resets=28247.4:-70.0 buffering=- other=-
+AUDIO 157 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 158 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 159 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 160 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 161 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 162 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 163 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 164 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 165 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 166 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 167 P=1.001 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 168 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 169 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 170 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 171 P=1.000 bursts=164 ppm=-0.00 resets=30893.3:-70.0 buffering=- other=-
+AUDIO 172 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 173 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 174 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 175 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 176 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 177 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 178 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 179 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 180 P=1.000 bursts=166 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 181 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 182 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 183 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 184 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 185 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 186 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 187 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 188 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 189 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 190 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 191 P=1.001 bursts=164 ppm=-0.13 resets=34468.3:-70.0 buffering=- other=-
+AUDIO 192 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 193 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 194 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 195 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 196 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 197 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 198 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 199 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 200 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 201 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 202 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 203 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 204 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 205 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 206 P=1.000 bursts=163 ppm=+0.00 resets=37240.1:-70.0 buffering=- other=-
+AUDIO 207 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 208 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 209 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 210 P=1.001 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 211 P=1.000 bursts=164 ppm=+0.12 resets=- buffering=- other=-
+AUDIO 212 P=1.001 bursts=162 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 213 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 214 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 215 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 216 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 217 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 218 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 219 P=1.001 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 220 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 221 P=1.001 bursts=163 ppm=+0.13 resets=39809.8:-70.0 buffering=- other=-
+AUDIO 222 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 223 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 224 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 225 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 226 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 227 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 228 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 229 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 230 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 231 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 232 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 233 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 234 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 235 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 236 P=1.001 bursts=162 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 237 P=1.001 bursts=165 ppm=-0.00 resets=42698.9:-70.0 buffering=- other=-
+AUDIO 238 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 239 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 240 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 241 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 242 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 243 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 244 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 245 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 246 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 247 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 248 P=1.001 bursts=164 ppm=-0.12 resets=- buffering=- other=-
+AUDIO 249 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 250 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 251 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 252 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 253 P=1.000 bursts=165 ppm=-0.01 resets=45567.9:-70.0 buffering=- other=-
+AUDIO 254 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 255 P=1.001 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 256 P=1.000 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 257 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 258 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 259 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 260 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 261 P=1.000 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 262 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 263 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 264 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 265 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 266 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 267 P=1.001 bursts=163 ppm=+0.00 resets=48236.3:-70.0 buffering=- other=-
+AUDIO 268 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 269 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 270 P=1.000 bursts=162 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 271 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 272 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 273 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 274 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 275 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 276 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 277 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 278 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 279 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 280 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 281 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 282 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 283 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 284 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 285 P=1.001 bursts=163 ppm=-0.01 resets=51364.4:-70.0 buffering=- other=-
+AUDIO 286 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 287 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 288 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 289 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 290 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 291 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 292 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 293 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 294 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 295 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 296 P=1.000 bursts=162 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 297 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 298 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 299 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 300 P=1.001 bursts=165 ppm=+0.00 resets=54163.4:-70.0 buffering=- other=-
+AUDIO 301 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 302 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 303 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 304 P=1.001 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 305 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 306 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 307 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 308 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 309 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 310 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 311 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 312 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 313 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 314 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 315 P=1.000 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 316 P=1.000 bursts=164 ppm=+0.00 resets=56958.1:-70.0 buffering=- other=-
+AUDIO 317 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 318 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 319 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 320 P=1.001 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 321 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 322 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 323 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 324 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 325 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 326 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 327 P=1.001 bursts=163 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 328 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 329 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 330 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 331 P=1.001 bursts=164 ppm=-0.00 resets=59697.0:-70.0 buffering=- other=-
+AUDIO 332 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 333 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 334 P=1.000 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 335 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 336 P=1.001 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 337 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 338 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 339 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 340 P=1.001 bursts=164 ppm=-0.12 resets=- buffering=- other=-
+AUDIO 341 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 342 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 343 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 344 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 345 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 346 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 347 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 348 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 349 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 350 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 351 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 352 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 353 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 354 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 355 P=1.000 bursts=162 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 356 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 357 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 358 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 359 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 360 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 361 P=1.000 bursts=165 ppm=+0.13 resets=65101.6:-70.0 buffering=- other=-
+AUDIO 362 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 363 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 364 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 365 P=1.001 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 366 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 367 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 368 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 369 P=1.000 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 370 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 371 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 372 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 373 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 374 P=1.001 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 375 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 376 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 377 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 378 P=1.000 bursts=163 ppm=-0.00 resets=68175.2:-70.0 buffering=- other=-
+AUDIO 379 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 380 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 381 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 382 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 383 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 384 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 385 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 386 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 387 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 388 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 389 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 390 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 391 P=1.000 bursts=164 ppm=+0.12 resets=- buffering=- other=-
+AUDIO 392 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 393 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 394 P=1.001 bursts=164 ppm=-0.01 resets=70992.2:-70.0 buffering=- other=-
+AUDIO 395 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 396 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 397 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 398 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 399 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 400 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 401 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 402 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 403 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 404 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 405 P=1.000 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 406 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 407 P=1.001 bursts=164 ppm=+0.13 resets=73401.7:-70.0 buffering=- other=-
+AUDIO 408 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 409 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 410 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 411 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 412 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 413 P=1.000 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 414 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 415 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 416 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 417 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 418 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 419 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 420 P=1.001 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 421 P=1.001 bursts=163 ppm=-0.00 resets=75928.8:-70.0 buffering=- other=-
+AUDIO 422 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 423 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 424 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 425 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 426 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 427 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 428 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 429 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 430 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 431 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 432 P=1.000 bursts=165 ppm=-0.12 resets=- buffering=- other=-
+AUDIO 433 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 434 P=1.001 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 435 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 436 P=1.000 bursts=162 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 437 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 438 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 439 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 440 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 441 P=1.000 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 442 P=1.000 bursts=163 ppm=+0.00 resets=79682.1:-70.0 buffering=- other=-
+AUDIO 443 P=1.001 bursts=164 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 444 P=1.001 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 445 P=1.000 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 446 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 447 P=1.001 bursts=163 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 448 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 449 P=1.000 bursts=165 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 450 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 451 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 452 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 453 P=1.001 bursts=165 ppm=+0.13 resets=- buffering=- other=-
+AUDIO 454 P=1.000 bursts=163 ppm=-0.00 resets=81894.4:-70.0 buffering=- other=-
+AUDIO 455 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 456 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 457 P=1.001 bursts=149 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 458 P=1.000 bursts=159 ppm=+267.52 resets=- buffering=- other=82504.6:-395.1
+AUDIO 459 P=1.000 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 460 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 461 P=1.001 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 462 P=1.001 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 463 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 464 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 465 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 466 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 467 P=1.000 bursts=165 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 468 P=1.000 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 469 P=1.000 bursts=165 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 470 P=1.001 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 471 P=1.001 bursts=163 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 472 P=1.000 bursts=164 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 473 P=1.001 bursts=163 ppm=-0.00 resets=85200.8:-70.0 buffering=- other=-
+AUDIO 474 P=1.001 bursts=163 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 475 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 476 P=1.000 bursts=162 ppm=-0.00 resets=- buffering=- other=-
+AUDIO 477 P=1.000 bursts=166 ppm=+0.00 resets=- buffering=- other=-
+AUDIO 478 P=1.000 bursts=164 ppm=-0.13 resets=- buffering=- other=-
+AUDIO 479 P=1.001 bursts=164 ppm=-0.00 resets=- buffering=- other=-
+INFO audio-timeline OBS's smoothing resets (70 ms short, within 1 ms): 26: 8736.7 s -70.0 ms, 14361.4 s -70.0 ms, 17414.4 s -70.0 ms, 20365.6 s -70.0 ms, 22977.4 s -70.0 ms, 25682.4 s -70.0 ms, 28247.4 s -70.0 ms, 30893.3 s -70.0 ms, 34468.3 s -70.0 ms, 37240.1 s -70.0 ms, 39809.8 s -70.0 ms, 42698.9 s -70.0 ms, 45567.9 s -70.0 ms, 48236.3 s -70.0 ms, 51364.4 s -70.0 ms, 54163.4 s -70.0 ms, 56958.1 s -70.0 ms, 59697.0 s -70.0 ms, 65101.6 s -70.0 ms, 68175.2 s -70.0 ms, 70992.2 s -70.0 ms, 73401.7 s -70.0 ms, 75928.8 s -70.0 ms, 79682.1 s -70.0 ms, 81894.4 s -70.0 ms, 85200.8 s -70.0 ms
+INFO audio-timeline OBS's audio buffering: the interval at 6056.5 s, -91.3 ms, within 1 s of OBS adding 42 ms of audio buffering (GC573 audio)
+RESULT audio-timeline FAIL (480 source sessions: the bursts' period against the media period -0.26 to +267.52 ppm (0: OBS lays the samples back to back); OBS's own: 26 resets at its 70 ms threshold, 1 at its audio buffering; other intervals off the media period: 82504.6 s -395.1 ms)
+INFO audio-resets 26 resets of 70 ms in 86402 s: +21.1 ppm, the source against the system clock that they imply (+21.9 with the 1 at OBS's buffering); from the flash frames' times: +26.9 ppm over 480 sessions (+21.6 ppm at 60.00 Hz (213 sessions), +31.1 ppm at 59.94 Hz (267 sessions)) (a cross-check, not judged)
+INFO segments-offsets 480 segments' mean offsets: +31.1 to +168.5 ms (5/25/50/75/95th percentiles +53.2 +70.0 +86.8 +104.8 +122.9); past BT.1359's own +125 ms: 19 (segments 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 25, 27, 28, 29, 31, 32, 112, 284, 377), before its -45 ms: 0
+RESULT segments PASS (480 segments between changes, each paired again, with at least every other second's flash paired from there and a mean offset from -45 to +211.7 ms (BT.1359's +125 ms late plus OBS's 70 ms smoothing and one canvas frame, 16.7 ms); paired again after a change: median +6.50 s, max +65.37 s from the change)
+RESULT offset SKIP (burst onset - flash frame: mean +87.37 ms, std 24.69, min -37.81, max +183.81 over 82693 flashes (positive: audio late); over all segments)
+RESULT drift SKIP (-0.013 ms/min = -18.78 ms over 1440.0 min (one frame period: 16.7 ms); means per minute +62.0 +62.0 +62.0 +81.6 +82.1 +81.2 +98.3 +99.4 +100.5 +90.6 +89.3 +90.3 +88.6 +95.2 +104.9 +114.7 +119.4 +107.4 +121.1 +125.1 +115.1 +124.7 +131.0 +135.1 +137.6 +137.6 +137.6 +133.9 +133.8 +133.8 +125.6 +141.0 +141.9 +125.1 +126.6 +126.1 +142.7 +144.9 +145.6 +146.6 +146.8 +146.8 +161.7 +166.8 +163.4 +162.1 +165.5 +155.2 +170.7 +172.7 +164.0 +72.3 +78.6 +88.6 +80.1 +80.1 +80.1 +88.7 +93.8 +82.9 +108.6 +110.2 +109.7 +71.7 +70.5 +72.0 +102.3 +103.0 +103.0 +111.1 +116.1 +108.3 +107.1 +111.5 +117.2 +125.9 +129.7 +134.2 +120.4 +121.6 +124.4 +125.0 +125.0 +125.0 +138.1 +138.5 +138.5 +135.5 +132.2 +132.9 +107.8 +108.9 +108.8 +132.0 +138.3 +148.7 +126.6 +129.8 +134.8 +139.7 +137.9 +57.1 +71.4 +75.1 +64.4 +42.4 +41.4 +48.8 +69.3 +69.8 +69.8 +60.5 +60.3 +60.0 +81.7 +82.4 +83.9 +71.0 +73.3 +73.5 +69.6 +70.1 +70.1 +90.1 +96.4 +100.8 +94.5 +99.3 +97.1 +101.9 +105.8 +111.2 +105.5 +109.1 +109.1 +109.0 +118.6 +118.6 +88.8 +87.2 +87.5 +103.1 +104.5 +105.8 +113.9 +88.6 +45.9 +52.5 +52.6 +52.6 +65.6 +71.2 +75.7 +63.3 +68.3 +72.5 +58.8 +63.5 +68.7 +69.3 +69.2 +69.2 +71.0 +71.0 +71.9 +84.7 +84.6 +84.6 +90.8 +91.8 +92.8 +94.7 +96.0 +96.3 +111.4 +115.4 +115.4 +94.2 +98.2 +102.6 +112.7 +117.9 +122.4 +104.4 +108.6 +112.8 +118.5 +118.6 +118.6 +124.4 +125.1 +125.1 +61.4 +63.8 +63.8 +44.3 +44.2 +43.8 +63.0 +63.8 +64.6 +55.7 +55.6 +55.6 +68.4 +74.4 +78.8 +66.8 +70.8 +75.9 +80.2 +83.0 +87.7 +82.6 +84.0 +84.0 +86.1 +86.1 +86.1 +81.1 +80.8 +80.3 +99.7 +101.2 +102.2 +95.6 +96.6 +95.9 +115.6 +116.2 +116.2 +108.2 +101.0 +105.6 +110.6 +115.5 +110.8 +119.8 +118.0 +77.9 +46.7 +46.7 +46.7 +57.1 +57.3 +57.3 +60.8 +60.7 +60.4 +64.5 +66.0 +67.4 +60.5 +60.9 +62.1 +70.4 +84.7 +82.6 +73.9 +78.3 +83.6 +84.6 +89.4 +94.2 +80.8 +86.0 +82.9 +103.7 +105.1 +105.1 +84.6 +84.2 +84.2 +106.4 +110.5 +110.2 +111.7 +114.2 +113.5 +108.1 +108.8 +110.1 +113.0 +118.6 +118.6 +117.9 +122.7 +127.5 +131.6 +136.5 +87.9 +63.1 +61.9 +56.1 +76.1 +76.1 +76.1 +58.6 +58.5 +59.1 +87.7 +83.7 +80.7 +83.6 +85.8 +72.6 +93.0 +94.4 +95.9 +86.1 +92.9 +102.5 +95.1 +99.1 +104.3 +101.8 +107.1 +111.6 +107.0 +97.4 +100.5 +106.1 +106.2 +106.2 +123.9 +124.3 +124.3 +114.3 +111.4 +114.2 +113.2 +112.8 +113.4 +116.0 +118.4 +117.4 +135.6 +122.3 +121.8 +78.8 +58.0 +63.0 +68.1 +72.0 +76.7 +53.6 +57.1 +61.6 +68.3 +69.7 +69.7 +66.3 +66.7 +66.7 +71.8 +71.9 +82.7 +66.2 +66.5 +67.3 +91.2 +80.2 +82.0 +77.3 +86.7 +93.9 +107.6 +112.9 +115.5 +108.8 +112.6 +102.4 +117.0 +118.0 +109.9 +123.6 +124.5 +124.5 +119.7 +119.6 +119.6 +121.2 +118.1 +54.8 +54.0 +55.7 +55.2 +35.6 +34.6 +36.0 +70.4 +57.0 +57.0 +71.3 +76.6 +77.2 +83.8 +88.0 +91.3 +85.9 +89.1 +94.1 +84.7 +84.7 +91.1 +98.9 +98.8 +98.8 +82.9 +81.9 +81.9 +101.7 +106.7 +108.2 +100.7 +102.2 +102.2 +98.4 +98.2 +98.2 +91.2 +96.0 +100.6 +103.1 +107.8 +113.2 +128.7 +119.0 +56.1 +55.4 +57.5 +57.5 +62.5 +72.1 +72.1 +64.8 +64.9 +49.6 +70.0 +70.8 +71.6 +76.8 +77.5 +77.3 +85.1 +85.5 +85.5 +71.1 +76.8 +81.2 +95.5 +100.8 +106.6 +94.5 +98.8 +102.5 +106.6 +107.5 +107.5 +100.3 +112.3 +116.7 +118.9 +117.0 +117.0 +110.9 +111.2 +112.9 +97.5 +99.0 +84.0 +58.6 +59.1 +59.1 +49.1 +52.8 +58.1 +50.1 +54.8 +58.7 +64.6 +70.0 +73.3 +76.8 +78.8 +78.8 +69.4 +69.1 +69.1 +76.3 +76.4 +76.4 +84.0 +86.0 +86.7 +74.1 +75.7 +75.9 +79.5 +96.3 +112.6 +100.5 +104.3 +109.8 +110.7 +111.3 +103.1 +115.0 +118.4 +107.9 +120.8 +121.4 +121.4 +106.7 +98.3 +36.5 +61.1 +62.2 +62.2 +61.8 +62.9 +63.8 +70.1 +70.2 +72.0 +64.8 +64.8 +64.8 +59.0 +62.7 +66.0 +75.0 +85.8 +89.9 +72.5 +76.3 +73.2 +72.2 +72.5 +72.5 +82.9 +83.1 +83.1 +74.5 +74.1 +74.1 +88.4 +91.0 +90.0 +90.1 +90.1 +90.8 +96.5 +96.9 +96.9 +98.0 +102.9 +103.1 +99.8 +104.4 +109.9 +106.9 +111.6 +117.1 +93.3 +97.9 +109.4 +123.7 +124.3 +124.3 +111.4 +111.1 +121.5 +119.7 +69.2 +37.3 +29.9 +31.3 +32.3 +60.0 +60.6 +60.6 +66.4 +71.7 +76.0 +73.3 +78.1 +80.3 +79.5 +82.9 +71.5 +64.3 +64.0 +64.0 +90.9 +92.2 +96.9 +82.0 +81.4 +72.0 +97.1 +97.3 +99.3 +89.6 +91.2 +90.6 +108.5 +108.8 +108.8 +106.3 +110.3 +115.3 +111.3 +116.2 +119.9 +109.4 +114.6 +119.3 +122.3 +127.2 +104.5 +50.5 +50.4 +50.4 +73.8 +60.4 +59.0 +58.7 +59.7 +60.5 +55.3 +56.9 +58.2 +70.2 +86.1 +87.0 +83.2 +87.3 +92.6 +94.1 +99.9 +103.9 +91.8 +96.1 +101.1 +84.2 +84.6 +84.6 +102.9 +103.2 +103.2 +97.2 +96.9 +96.9 +119.4 +121.5 +114.8 +114.8 +117.4 +118.1 +118.2 +107.5 +117.9 +96.1 +71.5 +74.1 +65.7 +69.0 +62.6 +68.4 +72.0 +62.1 +52.8 +65.1 +65.1 +80.8 +81.1 +81.1 +59.2 +59.0 +58.2 +86.2 +87.3 +77.6 +79.7 +81.9 +82.0 +85.4 +74.4 +74.4 +88.0 +93.3 +97.5 +94.4 +99.7 +104.7 +98.1 +101.8 +92.1 +97.9 +97.9 +97.9 +97.4 +91.5 +102.3 +123.1 +125.0 +109.5 +122.1 +122.6 +124.1 +99.2 +57.2 +57.7 +53.1 +52.8 +52.8 +56.9 +61.0 +66.3 +57.7 +63.9 +66.8 +76.7 +81.9 +86.7 +34.5 +34.8 +34.8 +79.3 +80.1 +80.1 +77.8 +77.7 +77.7 +77.3 +69.7 +83.8 +97.6 +98.8 +99.7 +87.6 +87.3 +87.3 +96.4 +100.8 +102.6 +95.5 +99.7 +105.2 +124.9 +113.6 +118.7 +82.1 +94.1 +97.5 +117.7 +118.1 +118.1 +73.2 +50.9 +50.6 +50.1 +46.5 +47.0 +62.8 +65.4 +65.3 +71.4 +71.6 +71.6 +73.0 +78.9 +73.4 +65.5 +69.8 +74.3 +85.3 +89.7 +94.9 +81.7 +84.8 +84.8 +76.8 +76.5 +79.5 +97.2 +97.2 +97.2 +83.6 +84.3 +85.7 +98.2 +99.3 +100.0 +110.6 +110.6 +107.9 +101.5 +106.5 +112.3 +117.4 +123.3 +123.7 +56.9 +62.8 +67.4 +63.6 +48.6 +48.6 +49.9 +57.9 +66.6 +77.6 +77.5 +76.7 +51.2 +52.4 +53.5 +68.2 +70.1 +70.2 +88.2 +90.6 +90.6 +94.0 +99.7 +103.8 +89.3 +94.1 +99.4 +98.5 +102.7 +91.3 +90.9 +90.6 +90.6 +100.1 +95.5 +108.3 +112.0 +112.0 +112.0 +114.0 +115.6 +115.4 +96.7 +95.4 +96.8 +109.6 +110.0 +110.0 +126.8 +132.3 +137.1 +134.9 +73.9 +74.5 +55.6 +57.5 +62.8 +57.4 +56.7 +67.4 +79.7 +75.8 +75.8 +77.0 +77.0 +76.7 +80.0 +81.2 +82.1 +62.9 +62.8 +62.8 +75.3 +75.9 +75.9 +81.2 +86.9 +90.8 +84.6 +88.1 +93.0 +101.3 +106.0 +111.4 +100.0 +99.5 +99.5 +101.5 +92.3 +101.1 +116.5 +116.9 +116.9 +115.6 +104.3 +105.8 +123.5 +123.6 +104.8 +55.2 +62.1 +62.1 +67.2 +71.5 +76.7 +63.3 +67.8 +72.3 +76.4 +82.3 +86.5 +77.5 +77.4 +77.4 +66.4 +66.2 +66.2 +70.3 +79.8 +79.8 +88.8 +90.7 +90.4 +91.4 +89.9 +91.1 +80.2 +80.1 +80.1 +96.3 +101.8 +102.8 +109.6 +114.6 +120.0 +104.2 +106.9 +112.3 +110.8 +100.1 +115.0 +106.8 +106.5 +106.5 +120.5 +71.8 +50.8 +53.1 +54.7 +55.1 +58.8 +60.7 +60.7 +68.2 +61.4 +48.6 +65.4 +73.6 +73.1 +79.6 +85.4 +90.1 +90.1 +94.6 +93.2 +68.7 +67.8 +67.8 +80.6 +92.3 +97.2 +84.0 +83.7 +83.7 +100.2 +100.8 +102.8 +94.7 +95.8 +96.3 +113.7 +114.2 +114.2 +105.7 +109.7 +114.7 +102.7 +107.7 +111.0 +111.9 +112.7 +52.0 +54.0 +54.2 +54.2 +55.0 +55.0 +55.0 +66.2 +66.7 +66.7 +61.0 +51.0 +52.3 +53.0 +54.2 +55.4 +67.2 +82.0 +84.1 +80.1 +83.9 +89.4 +96.8 +101.7 +106.4 +86.0 +90.4 +94.6 +95.1 +95.2 +95.2 +86.5 +86.3 +86.3 +108.0 +108.9 +108.9 +99.8 +112.3 +113.3 +117.5 +117.8 +110.9 +50.4 +42.6 +42.6 +43.1 +58.7 +60.6 +65.6 +69.8 +75.3 +71.1 +60.8 +65.5 +46.2 +50.0 +62.4 +77.0 +77.2 +77.2 +78.4 +77.9 +78.2 +83.2 +84.0 +84.8 +84.8 +87.0 +86.2 +85.6 +85.5 +85.5 +97.0 +102.2 +106.1 +101.9 +107.1 +112.1 +94.2 +98.6 +104.4 +96.3 +98.9 +98.9 +96.7 +96.9 +112.5 +121.4 +109.4 +38.9 +48.6 +48.9 +50.5 +51.9 +53.9 +53.8 +62.5 +62.6 +62.6 +69.3 +74.1 +78.8 +79.1 +84.0 +83.7 +75.2 +80.1 +85.6 +77.0 +76.9 +76.9 +72.2 +74.5 +72.0 +90.5 +90.7 +90.7 +89.0 +90.4 +91.2 +70.4 +70.9 +71.3 +89.8 +102.1 +102.1 +113.3 +118.4 +123.3 +103.7 +107.6 +112.6 +122.4 +124.9 +114.9 +126.8 +127.0 +127.0 +122.3 +122.0 +69.5 +62.6 +62.8 +61.7 +56.5 +56.9 +56.9 +47.7 +35.0 +35.8 +66.2 +66.8 +66.8 +75.8 +81.2 +85.3 +84.2 +89.1 +93.9 +89.5 +77.2 +81.0 +82.8 +82.6 +82.6 +85.4 +100.4 +102.2 +89.8 +89.3 +89.0 +89.4 +89.7 +91.6 +86.6 +88.1 +88.4 +105.2 +105.4 +105.4 +110.3 +115.3 +120.6 +105.2 +109.6 +114.6 +116.4 +65.4 +56.9 +59.9 +63.8 +63.8 +60.0 +59.8 +65.8 +59.0 +58.3 +58.6 +67.2 +56.6 +58.4 +49.7 +50.7 +50.9 +76.5 +76.9 +76.9 +93.8 +98.9 +103.6 +93.6 +98.1 +102.2 +83.4 +88.3 +94.1 +93.0 +95.8 +103.3 +103.6 +104.3 +119.3 +116.4 +116.3 +114.0 +121.4 +125.1 +81.3 +44.5 +45.7 +45.7 +58.9 +57.5 +59.3 +55.5 +49.1 +64.3 +65.2 +77.2 +76.3 +72.0 +77.4 +81.3 +78.9 +81.3 +72.7 +47.6 +45.8 +40.5 +89.7 +91.3 +90.7 +86.4 +86.8 +88.2 +101.2 +104.3 +104.0 +93.0 +92.1 +92.1 +103.9 +109.6 +110.2 +99.2 +104.4 +109.0 +123.0 +128.1 +96.3 +56.3 +56.0 +56.0 +43.7 +44.1 +60.2 +53.3 +49.0 +49.6 +67.7 +69.3 +70.9 +47.3 +46.9 +45.8 +58.4 +59.2 +59.2 +58.2 +62.6 +65.4 +60.1 +63.7 +67.8 +79.0 +84.7 +88.9 +72.7 +72.6 +72.6 +87.3 +87.6 +87.6 +86.0 +99.5 +87.7 +90.2 +91.2 +91.3 +58.1 +58.8 +59.2 +96.2 +98.8 +98.8 +92.0 +96.6 +100.7 +110.8 +115.9 +120.6 +115.9 +121.1 +111.1 +95.5 +95.0 +95.6 +103.6 +103.8 +103.8 +110.4 +110.7 +43.0 +40.2 +39.6 +40.6 +43.4 +44.3 +46.2 +58.3 +59.3 +60.2 +66.4 +70.3 +75.3 +74.4 +63.4 +65.9 +90.9 +84.5 +83.0 +86.2 +86.2 +86.2 +72.5 +72.2 +76.5 +94.5 +89.8 +79.5 +97.5 +98.4 +101.2 +102.3 +105.0 +105.2 +109.9 +110.1 +104.0 +49.1 +54.6 +59.0 +47.0 +51.1 +56.5 +58.4 +55.9 +49.5 +65.2 +78.2 +78.2 +78.7 +78.7 +78.7 +62.1 +62.2 +61.7 +69.1 +70.2 +70.7 +56.3 +57.4 +56.6 +80.4 +81.2 +81.2 +80.4 +85.2 +89.6 +92.9 +98.1 +94.2 +96.0 +87.7 +91.7 +107.7 +108.4 +108.4 +95.2 +94.7 +94.7 +114.1 +114.2 +113.9 +108.6 +109.7 +111.1 +96.4 +96.5 +97.1 +102.7 +114.6 +114.6 +131.8 +49.9 +53.5 +64.3 +57.5 +56.9 +59.8 +63.2 +52.9 +64.7 +65.1 +65.1 +62.1 +63.8 +79.1 +78.0 +76.8 +77.9 +87.0 +87.4 +88.8 +84.3; the source restarts at each change)
+  offset in frame periods (count): -2: 2, -1: 1, +0: 6, +1: 38, +2: 1602, +3: 8772, +4: 16859, +5: 19678, +6: 17613, +7: 13645, +8: 3346, +9: 730, +10: 355, +11: 46
+obs-av exit 1
