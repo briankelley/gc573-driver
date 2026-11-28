@@ -1,0 +1,36 @@
+# gc573: the scoped regate of daedff8 (the give-up fix), what carries from
+# the gate of 2d7a3fa and why (main's scope, 2026-11-28)
+#
+# The driver's changes since 2d7a3fa (srcversion 8E59191AD65F4FA74B5ED52):
+# - da06b81, test hooks: exp_fpga_invalid's values 0xfffffffd and
+#   0xfffffffc (one poll without a valid FPGA measurement, at the next
+#   give-up's poll, or at the next poll that holds a lock; the parameter
+#   reads 0 after either; default 0, no effect), and debugfs hdmi locks (a
+#   u32 counted in gc573_hdmi_publish() when a lock is published).
+# - daedff8, the fix: a bool (lock_gave_up) set at a lock-time give-up and
+#   cleared at a new entry or a loss from STABLE; a check of the same entry
+#   returns at once while it is set.
+# No allocation, no I2C transfer, no lock taken, no new lock path, nothing
+# in probe, remove, PM, the DMA or the audio.
+#
+# Regated on the head 3e45a1c (driver srcversion 5C118999B3E3CFDF75A7680;
+# main's smatch and Coccinelle on daedff8: clean, as 2d7a3fa's): G0 (W=1
+# build, dead_block, checkpatch --strict, sparse), G1 (the generic suite in
+# full), G5 (live.sh's default steps in full, the poison step with all its
+# cases), G6 (drvsoak 600 s every 60 s) and sleepstress, and G7.
+#
+# Carried from 2d7a3fa (G2, G3 and G4 only):
+# - G2 (the dead modes of 22, 27 and 30 alone, b9de388): probe-entry,
+#   teardown, PM and no-answer paths; none reaches a lock-time check.
+# - G3 (the suite on the debug kernel, ac4a70c): kmemleak, KASAN, lockdep,
+#   DMA-API debug and fault injection over probe, teardown and the fault
+#   paths; the fix adds no allocation, lock or failure path for them to
+#   find.
+# - G4 (install-card-test in full, 6b096f7): install, update, uninstall,
+#   holders and the dead card; the driver's binding paths are unchanged.
+# Not carried: G7 (5ec1a5a's module with the head's tests: 31, 22 and 28
+# fail at their first checks) never ran on 2d7a3fa, whose gate stopped at
+# G5; it runs in this regate with the head's tests (its module is
+# 5ec1a5a's either way).
+# The kernel soaks (M1-M6) and the fresh 24 h host soak run the new head,
+# so it gets the field coverage anyway.
