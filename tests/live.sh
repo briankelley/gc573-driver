@@ -38,7 +38,9 @@
 #             FPGA's measurement not valid past the delivery settle, and a
 #             held lock's record poisoned during an FPGA outage; the lock
 #             at 720p59.94's exact CTA timings, the record the source's
-#             again, one lock-time re-entry each (step_poison; VM only)
+#             again, one lock-time re-entry each; and three poisoned
+#             entries in a row: two re-entries, then the give-up's lock on
+#             the record (step_poison; VM only)
 #   capture   1080p60 and 1080p59.94, 6 formats x GC573_LIVE_FRAMES (600):
 #             each format's last frame compared with pattern.py, all frames
 #             identical (full-frame hash), no sequence gaps, G_PARM equal
@@ -895,8 +897,12 @@ lr_delta() {
 	set -- $1 $2
 	if [ "$3" -lt "$1" ] || [ "$4" -lt "$2" ]; then echo "$3 $4"; else echo "$(($3 - $1)) $(($4 - $2))"; fi
 }
-# The lock-time re-entry lines of the kernel log $1
-lr_lines() { grep 'IT6805: at the lock:' <<< "$1"; }
+# debugfs hdmi lock_check_giveups: differences locked on all the same after
+# GC573_IT_LOCK_REENTRIES re-entries; nothing on a driver without it
+lr_giveups() { hdmi_dbg | sed -nE 's/.* lock_check_giveups ([0-9]+).*/\1/p'; }
+# The lock-time re-entry lines of the kernel log $1 (a give-up's warning
+# says "locked on the entry", not "stable entry again")
+lr_lines() { grep 'IT6805: at the lock:.*stable entry again' <<< "$1"; }
 # The no-spurious control, after the step $1 (lr_counts before it, $2, and
 # after it, $3): its lock-time re-entries beyond those it judged itself
 # (LR_EXPECT: the poison cases, drvsoak's and sleepstress's Q45 cases) fail,
@@ -1006,16 +1012,22 @@ step_fpgawait() {
 #   held    a lock held through an exp_fpga_invalid outage (after its
 #           passing check), its record poisoned during the outage: the check
 #           when the FPGA measures again
+#   persistent  exp_entry_poison=3: every entry the check runs again is
+#           poisoned too, so after two re-entries the third difference
+#           gives up and locks on the latest entry, as designed
 # first and outage: QUERY_DV_TIMINGS gives the mode with its exact CTA
 # timings (ds_mode_ok), and no "HDMI: locked" line has the poisoned record
 # (every one is 720p59.94's CTA clock, not DVI). held: no QUERY_DV_TIMINGS
 # other than that mode throughout (a gap without a lock at the new entry is
 # allowed), no lock-time check during the outage, and once the FPGA
 # measures again the record has the source's totals. Each: one lock-time
-# re-entry (debugfs lock_reentries) and at least one check. The step's
-# re-entries are its own (LR_EXPECT). A driver without the recheck fails
-# every case, its failing-before test (the lock on the record, the record
-# still stale, no counters); one without the experiments SKIPs.
+# re-entry (debugfs lock_reentries) and at least one check. persistent:
+# two re-entries, one give-up (debugfs lock_check_giveups and its
+# warning), a lock with the record's 1650x745; then a clean entry and the
+# exact mode again. The step's re-entries are its own (LR_EXPECT). A
+# driver without the recheck fails every case, its failing-before test
+# (the lock on the record, the record still stale, no counters); one
+# without the experiments SKIPs.
 POISON_ENTRY=/sys/module/gc573/parameters/exp_entry_poison
 POISON_RECORD=/sys/module/gc573/parameters/exp_record_poison
 poison_param() { vm "echo $2 | sudo tee /sys/module/gc573/parameters/$1 > /dev/null"; }
@@ -1095,6 +1107,37 @@ ps_held_case() {
 		"(the record: ${r0:-?} at the lock, ${r1:-?} poisoned in the outage, ${r2:-?} after it; lock-time checks in the outage: $(lr_delta "$lr0" "$lr1"))"
 	ps_recheck held "$lr1" "$lr2"
 }
+ps_persistent_case() {
+	local lr0 lr1 g0 g1 d t q log left
+	src_off
+	wait_unlocked
+	poison_param exp_entry_poison 3
+	lr0=$(lr_counts) g0=$(lr_giveups)
+	kmsg_mark poison-persistent
+	src_on 1280x720 59.94
+	t=$(time_to_lock 30)
+	sleep 2
+	q=$(ds_mode_of "$(query)")
+	left=$(vm "cat $POISON_ENTRY")
+	poison_param exp_entry_poison 0
+	lr1=$(lr_counts) g1=$(lr_giveups)
+	log=$(kmsg_since poison-persistent | grep gc573)
+	grep -E 'IT6805: (stable|experiment|at the lock)|HDMI: locked' <<< "$log" | sed 's/^/  | /'
+	d=$(lr_delta "$lr0" "$lr1")
+	[ "$d" = none ] || LR_EXPECT=$((LR_EXPECT + ${d#* }))
+	check poison-persistent-giveup "$([ "$d" != none ] && [ "${d#* }" = 2 ] && [ -n "$g0" ] && [ -n "$g1" ] &&
+		[ $((g1 - g0)) = 1 ] && [ "$t" != none ] && [ "$(cut -d' ' -f2 <<< "$q")" = 1650x745 ] &&
+		[ "$left" = 0 ] && grep -q 'locked on the entry' <<< "$log"; echo $?)" \
+		"(three poisoned entries: lock-time re-entries +${d#* }, give-ups ${g0:-?} -> ${g1:-?}, the warning $(grep -q 'locked on the entry' <<< "$log" && echo logged || echo 'NOT logged'); a lock $([ "$t" = none ] && echo 'NOT within 30 s' || echo "$t ms after the output came on") on the record: QUERY_DV_TIMINGS ${q:-none} (1650x745 expected); exp_entry_poison now ${left:-?})"
+	# the record clean again
+	src_off
+	wait_unlocked
+	DS_T0=$(date +%s%N)
+	src_on 1280x720 59.94
+	t=$(ds_time_to_mode "$DS_T0" 1280x720 59.94 30)
+	check poison-persistent-clean "$([ "$t" != none ]; echo $?)" \
+		"(a clean entry after it: 1280x720@59.94's CTA timings $([ "$t" = none ] && echo 'not held 2 s within 30 s' || echo "from $t ms after the output came on"))"
+}
 step_poison() {
 	local h0
 	if ! vm "test -e $POISON_ENTRY && test -e $POISON_RECORD && test -e $FPGA_PARAM"; then
@@ -1107,6 +1150,7 @@ step_poison() {
 	ps_entry_case first 0
 	ps_entry_case outage 60
 	ps_held_case
+	ps_persistent_case
 	poison_param exp_entry_poison 0
 	poison_param exp_record_poison 0
 	fpga_param 0

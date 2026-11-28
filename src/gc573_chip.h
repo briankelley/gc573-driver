@@ -267,6 +267,8 @@ struct gc573_hdmi {
 					 */
 	u32 lock_checks;		/* checks run since load */
 	u32 lock_reentries;		/* checks that ran the entry again */
+	unsigned int lock_reentry_run;	/* re-entries in a row, no check passed */
+	u32 lock_check_giveups;		/* differences locked on all the same */
 	/* the measurement self-heal (gc573_hdmi_heal_check()) */
 	unsigned int heal_tries;	/* attempts since a lock or 5 V loss */
 	unsigned long heal_at;		/* jiffies of the last attempt */

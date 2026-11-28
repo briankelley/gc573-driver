@@ -873,14 +873,14 @@ static int gc573_hdmi_debugfs_show(struct seq_file *m, void *unused)
 	struct gc573_input in;
 
 	mutex_lock(&h->lock);
-	seq_printf(m, "hdmi: polling %d failed %d polls %u poll_errors %u poll_ms_max %u xfers %u xfer_errors %u retries %u resyncs %u runs %u lock_polls %u period_raw %#x fpga_rejects %u fpga_waits %u settle_polls %u fpga_heals %u fpga_heal_fixes %u fpga_heal_giveups %u heal_tries %u lock_checks %u lock_reentries %u gpio %#010x\n",
+	seq_printf(m, "hdmi: polling %d failed %d polls %u poll_errors %u poll_ms_max %u xfers %u xfer_errors %u retries %u resyncs %u runs %u lock_polls %u period_raw %#x fpga_rejects %u fpga_waits %u settle_polls %u fpga_heals %u fpga_heal_fixes %u fpga_heal_giveups %u heal_tries %u lock_checks %u lock_reentries %u lock_check_giveups %u gpio %#010x\n",
 		   h->polling, h->failed, h->polls, h->poll_errors,
 		   h->poll_ms_max, h->xfers, h->xfer_errors, h->retries,
 		   h->resyncs, h->runs, h->lock_polls, h->period_raw,
 		   h->fpga_rejects, h->fpga_waits, h->settle_polls,
 		   h->fpga_heals, h->fpga_heal_fixes, h->fpga_heal_giveups,
 		   h->heal_tries, h->lock_checks, h->lock_reentries,
-		   gc573_rd(gc, GC573_GPIO));
+		   h->lock_check_giveups, gc573_rd(gc, GC573_GPIO));
 	gc573_it6805_show(h, m);
 	gc573_sp_show(h, m);
 	mutex_unlock(&h->lock);

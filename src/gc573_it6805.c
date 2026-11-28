@@ -56,6 +56,13 @@ static const u8 gc573_it_id[4] = { 0x54, 0x49, 0x05, 0x68 };
 #define GC573_IT_AUDIO_POLL	4
 
 /*
+ * Driver policy, the lock-time recheck (gc573_it_lock_check()): stable
+ * entries run again in a row for differences found at the lock, before
+ * the next difference locks on the latest entry
+ */
+#define GC573_IT_LOCK_REENTRIES	2
+
+/*
  * Experiments, tests of the lock-time recheck (hdmi-it6805.md 7.8, open
  * question 45). Both change the driver's record of the stable entry
  * (struct gc573_it_mode) only, never what the chip was programmed with.
@@ -426,8 +433,11 @@ static int gc573_it_wait_sync(struct gc573_hdmi *h)
 {
 	struct gc573_it6805 *it = &h->it;
 
-	if (it->state == GC573_IT_STABLE)
+	if (it->state == GC573_IT_STABLE) {
 		it->losses++;
+		/* a loss ends a run of lock-time re-entries */
+		h->lock_reentry_run = 0;
+	}
 	it->state = GC573_IT_WAIT_SYNC;
 	it->released = false;
 	it->recheck = false;
@@ -441,8 +451,10 @@ static int gc573_it_5v(struct gc573_hdmi *h, bool on)
 	int ret = 0;
 
 	if (!on) {
-		if (it->state == GC573_IT_STABLE)
+		if (it->state == GC573_IT_STABLE) {
 			it->losses++;
+			h->lock_reentry_run = 0;
+		}
 		gc573_hdmi_hpd(h, false);
 		ret = gc573_seq_run(h, &gc573_seq_it_unplug, 0);
 		if (!ret)
@@ -622,11 +634,18 @@ static int gc573_it_release(struct gc573_hdmi *h)
  * interlace) and the HDMI mode (0:13 bit 1, read in this poll) against
  * the entry's. A source can stop its video timing and keep its TMDS
  * clock: no loss is reported, and an entry made meanwhile measured the
- * transition (1650x745, no vsync, DVI), which the next lock used. A
- * difference counts and the caller runs the entry again. Bus held.
+ * transition (1650x745, no vsync, DVI), which the next lock used. On a
+ * difference *CHANGED asks the caller to run the entry again, at most
+ * GC573_IT_LOCK_REENTRIES times in a row without a passing check: at the
+ * next difference the lock is published with the latest entry (a give-up,
+ * warned once with both values). A source whose registers never read as
+ * its entry measured must still lock. A passing check, a give-up and a
+ * loss from STABLE end the run; the check's own re-entry does not. Bus
+ * held.
  */
 static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 {
+	struct device *dev = &h->gc->pdev->dev;
 	struct gc573_it_mode *m = &h->it.mode;
 	u16 ht, ha, vt, va;
 	u8 r[0xa6 - 0x98];
@@ -634,6 +653,7 @@ static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 	unsigned int i;
 	int ret = 0;
 
+	*changed = false;
 	for (i = 0; i < sizeof(r) && !ret; i++)
 		ret = gc573_chip_rd(h, IT, 0, 0x98 + i, &r[i]);
 	if (ret)
@@ -645,16 +665,30 @@ static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 	il = r[0] & BIT(1);
 	hdmi = h->it.r13 & BIT(1);
 	h->lock_checks++;
-	*changed = ht != m->htotal || ha != m->hactive || vt != m->vtotal ||
-		   va != m->vactive || il != m->interlaced || hdmi != m->hdmi;
-	if (*changed) {
+	if (ht == m->htotal && ha == m->hactive && vt == m->vtotal &&
+	    va == m->vactive && il == m->interlaced && hdmi == m->hdmi) {
+		h->lock_reentry_run = 0;
+		return 0;
+	}
+	if (h->lock_reentry_run < GC573_IT_LOCK_REENTRIES) {
+		h->lock_reentry_run++;
 		h->lock_reentries++;
-		dev_info_ratelimited(&h->gc->pdev->dev,
+		dev_info_ratelimited(dev,
 				     "IT6805: at the lock: the input reads %ux%u%s total %ux%u %s, the entry measured %ux%u%s total %ux%u %s: stable entry again\n",
 				     ha, va, il ? "i" : "p", ht, vt, hdmi ? "HDMI" : "DVI",
 				     m->hactive, m->vactive, m->interlaced ? "i" : "p",
 				     m->htotal, m->vtotal, m->hdmi ? "HDMI" : "DVI");
+		*changed = true;
+		return 0;
 	}
+	h->lock_reentry_run = 0;
+	h->lock_check_giveups++;
+	dev_warn_ratelimited(dev,
+			     "IT6805: at the lock: the input reads %ux%u%s total %ux%u %s, the entry measured %ux%u%s total %ux%u %s, after %u entries again: locked on the entry\n",
+			     ha, va, il ? "i" : "p", ht, vt, hdmi ? "HDMI" : "DVI",
+			     m->hactive, m->vactive, m->interlaced ? "i" : "p",
+			     m->htotal, m->vtotal, m->hdmi ? "HDMI" : "DVI",
+			     GC573_IT_LOCK_REENTRIES);
 	return 0;
 }
 
