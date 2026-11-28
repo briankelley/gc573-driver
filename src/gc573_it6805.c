@@ -665,7 +665,16 @@ static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 	il = r[0] & BIT(1);
 	hdmi = h->it.r13 & BIT(1);
 	h->lock_checks++;
-	if (ht == m->htotal && ha == m->hactive && vt == m->vtotal &&
+	/*
+	 * Interlaced: whether 0:a2/a3 holds a field's total or the frame's is
+	 * untraced (L), and a total that alternates by field would differ at
+	 * every check; VTotal within one line there (the FPGA's height check
+	 * leaves interlaced inputs out too). A stale entry's VTotal 5 lines
+	 * short still differs.
+	 */
+	if (ht == m->htotal && ha == m->hactive &&
+	    (m->interlaced ? vt + 1 >= m->vtotal && vt <= m->vtotal + 1 :
+			     vt == m->vtotal) &&
 	    va == m->vactive && il == m->interlaced && hdmi == m->hdmi) {
 		h->lock_reentry_run = 0;
 		return 0;
