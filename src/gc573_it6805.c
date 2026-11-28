@@ -58,7 +58,8 @@ static const u8 gc573_it_id[4] = { 0x54, 0x49, 0x05, 0x68 };
 /*
  * Driver policy, the lock-time recheck (gc573_it_lock_check()): stable
  * entries run again in a row for differences found at the lock, before
- * the next difference locks on the latest entry
+ * the next difference locks on the latest entry, which then holds for
+ * that entry
  */
 #define GC573_IT_LOCK_REENTRIES	2
 
@@ -435,8 +436,9 @@ static int gc573_it_wait_sync(struct gc573_hdmi *h)
 
 	if (it->state == GC573_IT_STABLE) {
 		it->losses++;
-		/* a loss ends a run of lock-time re-entries */
+		/* a loss ends a run of lock-time re-entries, and a give-up */
 		h->lock_reentry_run = 0;
+		h->lock_gave_up = false;
 	}
 	it->state = GC573_IT_WAIT_SYNC;
 	it->released = false;
@@ -454,6 +456,7 @@ static int gc573_it_5v(struct gc573_hdmi *h, bool on)
 		if (it->state == GC573_IT_STABLE) {
 			it->losses++;
 			h->lock_reentry_run = 0;
+			h->lock_gave_up = false;
 		}
 		gc573_hdmi_hpd(h, false);
 		ret = gc573_seq_run(h, &gc573_seq_it_unplug, 0);
@@ -581,9 +584,13 @@ static int gc573_it_entry(struct gc573_hdmi *h)
 	it->audio = GC573_AUD_WAIT_READY;
 	it->audio_count = GC573_IT_AUDIO_COUNT;
 	h->lock_polls = 0;
-	/* no lock on this entry before the lock-time recheck */
+	/*
+	 * no lock on this entry before the lock-time recheck, and an earlier
+	 * entry's give-up does not hold for it
+	 */
 	h->lock_check_due = false;
 	h->lock_checked = false;
+	h->lock_gave_up = false;
 
 	dev_info_ratelimited(dev,
 			     "IT6805: stable: %ux%u%s total %ux%u, %u kHz, %s, AVI %*ph, %s%s\n",
@@ -640,8 +647,13 @@ static int gc573_it_release(struct gc573_hdmi *h)
  * next difference the lock is published with the latest entry (a give-up,
  * warned once with both values). A source whose registers never read as
  * its entry measured must still lock. A passing check, a give-up and a
- * loss from STABLE end the run; the check's own re-entry does not. Bus
- * held.
+ * loss from STABLE end the run; the check's own re-entry does not. The
+ * give-up sticks to the entry it locked on: a later check of that entry,
+ * as after an FPGA gap before or after the lock is published, passes
+ * with no re-entry, count or warning, so that a gap neither starts the
+ * run again before the lock nor drops a held lock. A new entry (the 7.8
+ * recheck's too) or a loss from STABLE ends it, and the next entry gets
+ * a run of its own. Bus held.
  */
 static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 {
@@ -679,6 +691,9 @@ static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 		h->lock_reentry_run = 0;
 		return 0;
 	}
+	/* the entry's give-up holds */
+	if (h->lock_gave_up)
+		return 0;
 	if (h->lock_reentry_run < GC573_IT_LOCK_REENTRIES) {
 		h->lock_reentry_run++;
 		h->lock_reentries++;
@@ -691,6 +706,7 @@ static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
 		return 0;
 	}
 	h->lock_reentry_run = 0;
+	h->lock_gave_up = true;
 	h->lock_check_giveups++;
 	dev_warn_ratelimited(dev,
 			     "IT6805: at the lock: the input reads %ux%u%s total %ux%u %s, the entry measured %ux%u%s total %ux%u %s, after %u entries again: locked on the entry\n",

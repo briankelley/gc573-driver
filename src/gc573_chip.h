@@ -268,6 +268,9 @@ struct gc573_hdmi {
 	u32 lock_checks;		/* checks run since load */
 	u32 lock_reentries;		/* checks that ran the entry again */
 	unsigned int lock_reentry_run;	/* re-entries in a row, no check passed */
+	bool lock_gave_up;		/* the entry's give-up: its later checks
+					 * pass (gc573_it_lock_check())
+					 */
 	u32 lock_check_giveups;		/* differences locked on all the same */
 	u32 locks;			/* locks published since load, held
 					 * ones not counted

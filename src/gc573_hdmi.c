@@ -586,8 +586,9 @@ static void gc573_hdmi_heal(struct gc573_hdmi *h)
  * once since the entry, the release or the FPGA's last poll without a
  * valid measurement, the IT6805's timing registers are read again against
  * the entry (gc573_it_lock_check(), in the next poll; inside the settle
- * it costs no poll), and on a difference the entry runs again. A held
- * lock keeps its published timings meanwhile.
+ * it costs no poll), and on a difference the entry runs again, at most
+ * twice in a row: a give-up then holds for its entry. A held lock keeps
+ * its published timings meanwhile.
  * Returns true when the video device has to look: lock, loss, mode or
  * power change.
  */
