@@ -1,0 +1,56 @@
+# GC573 regression suite
+date:    2026-11-28 21:20:41 UTC
+host:    gc573-dev
+kernel:  6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026
+debug:   KASAN= PROVE_LOCKING= DEBUG_KMEMLEAK= DMA_API_DEBUG= DEBUG_ATOMIC_SLEEP=
+card:    07:00.0 Multimedia video controller [0400]: Avermedia Technologies Inc Device [1461:0054]
+         subsystem 1461:5730
+module:  /home/dev/gc573-driver/gc573.ko srcversion 8E59191AD65F4FA74B5ED52
+rev:     2f7706072a5d
+input:   none
+checks:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+
+## 30-probe-entry
+  before the load: RESET 0x00000001 (as after a device reset)
+  bus mastering turned off by setpci, the card idle with no driver (DMA_RUN 0x00000000 VIP_CTRL 0x00000000)
+    | [   15.718445] gc573 0000:07:00.0: probe entry: bus mastering off, RESET 0x00000001, GPIO 0x0001f850, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: brought up: bus mastering off, RESET as after a device reset, idle
+    | [   15.825191] gc573 0000:07:00.0: FPGA version 20200811
+  fresh: bound, bus mastering on, capture: RESULT capture fmt=YUYV 1920x1080 frames=10 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.591 max=16.784 ch0_bytes=4147200 ch0_top_word=80108010(100.0%) distinct_frames=1
+  fresh: unloaded, bus mastering on, PCI enable count 1
+  -- kernel log (17 lines)
+  | [   15.695464] gc573-test: 1795900841559810216-6256 probe-entry fresh
+  | [   15.702239] mc: Linux media interface: v0.10
+  | [   15.713234] videodev: Linux video capture interface: v2.00
+  | [   15.717374] gc573: loading out-of-tree module taints kernel.
+  | [   15.717383] gc573: module verification failed: signature and/or required key missing - tainting kernel
+  | [   15.718445] gc573 0000:07:00.0: probe entry: bus mastering off, RESET 0x00000001, GPIO 0x0001f850, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: brought up: bus mastering off, RESET as after a device reset, idle
+  | [   15.825178] gc573 0000:07:00.0: using MSI, irq 60
+  | [   15.825191] gc573 0000:07:00.0: FPGA version 20200811
+  | [   15.957690] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [   15.958592] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [   16.060158] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [   16.060903] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [   16.160430] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [   16.302683] gc573 0000:07:00.0: video device video0
+  | [   16.302790] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [   16.325561] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [   17.367503] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 30-probe-entry       PASS (3s)
+
+## kmemleak (whole suite)
+  kmemleak not available on this kernel
+RESULT kmemleak             SKIP 
+
+## debug checkers (whole suite)
+  before: lockdep debug_locks=-, DMA-API error_count=- disabled=-
+  after:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+
+## summary
+kernel:  6.8.0-151-generic
+card fw: 20200811 
+input:   none
+RESULT 30-probe-entry       PASS (3s)
+RESULT kmemleak             SKIP 
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+SUMMARY pass=1 fail=0 skip=2

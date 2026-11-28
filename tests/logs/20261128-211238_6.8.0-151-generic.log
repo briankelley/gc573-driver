@@ -1,0 +1,139 @@
+# GC573 regression suite
+date:    2026-11-28 21:12:37 UTC
+host:    gc573-dev
+kernel:  6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026
+debug:   KASAN= PROVE_LOCKING= DEBUG_KMEMLEAK= DMA_API_DEBUG= DEBUG_ATOMIC_SLEEP=
+card:    07:00.0 Multimedia video controller [0400]: Avermedia Technologies Inc Device [1461:0054]
+         subsystem 1461:5730
+module:  /home/dev/gc573-driver/gc573.ko srcversion 8E59191AD65F4FA74B5ED52
+rev:     2f7706072a5d
+input:   none
+checks:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+
+## 22-stop-fault
+  -- unbind of the idle card, its stop 2 s late, then confirmed and counted as the audio DMA still on; a sleep in those 2 s
+  after the unbind, power/control auto: runtime active
+    | [   27.066670] Setting dangerous option exp_stop_fault - tainting kernel
+    | [   27.071947] gc573 0000:07:00.0: exp_stop_fault 0x44: the teardown stop starts in 2000 ms
+    | [   29.182072] gc573 0000:07:00.0: exp_stop_fault 0x44: the teardown stop was confirmed (DMA_RUN 0x00000000 VIP_CTRL 0x00000000), counted as the audio DMA still on
+    | [   29.182085] gc573 0000:07:00.0: teardown stop failed: DMA still on, DMA_RUN 0x00000002 VIP_CTRL 0x00000000
+    | [   29.183739] gc573 0000:07:00.0: teardown stop failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+    | [   29.185905] gc573 0000:07:00.0: 12 KiB of DMA memory kept until reboot: the card did not confirm its DMA stopped (after the stop DMA_RUN 0x00000000 VIP_CTRL 0x00000000)
+    | [   29.293162] Setting dangerous option exp_stop_fault - tainting kernel
+  stop confirmed, then counted as failed; BAR0 idle: DMA_RUN 0x00000000 VIP_CTRL 0x00000000
+    | [   27.071947] gc573 0000:07:00.0: exp_stop_fault 0x44: the teardown stop starts in 2000 ms
+    | [   27.081443] PM: suspend entry (s2idle)
+    | [   27.110506] Freezing user space processes
+    | [   29.182085] gc573 0000:07:00.0: teardown stop failed: DMA still on, DMA_RUN 0x00000002 VIP_CTRL 0x00000000
+    | [   29.183739] gc573 0000:07:00.0: teardown stop failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+    | [   29.190335] Freezing user space processes aborted after 2.079 seconds (1 tasks refusing to freeze, wq_busy=0):
+    | [   29.192733] PM: suspend exit
+  the sleep started 0.009 s after the late start's line, the failed stop came 2.110 s after it
+  system sleep stopped: /home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy
+  rmmod refused: rmmod: ERROR: Module gc573 is in use
+  bind refused: No such device
+  unbound: PCI enable count 2, bus mastering on
+  runtime PM, control auto: the card active, its port 0000:00:02.6 active (control on)
+  INTx: PCI_COMMAND 0407 (INTx Disable 1), PCI_STATUS 0010 (interrupt status 0); line 22:  0 0 0 0 IO-APIC 22-fasteoi virtio4
+  system sleep refused: /home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy
+    | [   31.449262] Setting dangerous option exp_pm - tainting kernel
+    | [   31.451780] PM: suspend entry (s2idle)
+    | [   31.457918] gc573: exp_pm 0x1: the PM notifiers let this system sleep through, and the sleep backstop alone decides
+    | [   31.461305] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+    | [   31.461307] gc573 gc573-sleep: PM: device_prepare(): gc573_sleep_prepare+0x0/0x200 [gc573] returns -16
+    | [   31.461318] gc573 gc573-sleep: PM: not prepared for power transition: code -16
+    | [   31.461319] PM: Some devices failed to suspend, or early wake event detected
+    | [   31.465573] PM: suspend exit
+    | [   31.465769] Setting dangerous option exp_pm - tainting kernel
+  the backstop alone (notifiers bypassed, pm_test devices): refused for the dead card (/home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy)
+  the card's death after the notifiers stopped the sleep, and left the card dead with its memory and bus mastering
+  the case left card(s) 0000:07:00.0 dead until reboot: gc573 stays loaded, and the cases after it SKIP
+  -- kernel log (62 lines)
+  | [   24.961005] mc: Linux media interface: v0.10
+  | [   24.969922] videodev: Linux video capture interface: v2.00
+  | [   24.976145] gc573: loading out-of-tree module taints kernel.
+  | [   24.976156] gc573: module verification failed: signature and/or required key missing - tainting kernel
+  | [   24.978004] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000001, GPIO 0x0001f850, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [   25.083071] gc573 0000:07:00.0: using MSI, irq 60
+  | [   25.083088] gc573 0000:07:00.0: FPGA version 20200811
+  | [   25.213030] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [   25.213830] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [   25.311046] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [   25.311793] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [   25.416154] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [   25.560376] gc573 0000:07:00.0: video device video0
+  | [   25.560780] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [   25.573871] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [   26.113284] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [   27.066517] gc573-test: 1795900360617713001-2003 stop-fault wakeup
+  | [   27.066670] Setting dangerous option exp_stop_fault - tainting kernel
+  | [   27.071947] gc573 0000:07:00.0: exp_stop_fault 0x44: the teardown stop starts in 2000 ms
+  | [   27.081443] PM: suspend entry (s2idle)
+  | [   27.110055] Filesystems sync: 0.028 seconds
+  | [   27.110506] Freezing user space processes
+  | [   29.182072] gc573 0000:07:00.0: exp_stop_fault 0x44: the teardown stop was confirmed (DMA_RUN 0x00000000 VIP_CTRL 0x00000000), counted as the audio DMA still on
+  | [   29.182085] gc573 0000:07:00.0: teardown stop failed: DMA still on, DMA_RUN 0x00000002 VIP_CTRL 0x00000000
+  | [   29.183739] gc573 0000:07:00.0: teardown stop failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+  | [   29.185905] gc573 0000:07:00.0: 12 KiB of DMA memory kept until reboot: the card did not confirm its DMA stopped (after the stop DMA_RUN 0x00000000 VIP_CTRL 0x00000000)
+  | [   29.186330] gc573 0000:07:00.0: HDMI: 0x70 bank 3 select failed: -19
+  | [   29.187422] gc573 0000:07:00.0: HDMI: sp_hpd_low row 0 failed: -19
+  | [   29.188444] gc573 0000:07:00.0: HDMI: 0x70 bank 0 select failed: -19
+  | [   29.190335] Freezing user space processes aborted after 2.079 seconds (1 tasks refusing to freeze, wq_busy=0):
+  | [   29.191278] OOM killer enabled.
+  | [   29.191280] Restarting tasks ... done.
+  | [   29.192728] random: crng reseeded on system resumption
+  | [   29.192733] PM: suspend exit
+  | [   29.293162] Setting dangerous option exp_stop_fault - tainting kernel
+  | [   31.441485] PM: suspend entry (s2idle)
+  | [   31.447174] Filesystems sync: 0.005 seconds
+  | [   31.447280] gc573: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  | [   31.447285] random: crng reseeded on system resumption
+  | [   31.447287] PM: suspend exit
+  | [   31.449135] gc573-test: 1795900365000329074-15948 stop-fault backstop
+  | [   31.449262] Setting dangerous option exp_pm - tainting kernel
+  | [   31.451780] PM: suspend entry (s2idle)
+  | [   31.457789] Filesystems sync: 0.006 seconds
+  | [   31.457918] gc573: exp_pm 0x1: the PM notifiers let this system sleep through, and the sleep backstop alone decides
+  | [   31.458052] Freezing user space processes
+  | [   31.460202] Freezing user space processes completed (elapsed 0.002 seconds)
+  | [   31.460209] OOM killer disabled.
+  | [   31.460210] Freezing remaining freezable tasks
+  | [   31.461069] Freezing remaining freezable tasks completed (elapsed 0.000 seconds)
+  | [   31.461075] printk: Suspending console(s) (use no_console_suspend to debug)
+  | [   31.461305] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  | [   31.461307] gc573 gc573-sleep: PM: device_prepare(): gc573_sleep_prepare+0x0/0x200 [gc573] returns -16
+  | [   31.461318] gc573 gc573-sleep: PM: not prepared for power transition: code -16
+  | [   31.461319] PM: Some devices failed to suspend, or early wake event detected
+  | [   31.463489] OOM killer enabled.
+  | [   31.463494] Restarting tasks ... done.
+  | [   31.465567] random: crng reseeded on system resumption
+  | [   31.465573] PM: suspend exit
+  | [   31.465769] Setting dangerous option exp_pm - tainting kernel
+  | [   31.482931] Setting dangerous option exp_stop_fault - tainting kernel
+  | [   31.483042] Setting dangerous option exp_pm - tainting kernel
+  expected: [   29.182085] gc573 0000:07:00.0: teardown stop failed: DMA still on, DMA_RUN 0x00000002 VIP_CTRL 0x00000000
+  expected: [   29.183739] gc573 0000:07:00.0: teardown stop failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+  expected: [   29.186330] gc573 0000:07:00.0: HDMI: 0x70 bank 3 select failed: -19
+  expected: [   29.187422] gc573 0000:07:00.0: HDMI: sp_hpd_low row 0 failed: -19
+  expected: [   29.188444] gc573 0000:07:00.0: HDMI: 0x70 bank 0 select failed: -19
+  expected: [   31.461305] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+RESULT 22-stop-fault        PASS (8s)
+
+## kmemleak (whole suite)
+  kmemleak not available on this kernel
+RESULT kmemleak             SKIP 
+
+## debug checkers (whole suite)
+  before: lockdep debug_locks=-, DMA-API error_count=- disabled=-
+  after:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+
+## summary
+kernel:  6.8.0-151-generic
+card fw: 20200811 
+input:   none
+RESULT 22-stop-fault        PASS (8s)
+RESULT kmemleak             SKIP 
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+NOTE: 22-stop-fault left the card dead until reboot: reboot before the next run (in a VM: tools/vms/card-idle.sh first)
+SUMMARY pass=1 fail=0 skip=2
