@@ -375,10 +375,11 @@ check live-drvsoak-counters "$(grep -q '^R same-counters PASS (audio: periods +8
 	"($(grep -- '-counters ' <<< "$out" | cut -c1-90 | tr '\n' ';'))"
 
 # The stream across a change (gc573-cap -X -r) on made-up output, with
-# negative controls: a DQBUF error where the stream carries on, none where
-# other timings must end it, a hold too short, DMA outside the queued
-# images, an event where the driver does nothing, no RESULT line (a dead
-# gc573-cap), and a restart with an interval off or in another size
+# negative controls: a sleep with only its loss under the stream, a DQBUF
+# error where the stream carries on, none where other timings must end it,
+# a hold too short, DMA outside the queued images, an event where the
+# driver does nothing, no RESULT line (a dead gc573-cap), and a restart
+# with an interval off or in another size
 out=$(bash -s "$LIVE" <<'EOF' 2>&1
 . <(for f in ds_xkind ds_xjudge; do sed -n "/^$f() {/,/^}/p" "$1"; done)
 result() { echo "R $1 $2 $3"; }
@@ -396,6 +397,8 @@ x() {	# key=value changes to a RESULT change line; then LOCK and the restart
 }
 DS_MODE=1920x1080 DS_RATE=60 DS_XSECS=45 XM="" XMAX=""
 ds_xjudge cok sleep "$(x)" 0
+ds_xjudge c1ev sleep "$(x events=1)" 0
+ds_xjudge r1ev rate-59.94 "$(x events=1)" 0
 ds_xjudge cerr sleep "$(x dqbuf_error_ms=12000)" 0
 ds_xjudge cdma sleep "$(x held_blocks_changed=4; echo 'FAIL change: DMA outside the queued images')" 1
 DS_MODE=1280x720 XM=1280x720
@@ -415,12 +418,13 @@ ds_xjudge rsize sleep "$(x)" 0
 EOF
 )
 x() { grep -q "^R $1-$2 $3 " <<< "$out"; }
-check live-drvsoak-xstream "$(x cok stream PASS && x cok restart PASS && x cerr stream FAIL && x cdma stream FAIL &&
+check live-drvsoak-xstream "$(x cok stream PASS && x cok restart PASS && x c1ev stream FAIL && x r1ev stream PASS &&
+	x cerr stream FAIL && x cdma stream FAIL &&
 	x eok stream PASS && x eok restart PASS && x ecarry stream FAIL && x eshort stream FAIL &&
 	x nok stream PASS && x nok restart PASS && x nevent stream FAIL &&
 	x dead stream FAIL && x dead restart FAIL && x rivl stream PASS && x rivl restart FAIL &&
 	x rsize restart FAIL; echo $?)" \
-	"($(grep -E '^R [a-z]+-(stream|restart) ' <<< "$out" | awk '{ printf "%s %s; ", $2, $3 }'))"
+	"($(grep -E '^R [a-z0-9]+-(stream|restart) ' <<< "$out" | awk '{ printf "%s %s; ", $2, $3 }'))"
 
 # The run's memory verdict on made-up sampler lines: flat passes;
 # SUnreclaim growing 3 MB from minute 5 fails; two samples are too few

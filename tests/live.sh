@@ -2104,7 +2104,8 @@ step_soak() {
 #   sleep          the output off 8 s, in which the driver must report the
 #                  loss, then on in the same mode
 #   rate-R         the mode at R Hz (60 or 59.94)
-#   res-720p, res-1080p  the mode at that size, the rate kept
+#   res-720p, res-1080p  1280x720 at 59.94 Hz (of 720p the EDID lists only
+#                  59.94 and 50), 1920x1080 at 60 Hz
 #   edid-same, edid-new, edid-default  S_EDID with the image in use (the
 #                  driver's no-op), one with another serial number, the one
 #                  read back at the start; a new image is a hot-plug, and
@@ -2227,13 +2228,16 @@ DS_XFILE=/tmp/gc573-live-ds-x.txt
 # gc573-cap -X -r in the background for the change $1, DS_XPRE s before its
 # step: YUYV, 4 buffers (one held back, every tail pattern-filled: no DMA
 # outside the queued images), the input-change part until 5 s after the
-# last SOURCE_CHANGE, a DQBUF error after one, or DS_XSECS (45 s; 10 s for
+# last SOURCE_CHANGE (sleep: 12 s, past the 8 s off, so that the relock
+# comes under it too), a DQBUF error after one, or DS_XSECS (45 s; 10 s for
 # edid-same, where none comes); then the restart: the lock, its timings set,
 # 60 frames
 ds_xstart() {
+	local a=5000
 	DS_XSECS=45
 	[ "$(ds_xkind "$1")" != none ] || DS_XSECS=10
-	vm "sudo $W/gc573-cap -d $vdev -f YUYV -b 4 -n 60 -X $DS_XSECS -r -D $dbgdir/video" > "$DS_XFILE" 2>&1 &
+	[ "$1" != sleep ] || a=12000
+	vm "sudo $W/gc573-cap -d $vdev -f YUYV -b 4 -n 60 -X $DS_XSECS -A $a -r -D $dbgdir/video" > "$DS_XFILE" 2>&1 &
 	DS_XPID=$!
 	sleep "$DS_XPRE"
 }
@@ -2259,6 +2263,8 @@ ds_xjudge() {
 	case $want in
 	carry)
 		[ "${ev:-0}" -ge 1 ] || why+=" no SOURCE_CHANGE;"
+		# sleep: the loss and the relock, both under the stream
+		[ "$2" != sleep ] || [ "${ev:-0}" -ge 2 ] || why+=" ${ev:-0} SOURCE_CHANGE, not the loss and the relock;"
 		[ "${err:-0}" -lt 0 ] || why+=" a DQBUF error at ${err:-?} ms, where the stream carries on;"
 		[ "${after:-0}" -ge 60 ] || why+=" ${after:-no} frames after the last SOURCE_CHANGE (60 or more);"
 		;;
@@ -2344,10 +2350,12 @@ ds_change() {
 	DS_NOTE="" DS_LOSS=""
 	case $1 in
 	start|rate-*|res-*)
+		# as tests/obs-events.py: 720p at 59.94 Hz (of 720p the EDID lists
+		# 59.94 and 50 Hz only), 1080p at 60
 		case $1 in
 		rate-*) DS_RATE=${1#rate-} ;;
-		res-720p) DS_MODE=1280x720 ;;
-		res-1080p) DS_MODE=1920x1080 ;;
+		res-720p) DS_MODE=1280x720 DS_RATE=59.94 ;;
+		res-1080p) DS_MODE=1920x1080 DS_RATE=60 ;;
 		esac
 		ds_players_off
 		[ "$1" != start ] || wait_connected 15
