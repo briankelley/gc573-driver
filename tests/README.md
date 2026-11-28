@@ -211,7 +211,17 @@ step's FPGA gap (`ds_xkind` gap): no SOURCE_CHANGE, no DQBUF error and
 frames to the end pass; a lost lock or a DQBUF error fails. `live-av.py`
 on a capture that ends inside a V line (as the G5 avsync step of 2d7a3fa
 read one that gc573-aud still wrote) fails `lines`, and on one with no A
-line `duration`, both with status 1 and no traceback. Of the `poison`
+line `duration`, both with status 1 and no traceback. `module_check`
+(the run's module, VM mode) passes a loaded srcversion equal to the built
+one and fails another (the first failing-before of da06b81 had run
+2d7a3fa's module), unless `GC573_LIVE_LOADED_OK=1`, a NOTE. A stop
+(`run_stop`): a made-up run with `live.sh`'s shape (its steps in the
+subshell of `{ ...; } | tee`, `run_stop` first in the EXIT trap) gets a
+TERM to its PID in a step's sleep: no later step's header or player start,
+the subshell and its child gone, the trap run, our tools in the VM sent
+one TERM and nothing harder; tools that do not exit are reported and left
+as they are; a normal end stops nothing. On the `live.sh` before it, the
+subshell and its child live on, as in the G5 run of 2d7a3fa. Of the `poison`
 step's lock lines only 720p59.94's CTA lock is good (not the stale
 record's DVI lock, not another mode's).
 
@@ -274,7 +284,18 @@ so any re-entry beyond a step's own (the `poison` cases, the Q45 cases of
 `drvsoak` and `sleepstress`) fails, and the run stops after that step for
 its analysis (`lock-reentries`, PASS at the end otherwise; INFO and no
 check for a module without the counters). A step that loads the module
-again (`unload`, `reload`) is counted from its last load.
+again (`unload`, `reload`) is counted from its last load. With debugfs hdmi
+`locks` each step's INFO line gives its checks per lock, and the run's
+(a NOTE above 3: a lock normally takes 2). `live.sh` loads the module only
+when none is loaded, so it refuses to start when the loaded gc573's
+srcversion is not the one built in `~/$VMDIR` (`tools/vmbuild.sh load`
+first; `GC573_LIVE_LOADED_OK=1` runs the loaded one, with a NOTE). A TERM
+to the run's own PID ends its steps as well, not only the run's shell (its
+steps run in the subshell of its log's pipeline, which went on in G5 of
+2d7a3fa): the EXIT trap first ends that subshell and everything under it
+(TERM, then KILL after 1 s, on the host), then sends our tools in the VM
+one TERM, waits up to 10 s for them to end and reports any that do not,
+and then cleans up as before.
 
 Host-local mode (`GC573_LOCAL=1`): the driver runs on the host, bound by the
 user (`tools/install.sh`), and the checks run there without ssh. `live.sh` never

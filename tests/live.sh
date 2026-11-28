@@ -279,6 +279,11 @@
 # locks, each step's checks per lock are reported, and over the run (INFO;
 # a NOTE above 3: a lock normally takes 2, one at its first valid
 # measurement and one after the re-phase gap inside the delivery settle).
+# In the VM the loaded gc573 must be the one built in ~/$VMDIR, or the run
+# refuses to start (module_check; GC573_LIVE_LOADED_OK=1 runs the loaded
+# one, with a NOTE). A TERM to the run's PID ends its steps too, then our
+# tools in the VM with a TERM of their own (run_stop, run_tools_off), and
+# then the EXIT trap's cleanup.
 # Prints RESULT lines and a SUMMARY; log: tests/logs/<UTC>_<kernel>_live.log.
 # Event log: tests/logs/<UTC>_<kernel>_live-events.log, every action that
 # changes the card's input or its streams (UTC, ms), and the lines of
@@ -412,6 +417,99 @@ put() {
 		scp -q -o ControlPath="$SSHCTL" "${@:1:$#-1}" "$VM:${!#}"
 	fi
 }
+
+# ---- a stop (a TERM to the run's own PID) ----
+# The steps run in the subshell of the main block's pipeline ({ ... } |
+# tee). A TERM to the run's PID, as a manual stop sends, ends this shell and
+# runs its EXIT trap at once, but leaves that subshell running: in G5 of
+# 2d7a3fa a step went on and started a player after the trap had closed the
+# players and the guard had ended. So the EXIT trap first ends the subshell
+# (run_stop), then our tools in the VM (run_tools_off), then cleans up.
+# guard.py's own stop ends the host side the same way (the run's PID and
+# its descendants).
+RUN_SUBFILE=/tmp/gc573-live-sub-$$	# the subshell's PID, from its start
+RUN_TOOLS_WAIT=20			# half-seconds for our tools to exit
+# the PIDs under $1, deepest first
+run_tree() {
+	local p
+	for p in $(ps -o pid= --ppid "$1" 2>/dev/null); do
+		run_tree "$p"
+		echo "$p"
+	done
+}
+# A command where the driver runs (the VM; here, in local mode), bounded:
+# the stop must not hang on an unreachable VM
+run_where() {
+	if [ "$LOCAL" = 1 ]; then
+		timeout 10 bash -c "$LOCAL_SUDO$1" < /dev/null
+	else
+		timeout 10 ssh -n -o BatchMode=yes -o ConnectTimeout=5 -o ControlPath="$SSHCTL" "$VM" "$1"
+	fi
+}
+# Our tools where the driver runs (every process with $W/ in its command
+# line: gc573-cap, gc573-aud, the checkers), after a stop: TERM, a normal
+# close (a stream or capture ends as at any end of it), then up to
+# RUN_TOOLS_WAIT half-seconds for them to exit. Any still running is
+# reported and left as it is, never killed harder: the card's DMA stops
+# through a close. Nothing here touches the VM itself
+run_tools_off() {
+	local pat="[${W:0:1}]${W:1}/" left="" i rc where
+	where=$([ "$LOCAL" = 1 ] && echo 'this host' || echo "$VM")
+	run_where "sudo pkill -TERM -f '$pat'" > /dev/null
+	rc=$?
+	if [ "$rc" != 0 ]; then
+		# pkill: 1 is no process to stop
+		[ "$rc" = 1 ] || echo "live.sh: our tools in $where could not be stopped (exit $rc)" >&2
+		return 0
+	fi
+	for i in $(seq "$RUN_TOOLS_WAIT"); do
+		left=$(run_where "pgrep -a -f '$pat'")
+		if [ -z "$left" ]; then
+			ev "stop: our tools in $where ended after a TERM"
+			return 0
+		fi
+		sleep 0.5
+	done
+	left=$(head -c 300 <<< "$left" | tr '\n' ';')
+	echo "live.sh: still running in $where $((RUN_TOOLS_WAIT / 2)) s after a TERM, left as it is: $left" >&2
+	ev "stop: still running in $where after a TERM: $left"
+	return 1
+}
+# The EXIT trap's first part: the steps' subshell, if it still runs as
+# this shell's child, and everything under it end, TERM and then KILL
+# after 1 s as guard.py's stop does (host side only), so no later step
+# starts; then our tools where the driver runs. Nothing after a normal end
+# (the subshell removes RUN_SUBFILE as its last step)
+run_stop() {
+	local sub pids
+	sub=$(cat "$RUN_SUBFILE" 2>/dev/null)
+	rm -f "$RUN_SUBFILE"
+	[ -n "$sub" ] && [ "$(ps -o ppid= -p "$sub" 2>/dev/null | tr -d ' ')" = "$$" ] || return 0
+	pids=$(run_tree "$sub")
+	# shellcheck disable=SC2086 # the PIDs
+	kill -TERM "$sub" $pids 2>/dev/null
+	sleep 1
+	# shellcheck disable=SC2086
+	kill -KILL "$sub" $pids 2>/dev/null
+	echo "live.sh: stopped: the steps ended" >&2
+	ev "stop: the steps' subshell and its processes ended"
+	run_tools_off
+}
+# The module the run judges (VM mode): load keeps a loaded gc573, so after
+# a build without a reload the run would judge the module before it (the
+# first failing-before of da06b81). $1 the loaded srcversion, $2 the one
+# built in ~/$VMDIR: status 1 when they differ, unless GC573_LIVE_LOADED_OK
+# is 1 (then a NOTE)
+module_check() {
+	[ "$1" != "$2" ] || return 0
+	if [ "${GC573_LIVE_LOADED_OK:-0}" = 1 ]; then
+		echo "NOTE the loaded gc573 (srcversion ${1:-none}) is not the one in ~/$VMDIR (${2:-none}): GC573_LIVE_LOADED_OK=1"
+		return 0
+	fi
+	echo "the loaded gc573 (srcversion ${1:-none}) is not the one in ~/$VMDIR (${2:-none}): reload it (tools/vmbuild.sh load), or GC573_LIVE_LOADED_OK=1"
+	return 1
+}
+
 vdev="" dbgdir="" pcm=hw:none
 # the card's video node by its by-path name (the host's rules: every tool
 # gets -d with it, never a bare /dev/videoN), checked against sysfs; the
@@ -5577,17 +5675,18 @@ mkdir -p "$ROOT/tests/logs"
 export GC573_EVENT_LOG=${log%.log}-events.log GC573_GUARDED=1
 python3 "$ROOT/tools/testsrc/guard.py" --pid $$ --log "$GC573_EVENT_LOG" --output "$OUT" &
 if [ "$SOURCE" = roku ]; then
-	trap 'roku_end' EXIT
+	trap 'run_stop; roku_end' EXIT
 elif [ "$LOCAL" = 1 ]; then
-	trap 'colour_restore; "$ROOT/tools/testsrc/show.sh" --off; "$ROOT/tools/testsrc/avsync.sh" --off' EXIT
+	trap 'run_stop; colour_restore; "$ROOT/tools/testsrc/show.sh" --off; "$ROOT/tools/testsrc/avsync.sh" --off' EXIT
 else
-	trap 'colour_restore
+	trap 'run_stop; colour_restore
 		vm "[ ! -e $PW_RULE.off ] || { rm -f ~/$PW_WP; sudo mv $PW_RULE.off $PW_RULE; sudo udevadm control --reload;
 			sudo udevadm trigger -s sound -c change; systemctl --user restart wireplumber; }"
 		"$ROOT/tools/testsrc/show.sh" --off; "$ROOT/tools/testsrc/avsync.sh" --off
 		ssh -O exit -o ControlPath="$SSHCTL" "$VM" 2>/dev/null' EXIT
 fi
 {
+	echo "$BASHPID" > "$RUN_SUBFILE"	# for run_stop
 	echo "# GC573 live-input suite ($([ "$SOURCE" = roku ] && echo 'the Roku' || echo 'PC loopback'))"
 	echo "date:    $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 	if [ "$LOCAL" = 1 ]; then
@@ -5610,7 +5709,9 @@ fi
 	if [ "$LOCAL" = 1 ]; then
 		echo "module:  srcversion $(cat /sys/module/gc573/srcversion) loaded, $(modinfo -F filename gc573) $(modinfo -F srcversion gc573), $vdev"
 	else
-		echo "module:  srcversion $(vm "cat /sys/module/gc573/srcversion") loaded, $(vm "modinfo -F srcversion $VMDIR/gc573.ko") in ~/$VMDIR, $vdev"
+		m_loaded=$(vm "cat /sys/module/gc573/srcversion") m_built=$(vm "modinfo -F srcversion $VMDIR/gc573.ko")
+		echo "module:  srcversion $m_loaded loaded, $m_built in ~/$VMDIR, $vdev"
+		module_check "$m_loaded" "$m_built" || { echo "SUMMARY refused: the loaded module is not the one built"; exit 2; }
 	fi
 	LR_ON=$(lr_counts)
 	[ -n "$LR_ON" ] ||
@@ -5646,5 +5747,6 @@ fi
 	echo "## summary"
 	printf '%s\n' "${results[@]}"
 	echo "SUMMARY pass=$npass fail=$nfail skip=$nskip"
+	rm -f "$RUN_SUBFILE"	# a normal end: nothing for run_stop
 } 2>&1 | tee "$log"
 echo "log: ${log#"$ROOT"/}"

@@ -637,5 +637,85 @@ EOF
 )
 check live-poison-locks "$(grep -qx 'good 0' <<< "$out" && grep -qx 'stale 1' <<< "$out" &&
 	grep -qx 'hd 1' <<< "$out" && grep -qx 'none 0' <<< "$out"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
+
+# ---- the run's module, and a stop ----
+# module_check: the loaded srcversion against the built one; a difference
+# fails (negative control), and passes with GC573_LIVE_LOADED_OK=1 as a NOTE
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(sed -n "/^module_check() {/,/^}/p" "$1")
+VMDIR=gc573-driver
+module_check AAA AAA; echo "same rc=$?"
+module_check AAA BBB; echo "differ rc=$?"
+GC573_LIVE_LOADED_OK=1 module_check AAA BBB; echo "ok rc=$?"
+module_check "" BBB; echo "none rc=$?"
+EOF
+)
+check live-module-check "$(grep -qx 'same rc=0' <<< "$out" && grep -qx 'differ rc=1' <<< "$out" &&
+	grep -q '^the loaded gc573 (srcversion AAA) is not the one in ~/gc573-driver (BBB): reload it' <<< "$out" &&
+	grep -qx 'ok rc=0' <<< "$out" && grep -q '^NOTE the loaded gc573 (srcversion AAA)' <<< "$out" &&
+	grep -qx 'none rc=1' <<< "$out" && [ "$(grep -c 'rc=' <<< "$out")" = 4 ] &&
+	[ "$(grep -c '^NOTE\|^the loaded' <<< "$out")" = 3 ]; echo $?)" "($(tr '\n' ';' <<< "$out" | cut -c1-300))"
+
+# A stop: a made-up run with live.sh's shape (its steps in the subshell of
+# { ...; } | tee, run_stop first in the EXIT trap) and live.sh's own
+# run_tree, run_tools_off and run_stop, the VM stubbed (run_where). A TERM
+# to the run's PID in the first step's sleep: no later step's header or
+# player start, the subshell and its child gone, the trap run, our tools
+# sent TERM once and nothing harder. Tools that do not exit (negative
+# control) are reported after RUN_TOOLS_WAIT and left as they are. A
+# normal end stops nothing. And live.sh has that shape: the subshell's PID
+# written at its start and removed at its end, run_stop first in each
+# EXIT trap, the module checked
+st=$(mktemp -d)
+cat > "$st/run.sh" <<'EOF'
+. <(for f in run_tree run_tools_off run_stop; do sed -n "/^$f() {/,/^}/p" "$LIVE"; done)
+RUN_SUBFILE=$ST/sub RUN_TOOLS_WAIT=${WAIT:-20} W=/tmp/gc573-llc-made-up LOCAL=0 VM=made-up
+ev() { echo "ev $*" >> "$ST/ev"; }
+run_where() {
+	echo "$1" >> "$ST/where"
+	case $1 in
+	*pkill*) return 0 ;;
+	*pgrep*) [ -z "${STUCK:-}" ] || echo "4321 sudo /tmp/gc573-llc-made-up/gc573-aud -t 600" ;;
+	esac
+}
+trap 'run_stop; echo trap >> "$ST/trap"' EXIT
+{
+	echo "$BASHPID" > "$RUN_SUBFILE"
+	cp "$RUN_SUBFILE" "$ST/subpid"
+	echo "## one"
+	sleep "${STEP:-30}" &
+	echo $! > "$ST/child"
+	sleep "${STEP:-30}"
+	echo "## two"
+	echo "player start"
+	rm -f "$RUN_SUBFILE"
+} 2>&1 | tee "$ST/log" > /dev/null
+EOF
+cnt() { if [ -f "$2" ]; then grep -c -E -- "$1" "$2"; else echo 0; fi; }
+gone() { if kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null; then echo alive; else echo gone; fi; }
+stop_case() {	# $1 tag, $2 the TERM's delay (empty: none); env STUCK, WAIT, STEP
+	local p
+	rm -f "$st"/log "$st"/ev "$st"/where "$st"/trap "$st"/child "$st"/subpid "$st"/err
+	ST=$st LIVE=$LIVE bash "$st/run.sh" 2> "$st/err" &
+	p=$!
+	if [ -n "$2" ]; then
+		sleep "$2"
+		kill -TERM "$p"
+	fi
+	wait "$p"
+	sleep 0.3
+	echo "$1 one=$(cnt '^## one' "$st/log") two=$(cnt '^## two' "$st/log") player=$(cnt 'player start' "$st/log") sub=$(gone "$st/subpid") child=$(gone "$st/child") trap=$(cnt trap "$st/trap") term=$(cnt 'pkill -TERM' "$st/where") hard=$(cnt 'KILL|kill -9' "$st/where") left=$(cnt 'still running .* left as it is' "$st/err")"
+}
+out=$(STEP=30 stop_case term 1
+	STEP=30 STUCK=1 WAIT=2 stop_case stuck 1
+	STEP=0.2 stop_case normal "")
+rm -rf "$st"
+check live-stop "$(grep -qx 'term one=1 two=0 player=0 sub=gone child=gone trap=1 term=1 hard=0 left=0' <<< "$out" &&
+	grep -qx 'stuck one=1 two=0 player=0 sub=gone child=gone trap=1 term=1 hard=0 left=1' <<< "$out" &&
+	grep -qx 'normal one=1 two=1 player=1 sub=gone child=gone trap=1 term=0 hard=0 left=0' <<< "$out" &&
+	grep -q '^	echo "$BASHPID" > "$RUN_SUBFILE"	# for run_stop$' "$LIVE" &&
+	grep -q '^	rm -f "$RUN_SUBFILE"	# a normal end: nothing for run_stop$' "$LIVE" &&
+	[ "$(grep -c "^	trap 'run_stop; " "$LIVE")" = 3 ] && [ "$(grep -c "^	trap '" "$LIVE")" = 3 ] &&
+	grep -q 'module_check "$m_loaded" "$m_built" || ' "$LIVE"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
 echo "FAILS $fails"
 [ "$fails" = 0 ]
