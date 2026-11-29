@@ -14,6 +14,11 @@
 # opened but /dev/full, by this test's own processes.
 #   d2-export   install.sh and uninstall.sh export LC_ALL=C before they
 #               source card-release.sh
+#   dkms-noload install.sh writes the no-autoload entry before the running
+#               kernel's dkms install, once, and takes it away after unless
+#               it was there before: with dkms's modprobe_on_install (EPEL's
+#               dkms 3.4.4: modprobe -a -b over every modalias) the install
+#               would otherwise make gc573's first probe of the card
 #   d2-catalog  a holder of a character device is found under another
 #               language. stat's file type names are translated (Ubuntu's
 #               language packs carry coreutils' catalog): a catalog of our
@@ -142,6 +147,20 @@ for s in install.sh uninstall.sh; do
 		res d2-export FAIL "$s: export LC_ALL=C at line '${e:-none}', card-release.sh sourced at line '${c:-none}'"
 	fi
 done
+
+# ---- dkms-noload: the lines, whole, in this order
+il() { grep -n -x -F -m1 -- "$1" "$ROOT/tools/install.sh" | cut -d: -f1; }
+n0=$(il 'noload_on() {')
+n1=$(il '	noload_on "while DKMS installs it"')
+n2=$(il 'dkms install -m "$NAME" -v "$ver" -k "$krel" > /dev/null || rc=$?')
+n3=$(il '[ "$noload_dkms" = 0 ] || noload_off')
+nd=$(grep -c -F 'dkms install -m "$NAME" -v "$ver" -k "$krel"' "$ROOT/tools/install.sh")
+if [ -n "$n0" ] && [ -n "$n1" ] && [ -n "$n2" ] && [ -n "$n3" ] && [ "$n0" -lt "$n1" ] &&
+	[ "$n1" -lt "$n2" ] && [ "$n2" -lt "$n3" ] && [ "$nd" = 1 ]; then
+	res dkms-noload PASS "install.sh: noload_on defined at line $n0, the entry written at $n1, the running kernel's dkms install at $n2 (its one), taken away at $n3"
+else
+	res dkms-noload FAIL "install.sh: noload_on at '${n0:-none}', the entry at '${n1:-none}', dkms install at '${n2:-none}' ($nd of them), taken away at '${n3:-none}'"
+fi
 
 # ---- d2-catalog
 de="zeichenorientierte Spezialdatei"

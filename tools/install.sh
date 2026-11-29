@@ -32,7 +32,9 @@
 #   --permanent  remove the override, so gc573 takes the card at every
 #                boot. Asks first; --yes skips that (needed without a
 #                terminal).
-#   --no-bind    install only and leave the card alone.
+#   --no-bind    install only and leave the card alone (gc573 then does not
+#                load by itself until this runs without --no-bind, unless
+#                it has the card already).
 # Without a terminal and without one of these, the card is left alone. A
 # virtual machine that is using the card stops the script before it
 # touches the card.
@@ -148,6 +150,19 @@ for t in make gcc; do
 		die "$t is not installed (needed to build kernel modules): install your distribution's build tools (deb: build-essential; rpm: gcc make)"
 done
 
+# gc573 kept from loading by its alias (so at boot); $1: why
+noload_on() {
+	[ -f "$NOLOAD" ] && return 0
+	cat > "$NOLOAD" <<- EOF
+	# Written by the gc573 driver's tools/install.sh: gc573 does not load by
+	# itself (by its PCI alias), so it does not take the card at boot ($1).
+	# "modprobe gc573" and driverctl still load it. install.sh removes this
+	# file once gc573 is to take the card at every boot; uninstall.sh too.
+	blacklist $NAME
+	EOF
+}
+noload_off() { rm -f "$NOLOAD"; }
+
 # ---- build and install with DKMS ----
 # Earlier versions (or an earlier copy of this one) go first
 if [ -d "/var/lib/dkms/$NAME" ]; then
@@ -174,7 +189,24 @@ if ! out=$(dkms build -m "$NAME" -v "$ver" -k "$krel" 2>&1); then
 	rm -rf "$src"
 	die "the build failed (log above); nothing was installed"
 fi
-dkms install -m "$NAME" -v "$ver" -k "$krel" > /dev/null || die "dkms install failed"
+# DKMS may load what it has just installed: with modprobe_on_install in
+# its framework.conf (EPEL's dkms 3.4.4 sets it) it runs "modprobe -a -b"
+# over every device's modalias. With the card present that would be
+# gc573's first probe, made before the no-autoload entry exists (a crash
+# there would repeat at every boot), and it would take the card under
+# --no-bind. -b honours a blacklist, so the entry is in place while DKMS
+# installs, and goes again after unless it was there before: gc573 is not
+# loaded by the install, and takes the card below, or not, as the options
+# say. (A script killed meanwhile leaves the entry: no load at boot.)
+noload_dkms=0
+if [ ! -f "$NOLOAD" ]; then
+	noload_on "while DKMS installs it"
+	noload_dkms=1
+fi
+rc=0
+dkms install -m "$NAME" -v "$ver" -k "$krel" > /dev/null || rc=$?
+[ "$noload_dkms" = 0 ] || noload_off
+[ "$rc" = 0 ] || die "dkms install failed"
 say "installed: $(modinfo -n "$NAME" 2>/dev/null)"
 
 # the other installed kernels that have headers, so a fallback kernel has
@@ -261,19 +293,6 @@ vm_busy() {
 }
 
 bound() { if [ -L "$dev/driver" ]; then basename "$(readlink "$dev/driver")"; fi; }
-
-# gc573 kept from loading by its alias (so at boot); $1: why
-noload_on() {
-	[ -f "$NOLOAD" ] && return 0
-	cat > "$NOLOAD" <<- EOF
-	# Written by the gc573 driver's tools/install.sh: gc573 does not load by
-	# itself (by its PCI alias), so it does not take the card at boot ($1).
-	# "modprobe gc573" and driverctl still load it. install.sh removes this
-	# file once gc573 is to take the card at every boot; uninstall.sh too.
-	blacklist $NAME
-	EOF
-}
-noload_off() { rm -f "$NOLOAD"; }
 
 # Load the new module. An older copy loaded without the card (a failed
 # probe, or the card elsewhere) goes first, so that the new one is what
@@ -421,7 +440,14 @@ elif [ -n "$ovr" ] && [ "$ovr" != "$NAME" ]; then
 	say "warning: the card's driver_override is '$ovr' (set by hand or a script, not by driverctl): $NAME cannot bind until it is cleared: echo > $dev/driver_override as root, or reboot"
 	exit 0
 elif [ "$mode" = no-bind ]; then
-	say "the card is left alone (--no-bind). $NAME loads by itself at the next boot, or now with: sudo modprobe $NAME"
+	if [ "$drv" = "$NAME" ]; then
+		say "the card is left alone (--no-bind): the $NAME that has it keeps it; the new one takes it at the next boot, or when this runs again without --no-bind"
+	else
+		# not at boot either: the first probe is install.sh's, with the
+		# no-autoload entry in place
+		noload_on "--no-bind: until install.sh lets it take the card once"
+		say "the card is left alone (--no-bind), now and at boot: $NAME does not load by itself until it has taken the card once. To let it take the card: sudo tools/install.sh"
+	fi
 	exit 0
 elif [ -n "$mode" ]; then
 	say "note: no driverctl override holds the card, so --$mode changes nothing: installing as usual"

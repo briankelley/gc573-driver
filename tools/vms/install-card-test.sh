@@ -107,13 +107,19 @@
 #   cleanup            driverctl purged, as before the test; reboot (then
 #                      tools/vmbuild.sh load for development)
 # --state-only VM: in VM (a matrix VM the card is attached to, the
-# development module loaded or not, no override), with alsa-state.service
-# active (else SKIP): the system sound service, whose alsactl keeps the
-# card's ALSA control node open while a driver has the card
-# (tools/card-release.sh):
+# development module loaded or not, no override): DKMS's own load
+# (framework.conf modprobe_on_install, printed) and, where
+# alsa-state.service is active, the system sound service, whose alsactl
+# keeps the card's ALSA control node open while a driver has the card
+# (tools/card-release.sh; where it is not active, its checks hold):
 #   state-prepare      the development module released (uninstall.sh
 #                      --yes), nothing installed, the service active
-#   state-install      install.sh: gc573 has the card, alsactl holds it
+#   dkms-no-bind       install.sh --no-bind: the DKMS install loads no gc573
+#                      ("driver now: none"), the card stays unbound, gc573
+#                      is not loaded, the no-autoload entry stays for boot
+#   state-install      install.sh: driver now: none after the DKMS install;
+#                      install.sh's own probe takes the card, autoload on
+#                      after it; alsactl holds the card
 #   state-update       install.sh --this-boot without --yes (an update; no
 #                      override: installs as usual): the service stopped and
 #                      started again (another main process), the card taken
@@ -123,8 +129,9 @@
 #   state-uninstall    uninstall.sh without --yes, the card bound and held:
 #                      the service stopped and started again, gc573
 #                      unloaded, nothing left
-#   state-reinstall    install.sh: the card back with gc573, held by
-#                      alsactl again; it streams
+#   state-reinstall    install.sh: driver now: none after the DKMS install,
+#                      the card back with gc573, held by alsactl again; it
+#                      streams
 #   state-cleanup      uninstall.sh again: nothing left, the service active
 #                      (then tools/vmbuild.sh load for the soaks)
 # --pw-only: prepare, then (the override unset) the PipeWire and holder
@@ -325,18 +332,27 @@ wait_state_hold() {	# up to 15 s for alsactl to open the card's control node
 	done
 	echo "$h"
 }
-# $1 the step, then the output, the exit status, what must be in the
-# output (a list), the service before ("active PID") and after: active
-# again, with another main process when the step had to stop it
-svc_ok() {	# $1 before, $2 after, $3 stopped (1/0)
+# Where the service runs (svc_on=1): active again after a step, with another
+# main process when the step had to stop it ($1 before, $2 after, $3
+# stopped 1/0); alsactl holding the card ($1 holders); the release's lines
+# about it ($1 the output). Where it does not, each holds
+svc_ok() {
+	[ "$svc_on" = 1 ] || return 0
 	[ "${2%% *}" = active ] || return 1
 	[ "$3" = 0 ] || [ "${2#* }" != "${1#* }" ]
 }
+held() { [ "$svc_on" = 0 ] || has alsactl "$1"; }
+svc_lines() {
+	[ "$svc_on" = 0 ] ||
+		{ has "stopping $SVC, which has the card's control node open" "$1" && has "started $SVC again" "$1"; }
+}
 echo "=== state-prepare"
 a0=$(svc); echo "  $SVC: $a0"
-if [ "${a0%% *}" != active ]; then
-	res state-prepare SKIP "$SVC is not active in $VM ('$a0'): nothing to test"
-else
+svc_on=0
+vm "systemctl cat $SVC > /dev/null 2>&1 && [ -e /etc/alsa/state-daemon.conf ]" && svc_on=1
+mo=$(vm "grep -h '^[[:space:]]*modprobe_on_install' /etc/dkms/framework.conf /etc/dkms/framework.conf.d/*.conf 2>/dev/null | tail -1")
+dv=$(vm "dkms --version 2>/dev/null | head -1")
+echo "  dkms: ${dv:-?}, framework.conf: ${mo:-modprobe_on_install not set}"
 vm "sudo rmmod gc573 2>/dev/null; true"
 h=$(holders); echo "  holders: $h"
 git -C "$root" archive --prefix=gc573/ "$REF" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-install && mkdir -p ~/gc573-install && tar -x -C ~/gc573-install'
@@ -344,10 +360,21 @@ o=$(vm "$U --yes" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 a1=$(svc); echo "  $SVC: $a1"
-if [ $rc = 0 ] && has 'loaded: no' "$s" && has 'state:  dkms:  video' "$s" && svc_ok "$a0" "$a1" 0; then
-	res state-prepare PASS "nothing installed, gc573 not loaded ($(grep -q 'stopping alsa-state' <<< "$o" && echo "the development module released with $SVC stopped and started again" || echo "nothing held it")); $SVC $a1"
+if [ $rc = 0 ] && has 'loaded: no' "$s" && has 'state:  dkms:  video' "$s" && { [ "${a0%% *}" != active ] || svc_ok "$a0" "$a1" 0; }; then
+	res state-prepare PASS "nothing installed, gc573 not loaded; $SVC: $a1$([ $svc_on = 1 ] || echo ' (not in use here: its checks hold trivially)'); ${dv:-dkms ?}, ${mo:-modprobe_on_install not set}"
 else
 	res state-prepare FAIL "exit $rc; $SVC '$a1'; $s"
+fi
+
+echo "=== dkms-no-bind"
+o=$(vm "$I --no-bind" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is left alone (--no-bind), now and at boot' "$o" &&
+	has 'driver:  override' "$s" && has 'loaded: no noload: yes' "$s"; then
+	res dkms-no-bind PASS "install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot"
+else
+	res dkms-no-bind FAIL "exit $rc; $s"
 fi
 
 echo "=== state-install"
@@ -356,8 +383,9 @@ echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 h=$(wait_state_hold); echo "  holders: $h"
 a1=$(svc); echo "  $SVC: $a1"
-if [ $rc = 0 ] && has 'the card is up' "$o" && has 'driver: gc573' "$s" && has alsactl "$h" && svc_ok "$a1" "$a1" 0; then
-	res state-install PASS "no override: gc573 has the card, and $SVC's alsactl holds its control node ($h)"
+if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is up' "$o" && has 'loads by itself from now on' "$o" &&
+	has 'driver: gc573' "$s" && has 'noload: no' "$s" && held "$h" && svc_ok "$a1" "$a1" 0; then
+	res state-install PASS "install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it$([ $svc_on = 0 ] || echo ", and $SVC's alsactl holds its control node ($h)")"
 else
 	res state-install FAIL "exit $rc; holders '$h'; $SVC '$a1'; $s"
 fi
@@ -368,11 +396,10 @@ echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 h=$(wait_state_hold); echo "  holders: $h"
 a2=$(svc); echo "  $SVC: $a2"
-if [ $rc = 0 ] && has 'taking the card from gc573 (open now by alsactl' "$o" &&
-	has "stopping $SVC, which has the card's control node open" "$o" && has "started $SVC again" "$o" &&
-	has 'reloading gc573' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && has alsactl "$h" &&
+if [ $rc = 0 ] && has 'taking the card from gc573' "$o" && svc_lines "$o" &&
+	has 'reloading gc573' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
 	svc_ok "$a1" "$a2" 1 && stream_check; then
-	res state-update PASS "install.sh --this-boot (no --yes) while $SVC held the card: stopped, the card taken from the old gc573, which unloaded, and started again ($a1 -> $a2); the new one has the card, held again; it streams"
+	res state-update PASS "install.sh --this-boot (no --yes): the card taken from the old gc573, which unloaded$([ $svc_on = 0 ] || echo ", with $SVC stopped and started again ($a1 -> $a2)"); the new one has the card$([ $svc_on = 0 ] || echo ", held again"); it streams"
 else
 	res state-update FAIL "exit $rc; holders '$h'; $SVC '$a1' -> '$a2'; $s"
 fi
@@ -383,9 +410,9 @@ echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 left=$(not_left)
 a3=$(svc); echo "  $SVC: $a3; left: '$left'"
-if [ $rc = 0 ] && has "stopping $SVC, which has the card's control node open" "$o" && has "started $SVC again" "$o" &&
-	has 'unloaded gc573' "$o" && has 'loaded: no' "$s" && [ -z "$left" ] && svc_ok "$a2" "$a3" 1; then
-	res state-uninstall PASS "uninstall.sh (no --yes) with the card bound and held by $SVC: stopped, gc573 unloaded, started again ($a2 -> $a3), nothing left"
+if [ $rc = 0 ] && svc_lines "$o" && has 'unloaded gc573' "$o" && has 'loaded: no' "$s" && [ -z "$left" ] &&
+	svc_ok "$a2" "$a3" 1; then
+	res state-uninstall PASS "uninstall.sh (no --yes) with the card bound$([ $svc_on = 0 ] || echo " and held by $SVC: stopped and started again ($a2 -> $a3)"); gc573 unloaded, nothing left"
 else
 	res state-uninstall FAIL "exit $rc; $SVC '$a2' -> '$a3'; left '$left'; $s"
 fi
@@ -396,9 +423,9 @@ echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 h=$(wait_state_hold); echo "  holders: $h"
 a4=$(svc); echo "  $SVC: $a4"
-if [ $rc = 0 ] && has 'the card is up' "$o" && has 'driver: gc573' "$s" && has alsactl "$h" && svc_ok "$a3" "$a4" 0 &&
-	stream_check; then
-	res state-reinstall PASS "install.sh again: gc573 has the card, $SVC's alsactl holds it again ($a4); it streams"
+if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
+	svc_ok "$a3" "$a4" 0 && stream_check; then
+	res state-reinstall PASS "install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card$([ $svc_on = 0 ] || echo ", $SVC's alsactl holds it again ($a4)"); it streams"
 else
 	res state-reinstall FAIL "exit $rc; holders '$h'; $SVC '$a4'; $s"
 fi
@@ -409,11 +436,10 @@ echo "$o" | sed 's/^/  /'
 vm "rm -rf ~/gc573-install"
 s=$(state); left=$(not_left)
 a5=$(svc); echo "  $s; $SVC: $a5; left: '$left'"
-if [ $rc = 0 ] && has "started $SVC again" "$o" && has 'loaded: no' "$s" && [ -z "$left" ] && svc_ok "$a4" "$a5" 1; then
-	res state-cleanup PASS "uninstall.sh (no --yes) again: nothing left, $SVC active ($a5); the development module next: tools/vmbuild.sh load"
+if [ $rc = 0 ] && svc_lines "$o" && has 'loaded: no' "$s" && [ -z "$left" ] && svc_ok "$a4" "$a5" 1; then
+	res state-cleanup PASS "uninstall.sh (no --yes) again: nothing left$([ $svc_on = 0 ] || echo ", $SVC active ($a5)"); the development module next: tools/vmbuild.sh load"
 else
 	res state-cleanup FAIL "exit $rc; $SVC '$a5'; left '$left'; $s"
-fi
 fi
 else
 echo "=== prepare"
