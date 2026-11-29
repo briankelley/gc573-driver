@@ -360,6 +360,20 @@ def write(name, vlines, last=True):
 write('syn', vl)
 write('gap', [e for e in vl if not e[1].startswith('V seq=600 ')])
 write('nores', vl, last=False)
+
+
+# two torn frames (gc573-aud -P's ct and cb, the bits' top and bottom
+# rows): 300 across the source's scanout (the older frame above, bottom -
+# top +1), 900 as a buffer the card wrote into after its dequeue would read
+# (frame 904 above 900: -4)
+def tear(e):
+    s = int(e[1].split()[1][4:])
+    if s in (300, 900):
+        return (e[0], e[1].replace(f' c={s}', f" c=-1 ct={299 if s == 300 else 904} cb={s}"))
+    return e
+
+
+write('torn', [tear(e) for e in vl])
 # a capture read while gc573-aud still wrote it (the G5 avsync step of
 # 2d7a3fa, cut by the run's stop): the file ends inside a V line, with no
 # RESULT line; and one with no A line at all
@@ -385,6 +399,12 @@ check live-av-cut "$(grep -qE '^syn rc=0 tb=0 RESULT duration +PASS' <<< "$lav" 
 	grep -qE "^cut rc=1 tb=0 RESULT lines +FAIL \(1 A or V line that do not parse, the first 'V seq=1100 ts_ns=[0-9]+': a capture cut short\)" <<< "$lav" &&
 	grep -qE '^noaud rc=1 tb=0 RESULT duration +FAIL \(0 audio reads: no capture to judge\)' <<< "$lav"; echo $?)" \
 	"($(tr '\n' ';' <<< "$lav" | cut -c1-400))"
+# INFO torn: the made-up torn frames' parts, the scanout's +1 and the
+# dequeued buffer's -4 (NOT +1); none in the clean capture
+lt=$(cd "$syn" && python3 live-av.py torn.txt syn.raw 2>&1 | grep '^INFO torn')
+ls=$(cd "$syn" && python3 live-av.py syn.txt syn.raw 2>&1 | grep '^INFO torn')
+check live-av-torn "$([[ $lt == *'2 frames with an unreadable counter, 2 with both parts read: bottom - top -4: 1, +1: 1; 0 with a part unreadable too; NOT +1: 1 '* ]] &&
+	[[ $ls == *'no frame with an unreadable counter' ]]; echo $?)" "(torn: ${lt:-none}; clean: ${ls:-none})"
 out=$(bash -s "$LIVE" "$syn" <<'EOF' 2>&1
 . <(for f in ds_capture ds_counters av_results aud_dbg aud_stat vid_counters; do
 	sed -n "/^$f() {/,/^}/p;/^$f() {.*}$/p" "$1"; done)

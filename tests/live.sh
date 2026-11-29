@@ -3100,6 +3100,9 @@ ds_capture() {
 		"($secs s of $DS_MODE@$DS_RATE, exit $rc: $(vm "grep -E '^(PARAMS|RESULT)|DQBUF|QBUF|STREAMON|[Ee]rror|failed' $W/ds.txt" 2>&1 | head -4 | tr '\n' ' '))"
 	out=$(vm "python3 $W/live-av.py $W/ds.txt $W/ds.raw --min-secs $((secs * 95 / 100)) --exact pattern $DS_RATE" 2>&1)
 	vm "rm -f $W/ds.raw"
+	# each segment's lines kept, for a read frame by frame after the run
+	# (the next segment's capture overwrites ds.txt)
+	vm "cp $W/ds.txt $W/ds-$tag.txt" && echo "  kept: $W/ds-$tag.txt in the VM (the capture's A and V lines)"
 	av_results "$tag" "$out"
 	ds_counters "$tag" "$a0" "$a1" "$v0" "$v1"
 }

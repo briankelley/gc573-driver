@@ -47,7 +47,7 @@ with the raw offsets of the flashes in it and their mean moved by whole
 frames as for avsync (corr), for captures across source changes (does the
 offset stay where it was?)
 With counters (gc573-aud -V -P: the picture of avsync.sh --pattern or show.sh
---counter, V lines with c=N and the flash box's luma as y), two INFO lines:
+--counter, V lines with c=N and the flash box's luma as y), three INFO lines:
   counter    the counter's step from each captured frame to the next (1:
              each source frame captured once; 0: one twice; 2 or more:
              frames never captured), over frames without a sequence gap,
@@ -56,6 +56,13 @@ With counters (gc573-aud -V -P: the picture of avsync.sh --pattern or show.sh
              the first and the last frame: captured once, twice or more,
              never (a flash missing from the capture), and the frames whose
              flash box disagrees with their counter
+  torn       of the frames whose counter was unreadable, the counters of
+             their bits' top and bottom rows (gc573-aud's ct and cb): bottom
+             - top +1 is the source's scanout tearing (the older frame above
+             the newer); anything else (NOT +1) is a newer frame above an
+             older one, as a buffer the card wrote into after its dequeue
+             would hold (the DMA writes from the top), or frames further
+             apart
 They describe the source (the test player's pacing on the host's display)
 as much as the capture: the driver's own losses are the sequence gaps.
 --exact KIND RATE (with counters; KIND: counter for show.sh --counter,
@@ -152,6 +159,26 @@ def counters(seq, c, hot):
           f"{int(np.sum(times == 1))} captured once, {int(np.sum(times == 2))} twice, "
           f"{int(np.sum(times > 2))} more often, {int(np.sum(times == 0))} never; "
           f"{off} frames whose flash box disagrees with the counter")
+
+
+def torn(c, ct, cb):
+    """INFO torn (see the top): the frames whose counter was unreadable, by
+    the counters of their bits' top (CT) and bottom (CB) rows"""
+    idx = np.flatnonzero(c < 0)
+    if not len(idx):
+        print("INFO torn      no frame with an unreadable counter")
+        return
+    both = [i for i in idx if ct[i] >= 0 and cb[i] >= 0]
+    d = {}
+    for i in both:
+        x = int((cb[i] - ct[i]) % 65536)
+        x = x - 65536 if x > 32768 else x
+        d[x] = d.get(x, 0) + 1
+    other = sum(v for k, v in d.items() if k != 1)
+    print(f"INFO torn      {len(idx)} frames with an unreadable counter, {len(both)} with both parts read: "
+          "bottom - top " + (', '.join(f'{k:+d}: {v}' for k, v in sorted(d.items())) or 'none') +
+          f"; {len(idx) - len(both)} with a part unreadable too" +
+          (f"; NOT +1: {other} (a newer frame above an older one, or frames further apart)" if other else ''))
 
 
 def exact_check(exact, seq, ts, c, arate):
@@ -287,7 +314,7 @@ def main():
         segments = [float(v) for v in args[i + 1].split(',') if v]
         del args[i:i + 2]
     log, raw = args
-    a_hw, a_ts, v_seq, v_ts, v_y, v_c = [], [], [], [], [], []
+    a_hw, a_ts, v_seq, v_ts, v_y, v_c, v_ct, v_cb = [], [], [], [], [], [], [], []
     xruns = 0
     bad = []	# A and V lines that do not parse: a capture cut short
     for line in open(log, errors='replace'):
@@ -306,9 +333,11 @@ def main():
             v_seq.append(int(m.group(1)))
             v_ts.append(int(m.group(2)))
             v_y.append(int(m.group(3)))
-            m = re.search(r' c=(-?\d+)', line)
+            m = re.search(r' c=(-?\d+)(?: ct=(-?\d+) cb=(-?\d+))?', line)
             if m:
                 v_c.append(int(m.group(1)))
+                v_ct.append(int(m.group(2) if m.group(2) is not None else m.group(1)))
+                v_cb.append(int(m.group(3) if m.group(3) is not None else m.group(1)))
         elif line.startswith('XRUN'):
             xruns += 1
     want_bursts |= bool(v_ts)
@@ -404,6 +433,7 @@ def main():
                  f"{vbad} by more than 10 %")
     if len(v_c) == len(v_seq):
         counters(v_seq, np.array(v_c), v_y > 128)
+        torn(np.array(v_c), np.array(v_ct), np.array(v_cb))
         if exact:
             ok &= exact_check(exact, v_seq, v_ts, np.array(v_c), rate)
     else:
