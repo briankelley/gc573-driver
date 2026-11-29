@@ -129,11 +129,13 @@
 #             while OBS records, in Hybrid MP4 and (report only) in MKV:
 #             the recording starts once OBS has shown the counter live for
 #             1 s (obsrec-baseline, within 10 s of the source's restart);
-#             a sample every 2 s, the first and last live, any other one
-#             not live only inside a change's window (from its step to its
-#             first good frame; none for a change that did not recover by
-#             itself within its budget), progress against the source's
-#             rate at the time
+#             a sample every 2 s from 1.0 s (the first change 2 s after
+#             the recording's start, after the first sample), the first and
+#             last live, any other one not live only if any of its frames
+#             is inside a change's window (from its step to its first good
+#             frame; none for a change that did not recover by itself
+#             within its budget), progress against the source's rate at
+#             the time
 #             A recording whose checks fail (obsws, obsevents) is kept with
 #             OBS's log in ~/gc573-kept where OBS runs, never in the repo:
 #             the newest 5; one of the Roku's picture is never committed
@@ -3465,10 +3467,13 @@ step_obsevents() {
 	av_results obsevents-hybrid "$(grep -v '^RECFORMAT' <<< "$out")"
 	f=$(sed -n 's/^RECORDING //p' <<< "$out")
 	if [ -n "$f" ]; then
-		# a sample that is not live passes only in a change's window, from
-		# its step to its first good frame (none for a change that did not
-		# recover by itself within its budget); progress against the
-		# source's rate at the sample's time (RECWINDOW, RECRATE)
+		# a sample that is not live passes only if any of its frames, first
+		# to last, is in a change's window, from its step to its first good
+		# frame (none for a change that did not recover by itself within
+		# its budget); the first change 2 s after StartRecord, after the
+		# first sample's frames (obs-events.py REC_SETTLE); progress
+		# against the source's rate at the sample's time (RECWINDOW,
+		# RECRATE)
 		wins=$(awk '$1 == "RECWINDOW" { printf "%s%s:%s:%s", n++ ? "," : "", $2, $3, $4 }' <<< "$out")
 		rates=$(awk '$1 == "RECRATE" { printf "%s%s:%s", n++ ? "," : "", $2, $3 }' <<< "$out")
 		rc=$(vm "cd $W && python3 obs-events.py recheck '$f' --every 2 --across --windows '$wins' --rates '$rates'" 2>&1)

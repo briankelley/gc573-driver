@@ -242,6 +242,29 @@ imply +21.1 ppm, and a source's flashes give its ppm back, exact and
 on OBS's 60 Hz canvas, at 60 and at 59.94 Hz (where most flashes are
 60 canvas frames apart, so a median would take 1 s for the period).
 
+`obs-events-check.py` (host or VM, no device touched, no recording):
+`obs-events.py`'s recording judge (`recheck`, the `obsevents` step's
+`obsrec-image`) on made-up samples and counters. A sample's kind by the
+counter's progress over its 31 frames: one apart, one held and the next
+skipped, and at 59.94 Hz are live; one value throughout is frozen; an
+earlier counter after newer ones is jumpy, as is the G5 sample of
+daedff8 (`logs/20261128-234740_6.8.0-151-generic_live.log`: 148 to 173,
+then three frames after the player stopped, a part-drawn one and two of
+another picture, whose bands read as counter 0). A sample is in a
+change's window when any of its frames, first to last, is: the G5 sample
+at 1.0 s, whose frames ran to 1.5 s, is in res-720p's window from 1.41
+s; one that ends before a window, or starts after its end, is not, and a
+change that did not recover by itself has none. The samples start at
+1.0 s (the recording's first frames are over the pattern's tolerance,
+to 0.4 s in G5's), and `REC_SETTLE` (2 s) keeps the first change after
+the first sample's frames; `--start` judges again a recording made with
+the 1 s before it. The verdict: the first and last samples live and the
+others live or in a window pass; G5's samples by its log still fail (the
+first one is in a window now, but the start is not shown live), an old
+counter well outside any window fails, as do a sample not live after the
+last window, the last one not live, and one after a change without a
+window; ACROSS (`obssoak`) and the plain judge are as they were.
+
 `card-release-check.sh` (root, in a VM; `tools/vms/install-test.sh` runs
 it in every matrix VM): the checks `tools/install.sh` and `uninstall.sh`
 make before they touch the card (`tools/card-release.sh`), in a PID and
