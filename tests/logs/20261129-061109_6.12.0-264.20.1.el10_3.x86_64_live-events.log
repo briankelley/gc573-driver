@@ -1,0 +1,395 @@
+2026-11-29T06:11:09.212Z live stream start: mkdir -p /tmp/gc573-live && gcc -O2 -Wall -o /tmp/gc573-live/gc573-cap gc573-driver/tests/gc573-cap.c &&   gcc -O2 -Wall
+2026-11-29T06:11:09.224Z guard start: run pid 1359513, output DVI-D-0, audio allowed to alsa_output.pci-0000_01_00.1.*; windows event-driven (X11), audio polled every 50 ms
+2026-11-29T06:11:09.271Z camwatch start pid 1359558 (guard): 13 nodes marked: /dev/media0 (HD Pro Webcam C920); /dev/snd/controlC0 (card 0 PCH); /dev/snd/controlC2 (card 2 C920); /dev/snd/controlC3 (card 3 Device); /dev/snd/hwC0D0 (card 0 PCH); /dev/snd/pcmC0D0c (card 0 PCH); /dev/snd/pcmC0D0p (card 0 PCH); /dev/snd/pcmC0D2c (card 0 PCH); /dev/snd/pcmC2D0c (card 2 C920); /dev/snd/pcmC3D0c (card 3 Device); /dev/snd/pcmC3D0p (card 3 Device); /dev/video0 (HD Pro Webcam C920); /dev/video1 (HD Pro Webcam C920). Not watched: snd/controlC1 (card 1 NVidia: NVIDIA HDMI); snd/hwC1D0 (card 1 NVidia: NVIDIA HDMI); snd/pcmC1D3p (card 1 NVidia: NVIDIA HDMI); snd/pcmC1D7p (card 1 NVidia: NVIDIA HDMI); snd/pcmC1D8p (card 1 NVidia: NVIDIA HDMI); snd/pcmC1D9p (card 1 NVidia: NVIDIA HDMI)
+2026-11-29T06:11:09.279Z guard x11 start: DVI-D-0 none; outputs HDMI-0 1920x1200+0+0
+2026-11-29T06:11:09.291Z guard audio links: none
+2026-11-29T06:11:09.674Z live stream stop (exit 0)
+2026-11-29T06:11:09.841Z live driver load
+2026-11-29T06:11:10.402Z live stream start: sudo nohup bash -c 'n=$(($(date +%s) + 35)); while :; do   s=$((n - $(date +%s))); [ $s -le 0 ] || sleep $s   n=$((n + 6
+2026-11-29T06:11:10.424Z live stream stop (exit 0)
+2026-11-29T06:11:10.475Z live drvsoak segment 0: start
+2026-11-29T06:11:10.780Z show mode DVI-D-0 1920x1080@60
+2026-11-29T06:11:10.949Z guard x11 outputs: DVI-D-0 1920x1080+1920+0; DVI-D-0 1920x1080+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:11:11.294Z guard x11 create 0x4600002 1920x1080+1920+0 override 1 ffplay/ffplay pid 1359771 ""
+2026-11-29T06:11:11.294Z guard x11 destroy 0x4600002
+2026-11-29T06:11:11.462Z guard x11 create 0x4600007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1359771 "ffplay"
+2026-11-29T06:11:11.636Z guard x11 map 0x4600007 1920x1080+1920+0 ffplay/ffplay pid 1359771 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:11:11.663Z show player start 1920x1080@60 (pid 1359771)
+2026-11-29T06:11:15.358Z show player stop (pid 1359771)
+2026-11-29T06:11:15.382Z guard x11 unmap 0x4600007 1920x1080+1920+0
+2026-11-29T06:11:15.382Z guard x11 destroy 0x4600007
+2026-11-29T06:11:15.646Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:11:15.649Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:11:15.651Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:11:15.670Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:11:15.813Z avsync mode DVI-D-0 1920x1080@60
+2026-11-29T06:11:16.083Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1367176 "ffplay"
+2026-11-29T06:11:16.156Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1367176 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:11:16.157Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:11:16.248Z avsync player start 1920x1080@60 pattern amplitude 0.5 (pid 1367176)
+2026-11-29T06:11:16.282Z live stream start: rm -f /tmp/gc573-live/ds-settle.txt; sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -
+2026-11-29T06:11:28.474Z live stream stop (exit 0)
+2026-11-29T06:11:28.573Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 147 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:12:09.298Z guard ok: audio 1197 polls, longest interval 51 ms; windows: test windows created 3 (0 created outside DVI-D-0, unmapped), maps 2, maps inside DVI-D-0 2, unmapped geometries outside 0, output changes 1, breaches 0, X events 39
+2026-11-29T06:12:09.707Z camwatch ok 13 nodes marked; opens: 3 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:13:09.310Z guard ok: audio 2394 polls, longest interval 51 ms; windows: test windows created 3 (0 created outside DVI-D-0, unmapped), maps 2, maps inside DVI-D-0 2, unmapped geometries outside 0, output changes 1, breaches 0, X events 39
+2026-11-29T06:13:09.767Z camwatch ok 13 nodes marked; opens: 3 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:13:55.780Z live stream stop (exit 0)
+2026-11-29T06:14:09.323Z guard ok: audio 3590 polls, longest interval 51 ms; windows: test windows created 3 (0 created outside DVI-D-0, unmapped), maps 2, maps inside DVI-D-0 2, unmapped geometries outside 0, output changes 1, breaches 0, X events 39
+2026-11-29T06:14:09.828Z camwatch ok 13 nodes marked; opens: 3 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:14:10.014Z live drvsoak segment 1: sleep
+2026-11-29T06:14:10.098Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 12000 -r -D
+2026-11-29T06:14:13.137Z avsync player stop (pid 1367176)
+2026-11-29T06:14:13.189Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:14:13.189Z guard x11 destroy 0x3a00007
+2026-11-29T06:14:13.198Z guard audio links: none
+2026-11-29T06:14:13.266Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:14:13.302Z live output off DVI-D-0
+2026-11-29T06:14:13.449Z guard x11 outputs: DVI-D-0 none; HDMI-0 1920x1200+0+0
+2026-11-29T06:14:21.703Z show mode DVI-D-0 1920x1080@60
+2026-11-29T06:14:21.879Z guard x11 outputs: DVI-D-0 1920x1080+1920+0; DVI-D-0 1920x1080+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:14:22.355Z guard x11 create 0x3a00002 1920x1080+1920+0 override 1 ffplay/ffplay pid 1378851 ""
+2026-11-29T06:14:22.355Z guard x11 destroy 0x3a00002
+2026-11-29T06:14:22.498Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1378851 "ffplay"
+2026-11-29T06:14:22.623Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1378851 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:14:22.734Z show player start 1920x1080@60 (pid 1378851)
+2026-11-29T06:14:37.572Z live stream stop (exit 0)
+2026-11-29T06:14:37.795Z show player stop (pid 1378851)
+2026-11-29T06:14:37.810Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:14:37.810Z guard x11 destroy 0x3a00007
+2026-11-29T06:14:38.005Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:14:38.005Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:14:38.005Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:14:38.006Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:14:38.006Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:14:38.017Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:14:38.111Z avsync mode DVI-D-0 1920x1080@60
+2026-11-29T06:14:38.406Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1410176 "ffplay"
+2026-11-29T06:14:38.540Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1410176 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:14:38.552Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:14:38.628Z avsync player start 1920x1080@60 pattern amplitude 0.5 (pid 1410176)
+2026-11-29T06:14:39.011Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 137 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:15:09.335Z guard ok: audio 4787 polls, longest interval 51 ms; windows: test windows created 6 (0 created outside DVI-D-0, unmapped), maps 4, maps inside DVI-D-0 4, unmapped geometries outside 0, output changes 3, breaches 0, X events 98
+2026-11-29T06:15:10.038Z camwatch ok 13 nodes marked; opens: 8 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:16:09.346Z guard ok: audio 5984 polls, longest interval 51 ms; windows: test windows created 6 (0 created outside DVI-D-0, unmapped), maps 4, maps inside DVI-D-0 4, unmapped geometries outside 0, output changes 3, breaches 0, X events 98
+2026-11-29T06:16:10.102Z camwatch ok 13 nodes marked; opens: 8 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:16:56.225Z live stream stop (exit 0)
+2026-11-29T06:17:09.356Z guard ok: audio 7180 polls, longest interval 51 ms; windows: test windows created 6 (0 created outside DVI-D-0, unmapped), maps 4, maps inside DVI-D-0 4, unmapped geometries outside 0, output changes 3, breaches 0, X events 98
+2026-11-29T06:17:10.016Z live drvsoak segment 2: rate-59.94
+2026-11-29T06:17:10.099Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 5000 -r -D 
+2026-11-29T06:17:10.163Z camwatch ok 13 nodes marked; opens: 8 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:17:13.124Z avsync player stop (pid 1410176)
+2026-11-29T06:17:13.165Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:17:13.165Z guard x11 destroy 0x3a00007
+2026-11-29T06:17:13.213Z guard audio links: none
+2026-11-29T06:17:13.259Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:17:13.492Z show mode DVI-D-0 1920x1080@59.94
+2026-11-29T06:17:14.048Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1420111 "ffplay"
+2026-11-29T06:17:14.178Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1420111 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:17:14.313Z show player start 1920x1080@59.94 (pid 1420111)
+2026-11-29T06:17:22.744Z live stream stop (exit 0)
+2026-11-29T06:17:23.022Z show player stop (pid 1420111)
+2026-11-29T06:17:23.052Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:17:23.052Z guard x11 destroy 0x3a00007
+2026-11-29T06:17:23.304Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:17:23.305Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:17:23.306Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:17:23.307Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:17:23.309Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:17:23.309Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:17:23.328Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:17:23.460Z avsync mode DVI-D-0 1920x1080@59.94
+2026-11-29T06:17:23.641Z guard x11 create 0x3a00002 1920x1080+1920+0 override 1 ffplay/ffplay pid 1439086 ""
+2026-11-29T06:17:23.641Z guard x11 destroy 0x3a00002
+2026-11-29T06:17:23.806Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1439086 "ffplay"
+2026-11-29T06:17:23.942Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:17:23.946Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1439086 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:17:24.054Z avsync player start 1920x1080@59.94 pattern amplitude 0.5 (pid 1439086)
+2026-11-29T06:17:24.167Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 151 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:18:09.367Z guard ok: audio 8377 polls, longest interval 51 ms; windows: test windows created 9 (0 created outside DVI-D-0, unmapped), maps 6, maps inside DVI-D-0 6, unmapped geometries outside 0, output changes 3, breaches 0, X events 120
+2026-11-29T06:18:10.355Z camwatch ok 13 nodes marked; opens: 14 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:19:09.380Z guard ok: audio 9574 polls, longest interval 51 ms; windows: test windows created 9 (0 created outside DVI-D-0, unmapped), maps 6, maps inside DVI-D-0 6, unmapped geometries outside 0, output changes 3, breaches 0, X events 120
+2026-11-29T06:19:10.417Z camwatch ok 13 nodes marked; opens: 14 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:19:55.425Z live stream stop (exit 0)
+2026-11-29T06:20:09.393Z guard ok: audio 10771 polls, longest interval 51 ms; windows: test windows created 9 (0 created outside DVI-D-0, unmapped), maps 6, maps inside DVI-D-0 6, unmapped geometries outside 0, output changes 3, breaches 0, X events 120
+2026-11-29T06:20:10.191Z live drvsoak segment 3: edid-same
+2026-11-29T06:20:10.279Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 10 -A 5000 -r -D 
+2026-11-29T06:20:10.479Z camwatch ok 13 nodes marked; opens: 14 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:20:13.317Z avsync player stop (pid 1439086)
+2026-11-29T06:20:13.352Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:20:13.353Z guard x11 destroy 0x3a00007
+2026-11-29T06:20:13.393Z guard audio links: none
+2026-11-29T06:20:13.460Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:20:13.505Z live edid set
+2026-11-29T06:20:13.774Z show mode DVI-D-0 1920x1080@59.94
+2026-11-29T06:20:14.043Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1449864 "ffplay"
+2026-11-29T06:20:14.156Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1449864 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:20:14.281Z show player start 1920x1080@59.94 (pid 1449864)
+2026-11-29T06:20:21.721Z live stream stop (exit 1)
+2026-11-29T06:20:21.985Z show player stop (pid 1449864)
+2026-11-29T06:20:22.008Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:20:22.008Z guard x11 destroy 0x3a00007
+2026-11-29T06:20:22.244Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:20:22.244Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:20:22.246Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:20:22.246Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:20:22.248Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:20:22.248Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:20:22.266Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:20:22.399Z avsync mode DVI-D-0 1920x1080@59.94
+2026-11-29T06:20:22.642Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1466629 "ffplay"
+2026-11-29T06:20:22.816Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:20:22.823Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1466629 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:20:22.854Z avsync player start 1920x1080@59.94 pattern amplitude 0.5 (pid 1466629)
+2026-11-29T06:20:22.950Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 153 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:21:09.403Z guard ok: audio 11967 polls, longest interval 51 ms; windows: test windows created 11 (0 created outside DVI-D-0, unmapped), maps 8, maps inside DVI-D-0 8, unmapped geometries outside 0, output changes 3, breaches 0, X events 140
+2026-11-29T06:21:11.295Z camwatch ok 13 nodes marked; opens: 20 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:22:09.416Z guard ok: audio 13164 polls, longest interval 51 ms; windows: test windows created 11 (0 created outside DVI-D-0, unmapped), maps 8, maps inside DVI-D-0 8, unmapped geometries outside 0, output changes 3, breaches 0, X events 140
+2026-11-29T06:22:11.353Z camwatch ok 13 nodes marked; opens: 20 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:22:56.161Z live stream stop (exit 0)
+2026-11-29T06:23:09.429Z guard ok: audio 14361 polls, longest interval 51 ms; windows: test windows created 11 (0 created outside DVI-D-0, unmapped), maps 8, maps inside DVI-D-0 8, unmapped geometries outside 0, output changes 3, breaches 0, X events 140
+2026-11-29T06:23:10.424Z live drvsoak segment 4: rate-60
+2026-11-29T06:23:10.534Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 5000 -r -D 
+2026-11-29T06:23:11.413Z camwatch ok 13 nodes marked; opens: 20 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:23:13.565Z avsync player stop (pid 1466629)
+2026-11-29T06:23:13.610Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:23:13.610Z guard x11 destroy 0x3a00007
+2026-11-29T06:23:13.624Z guard audio links: none
+2026-11-29T06:23:13.692Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:23:13.893Z show mode DVI-D-0 1920x1080@60
+2026-11-29T06:23:14.438Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1477523 "ffplay"
+2026-11-29T06:23:14.578Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1477523 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:23:14.681Z show player start 1920x1080@60 (pid 1477523)
+2026-11-29T06:23:23.109Z live stream stop (exit 0)
+2026-11-29T06:23:23.311Z show player stop (pid 1477523)
+2026-11-29T06:23:23.329Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:23:23.329Z guard x11 destroy 0x3a00007
+2026-11-29T06:23:23.572Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.572Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.573Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.573Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.574Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.575Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.575Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:23:23.594Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:23:23.731Z avsync mode DVI-D-0 1920x1080@60
+2026-11-29T06:23:24.055Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1496940 "ffplay"
+2026-11-29T06:23:24.191Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1496940 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:23:24.195Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:23:24.289Z avsync player start 1920x1080@60 pattern amplitude 0.5 (pid 1496940)
+2026-11-29T06:23:24.788Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 151 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:24:09.440Z guard ok: audio 15558 polls, longest interval 51 ms; windows: test windows created 13 (0 created outside DVI-D-0, unmapped), maps 10, maps inside DVI-D-0 10, unmapped geometries outside 0, output changes 3, breaches 0, X events 162
+2026-11-29T06:24:11.624Z camwatch ok 13 nodes marked; opens: 27 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:25:09.453Z guard ok: audio 16754 polls, longest interval 51 ms; windows: test windows created 13 (0 created outside DVI-D-0, unmapped), maps 10, maps inside DVI-D-0 10, unmapped geometries outside 0, output changes 3, breaches 0, X events 162
+2026-11-29T06:25:11.685Z camwatch ok 13 nodes marked; opens: 27 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:25:56.041Z live stream stop (exit 0)
+2026-11-29T06:26:09.464Z guard ok: audio 17951 polls, longest interval 51 ms; windows: test windows created 13 (0 created outside DVI-D-0, unmapped), maps 10, maps inside DVI-D-0 10, unmapped geometries outside 0, output changes 3, breaches 0, X events 162
+2026-11-29T06:26:10.249Z live drvsoak segment 5: res-720p
+2026-11-29T06:26:10.358Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 5000 -r -D 
+2026-11-29T06:26:11.744Z camwatch ok 13 nodes marked; opens: 27 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:26:13.388Z avsync player stop (pid 1496940)
+2026-11-29T06:26:13.430Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:26:13.430Z guard x11 destroy 0x3a00007
+2026-11-29T06:26:13.462Z guard audio links: none
+2026-11-29T06:26:13.519Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:26:13.748Z show mode DVI-D-0 1280x720@59.94
+2026-11-29T06:26:13.938Z guard x11 outputs: DVI-D-0 1280x720+1920+0; DVI-D-0 1280x720+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:26:14.466Z guard x11 create 0x3a00007 1280x720+1920+0 override 1 ffplay/ffplay pid 1507711 "ffplay"
+2026-11-29T06:26:14.699Z guard x11 map 0x3a00007 1280x720+1920+0 ffplay/ffplay pid 1507711 "gc573-pattern": inside DVI-D-0 1280x720+1920+0
+2026-11-29T06:26:14.795Z show player start 1280x720@59.94 (pid 1507711)
+2026-11-29T06:26:18.918Z live stream stop (exit 0)
+2026-11-29T06:26:19.057Z show player stop (pid 1507711)
+2026-11-29T06:26:19.069Z guard x11 unmap 0x3a00007 1280x720+1920+0
+2026-11-29T06:26:19.069Z guard x11 destroy 0x3a00007
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.275Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:26:19.287Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:26:19.370Z avsync mode DVI-D-0 1280x720@59.94
+2026-11-29T06:26:19.538Z guard x11 create 0x3a00002 1280x720+1920+0 override 1 ffplay/ffplay pid 1518355 ""
+2026-11-29T06:26:19.538Z guard x11 destroy 0x3a00002
+2026-11-29T06:26:19.658Z guard x11 create 0x3a00007 1280x720+1920+0 override 1 ffplay/ffplay pid 1518355 ""
+2026-11-29T06:26:19.758Z guard x11 map 0x3a00007 1280x720+1920+0 ffplay/ffplay pid 1518355 "gc573-avsync": inside DVI-D-0 1280x720+1920+0
+2026-11-29T06:26:19.775Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:26:19.860Z avsync player start 1280x720@59.94 pattern amplitude 0.5 (pid 1518355)
+2026-11-29T06:26:20.494Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 155 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:27:09.475Z guard ok: audio 19148 polls, longest interval 51 ms; windows: test windows created 16 (0 created outside DVI-D-0, unmapped), maps 12, maps inside DVI-D-0 12, unmapped geometries outside 0, output changes 4, breaches 0, X events 193
+2026-11-29T06:27:12.328Z camwatch ok 13 nodes marked; opens: 34 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:28:09.488Z guard ok: audio 20344 polls, longest interval 51 ms; windows: test windows created 16 (0 created outside DVI-D-0, unmapped), maps 12, maps inside DVI-D-0 12, unmapped geometries outside 0, output changes 4, breaches 0, X events 193
+2026-11-29T06:28:12.388Z camwatch ok 13 nodes marked; opens: 34 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:28:55.772Z live stream stop (exit 0)
+2026-11-29T06:29:09.498Z guard ok: audio 21541 polls, longest interval 51 ms; windows: test windows created 16 (0 created outside DVI-D-0, unmapped), maps 12, maps inside DVI-D-0 12, unmapped geometries outside 0, output changes 4, breaches 0, X events 193
+2026-11-29T06:29:10.238Z live drvsoak segment 6: edid-new
+2026-11-29T06:29:10.337Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 5000 -r -D 
+2026-11-29T06:29:12.449Z camwatch ok 13 nodes marked; opens: 34 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:29:13.376Z avsync player stop (pid 1518355)
+2026-11-29T06:29:13.412Z guard x11 unmap 0x3a00007 1280x720+1920+0
+2026-11-29T06:29:13.412Z guard x11 destroy 0x3a00007
+2026-11-29T06:29:13.428Z guard audio links: none
+2026-11-29T06:29:13.500Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:29:13.532Z live edid set
+2026-11-29T06:29:14.257Z guard x11 outputs: DVI-D-0 none; HDMI-0 1920x1200+0+0
+2026-11-29T06:29:14.506Z guard x11 outputs: DVI-D-0 1920x1080+1920+0; DVI-D-0 1920x1080+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:29:15.379Z show mode DVI-D-0 1280x720@59.94
+2026-11-29T06:29:15.599Z guard x11 outputs: DVI-D-0 1280x720+1920+0; DVI-D-0 1280x720+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:29:16.127Z guard x11 create 0x4000007 1280x720+1920+0 override 1 ffplay/ffplay pid 1529435 "ffplay"
+2026-11-29T06:29:16.311Z guard x11 map 0x4000007 1280x720+1920+0 ffplay/ffplay pid 1529435 "gc573-pattern": inside DVI-D-0 1280x720+1920+0
+2026-11-29T06:29:16.356Z show player start 1280x720@59.94 (pid 1529435)
+2026-11-29T06:29:24.364Z live stream stop (exit 0)
+2026-11-29T06:29:24.712Z show player stop (pid 1529435)
+2026-11-29T06:29:24.737Z guard x11 unmap 0x4000007 1280x720+1920+0
+2026-11-29T06:29:24.737Z guard x11 destroy 0x4000007
+2026-11-29T06:29:24.992Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:29:24.992Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:29:24.994Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:29:24.994Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:29:24.996Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:29:24.996Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:29:25.016Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:29:25.156Z avsync mode DVI-D-0 1280x720@59.94
+2026-11-29T06:29:25.491Z guard x11 create 0x4000007 1280x720+1920+0 override 1 ffplay/ffplay pid 1548390 "ffplay"
+2026-11-29T06:29:25.549Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:29:25.587Z guard x11 map 0x4000007 1280x720+1920+0 ffplay/ffplay pid 1548390 "gc573-avsync": inside DVI-D-0 1280x720+1920+0
+2026-11-29T06:29:25.606Z avsync player start 1280x720@59.94 pattern amplitude 0.5 (pid 1548390)
+2026-11-29T06:29:26.056Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 150 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:30:09.510Z guard ok: audio 22738 polls, longest interval 51 ms; windows: test windows created 18 (0 created outside DVI-D-0, unmapped), maps 14, maps inside DVI-D-0 14, unmapped geometries outside 0, output changes 7, breaches 0, X events 241
+2026-11-29T06:30:13.045Z camwatch ok 13 nodes marked; opens: 40 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:31:09.522Z guard ok: audio 23935 polls, longest interval 51 ms; windows: test windows created 18 (0 created outside DVI-D-0, unmapped), maps 14, maps inside DVI-D-0 14, unmapped geometries outside 0, output changes 7, breaches 0, X events 241
+2026-11-29T06:31:13.105Z camwatch ok 13 nodes marked; opens: 40 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:31:56.318Z live stream stop (exit 0)
+2026-11-29T06:32:09.533Z guard ok: audio 25132 polls, longest interval 51 ms; windows: test windows created 18 (0 created outside DVI-D-0, unmapped), maps 14, maps inside DVI-D-0 14, unmapped geometries outside 0, output changes 7, breaches 0, X events 241
+2026-11-29T06:32:10.274Z live drvsoak segment 7: sleep
+2026-11-29T06:32:10.384Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 12000 -r -D
+2026-11-29T06:32:13.166Z camwatch ok 13 nodes marked; opens: 40 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:32:13.420Z avsync player stop (pid 1548390)
+2026-11-29T06:32:13.455Z guard x11 unmap 0x4000007 1280x720+1920+0
+2026-11-29T06:32:13.455Z guard x11 destroy 0x4000007
+2026-11-29T06:32:13.482Z guard audio links: none
+2026-11-29T06:32:13.548Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:32:13.582Z live output off DVI-D-0
+2026-11-29T06:32:13.726Z guard x11 outputs: DVI-D-0 none; HDMI-0 1920x1200+0+0
+2026-11-29T06:32:22.006Z show mode DVI-D-0 1280x720@59.94
+2026-11-29T06:32:22.143Z guard x11 outputs: DVI-D-0 1280x720+1920+0; DVI-D-0 1280x720+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:32:22.625Z guard x11 create 0x4000002 1280x720+1920+0 override 1 ffplay/ffplay pid 1559504 ""
+2026-11-29T06:32:22.625Z guard x11 destroy 0x4000002
+2026-11-29T06:32:22.805Z guard x11 create 0x4000007 1280x720+1920+0 override 1 ffplay/ffplay pid 1559504 ""
+2026-11-29T06:32:22.916Z guard x11 map 0x4000007 1280x720+1920+0 ffplay/ffplay pid 1559504 "gc573-pattern": inside DVI-D-0 1280x720+1920+0
+2026-11-29T06:32:23.027Z show player start 1280x720@59.94 (pid 1559504)
+2026-11-29T06:32:37.895Z live stream stop (exit 0)
+2026-11-29T06:32:37.992Z show player stop (pid 1559504)
+2026-11-29T06:32:38.007Z guard x11 unmap 0x4000007 1280x720+1920+0
+2026-11-29T06:32:38.007Z guard x11 destroy 0x4000007
+2026-11-29T06:32:38.207Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:32:38.208Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:32:38.208Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:32:38.208Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:32:38.208Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:32:38.219Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:32:38.313Z avsync mode DVI-D-0 1280x720@59.94
+2026-11-29T06:32:38.495Z guard x11 create 0x4000002 1280x720+1920+0 override 1 ffplay/ffplay pid 1591608 ""
+2026-11-29T06:32:38.495Z guard x11 destroy 0x4000002
+2026-11-29T06:32:38.631Z guard x11 create 0x4000007 1280x720+1920+0 override 1 ffplay/ffplay pid 1591608 "ffplay"
+2026-11-29T06:32:38.752Z guard x11 map 0x4000007 1280x720+1920+0 ffplay/ffplay pid 1591608 "gc573-avsync": inside DVI-D-0 1280x720+1920+0
+2026-11-29T06:32:38.789Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:32:38.844Z avsync player start 1280x720@59.94 pattern amplitude 0.5 (pid 1591608)
+2026-11-29T06:32:38.930Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 137 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:33:09.544Z guard ok: audio 26329 polls, longest interval 51 ms; windows: test windows created 22 (0 created outside DVI-D-0, unmapped), maps 16, maps inside DVI-D-0 16, unmapped geometries outside 0, output changes 9, breaches 0, X events 300
+2026-11-29T06:33:13.242Z camwatch ok 13 nodes marked; opens: 45 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:34:09.556Z guard ok: audio 27525 polls, longest interval 51 ms; windows: test windows created 22 (0 created outside DVI-D-0, unmapped), maps 16, maps inside DVI-D-0 16, unmapped geometries outside 0, output changes 9, breaches 0, X events 300
+2026-11-29T06:34:13.305Z camwatch ok 13 nodes marked; opens: 45 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:34:56.140Z live stream stop (exit 0)
+2026-11-29T06:35:09.569Z guard ok: audio 28722 polls, longest interval 51 ms; windows: test windows created 22 (0 created outside DVI-D-0, unmapped), maps 16, maps inside DVI-D-0 16, unmapped geometries outside 0, output changes 9, breaches 0, X events 300
+2026-11-29T06:35:10.012Z live drvsoak segment 8: res-1080p
+2026-11-29T06:35:10.110Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 5000 -r -D 
+2026-11-29T06:35:13.138Z avsync player stop (pid 1591608)
+2026-11-29T06:35:13.187Z guard x11 unmap 0x4000007 1280x720+1920+0
+2026-11-29T06:35:13.188Z guard x11 destroy 0x4000007
+2026-11-29T06:35:13.203Z guard audio links: none
+2026-11-29T06:35:13.266Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:35:13.362Z camwatch ok 13 nodes marked; opens: 45 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:35:13.457Z show mode DVI-D-0 1920x1080@60
+2026-11-29T06:35:13.617Z guard x11 outputs: DVI-D-0 1920x1080+1920+0; DVI-D-0 1920x1080+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:35:14.128Z guard x11 create 0x4000007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1601456 ""
+2026-11-29T06:35:14.297Z guard x11 map 0x4000007 1920x1080+1920+0 ffplay/ffplay pid 1601456 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:35:14.416Z show player start 1920x1080@60 (pid 1601456)
+2026-11-29T06:35:18.629Z live stream stop (exit 0)
+2026-11-29T06:35:18.749Z show player stop (pid 1601456)
+2026-11-29T06:35:18.762Z guard x11 unmap 0x4000007 1920x1080+1920+0
+2026-11-29T06:35:18.762Z guard x11 destroy 0x4000007
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.962Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:35:18.974Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:35:19.054Z avsync mode DVI-D-0 1920x1080@60
+2026-11-29T06:35:19.321Z guard x11 create 0x4000007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1611459 "ffplay"
+2026-11-29T06:35:19.454Z guard x11 map 0x4000007 1920x1080+1920+0 ffplay/ffplay pid 1611459 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:35:19.463Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:35:19.551Z avsync player start 1920x1080@60 pattern amplitude 0.5 (pid 1611459)
+2026-11-29T06:35:19.649Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 156 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:36:09.580Z guard ok: audio 29919 polls, longest interval 51 ms; windows: test windows created 24 (0 created outside DVI-D-0, unmapped), maps 18, maps inside DVI-D-0 18, unmapped geometries outside 0, output changes 10, breaches 0, X events 326
+2026-11-29T06:36:14.018Z camwatch ok 13 nodes marked; opens: 52 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:37:09.591Z guard ok: audio 31115 polls, longest interval 51 ms; windows: test windows created 24 (0 created outside DVI-D-0, unmapped), maps 18, maps inside DVI-D-0 18, unmapped geometries outside 0, output changes 10, breaches 0, X events 326
+2026-11-29T06:37:14.079Z camwatch ok 13 nodes marked; opens: 52 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:37:55.883Z live stream stop (exit 0)
+2026-11-29T06:38:09.602Z guard ok: audio 32312 polls, longest interval 51 ms; windows: test windows created 24 (0 created outside DVI-D-0, unmapped), maps 18, maps inside DVI-D-0 18, unmapped geometries outside 0, output changes 10, breaches 0, X events 326
+2026-11-29T06:38:10.101Z live drvsoak segment 9: edid-default
+2026-11-29T06:38:10.179Z live stream start: sudo /tmp/gc573-live/gc573-cap -d /dev/v4l/by-path/pci-0000:07:00.0-video-index0 -f YUYV -b 4 -n 60 -X 45 -A 5000 -r -D 
+2026-11-29T06:38:13.219Z avsync player stop (pid 1611459)
+2026-11-29T06:38:13.261Z guard x11 unmap 0x4000007 1920x1080+1920+0
+2026-11-29T06:38:13.261Z guard x11 destroy 0x4000007
+2026-11-29T06:38:13.291Z guard audio links: none
+2026-11-29T06:38:13.353Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:38:13.387Z live edid set
+2026-11-29T06:38:14.137Z guard x11 outputs: DVI-D-0 none; HDMI-0 1920x1200+0+0
+2026-11-29T06:38:14.139Z camwatch ok 13 nodes marked; opens: 52 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:38:14.374Z guard x11 outputs: DVI-D-0 1920x1080+1920+0; DVI-D-0 1920x1080+1920+0, HDMI-0 1920x1200+0+0
+2026-11-29T06:38:15.196Z show mode DVI-D-0 1920x1080@60
+2026-11-29T06:38:15.590Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1622563 "ffplay"
+2026-11-29T06:38:15.743Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1622563 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:38:15.779Z show player start 1920x1080@60 (pid 1622563)
+2026-11-29T06:38:23.139Z live stream stop (exit 0)
+2026-11-29T06:38:23.352Z show player stop (pid 1622563)
+2026-11-29T06:38:23.372Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:38:23.373Z guard x11 destroy 0x3a00007
+2026-11-29T06:38:23.604Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:38:23.605Z camwatch INFO open /dev/snd/controlC0 (card 0 PCH) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:38:23.606Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:38:23.606Z camwatch INFO open /dev/snd/controlC2 (card 2 C920) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:38:23.607Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:38:23.607Z camwatch INFO open /dev/snd/controlC3 (card 3 Device) by pid 2220 pipewire (PipeWire)
+2026-11-29T06:38:23.626Z avsync audio profile output:hdmi-stereo on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:38:23.755Z avsync mode DVI-D-0 1920x1080@60
+2026-11-29T06:38:24.045Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1638517 ""
+2026-11-29T06:38:24.171Z guard audio links: gc573-avsync:output_FL -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FL; gc573-avsync:output_FR -> alsa_output.pci-0000_01_00.1.hdmi-stereo:playback_FR
+2026-11-29T06:38:24.175Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1638517 "gc573-avsync": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:38:24.264Z avsync player start 1920x1080@60 pattern amplitude 0.5 (pid 1638517)
+2026-11-29T06:38:24.355Z live stream start: sudo /tmp/gc573-live/gc573-aud -D hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -t 151 -v -V /dev/v4l/by-path/pci-0000
+2026-11-29T06:39:09.614Z guard ok: audio 33509 polls, longest interval 51 ms; windows: test windows created 26 (0 created outside DVI-D-0, unmapped), maps 20, maps inside DVI-D-0 20, unmapped geometries outside 0, output changes 12, breaches 0, X events 362
+2026-11-29T06:39:14.657Z camwatch ok 13 nodes marked; opens: 58 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:40:09.624Z guard ok: audio 34705 polls, longest interval 52 ms; windows: test windows created 26 (0 created outside DVI-D-0, unmapped), maps 20, maps inside DVI-D-0 20, unmapped geometries outside 0, output changes 12, breaches 0, X events 362
+2026-11-29T06:40:14.716Z camwatch ok 13 nodes marked; opens: 58 info, 0 breach, 0 other, 0 unknown, 0 test
+2026-11-29T06:40:55.567Z live stream stop (exit 0)
+2026-11-29T06:40:57.086Z avsync player stop (pid 1638517)
+2026-11-29T06:40:57.143Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:40:57.143Z guard x11 destroy 0x3a00007
+2026-11-29T06:40:57.182Z guard audio links: none
+2026-11-29T06:40:57.208Z avsync audio profile off on alsa_card.pci-0000_01_00.1 (this session only)
+2026-11-29T06:40:57.426Z show mode DVI-D-0 1920x1080@60
+2026-11-29T06:40:57.630Z guard x11 create 0x3a00002 1920x1080+1920+0 override 1 ffplay/ffplay pid 1648226 ""
+2026-11-29T06:40:57.630Z guard x11 destroy 0x3a00002
+2026-11-29T06:40:57.742Z guard x11 create 0x3a00007 1920x1080+1920+0 override 1 ffplay/ffplay pid 1648226 "ffplay"
+2026-11-29T06:40:57.854Z guard x11 map 0x3a00007 1920x1080+1920+0 ffplay/ffplay pid 1648226 "gc573-pattern": inside DVI-D-0 1920x1080+1920+0
+2026-11-29T06:40:57.952Z show player start 1920x1080@60 (pid 1648226)
+2026-11-29T06:40:57.965Z show player stop (pid 1648226)
+2026-11-29T06:40:57.977Z guard x11 unmap 0x3a00007 1920x1080+1920+0
+2026-11-29T06:40:57.977Z guard x11 destroy 0x3a00007
+2026-11-29T06:40:58.634Z guard end: run pid 1359513 gone; audio 35678 polls, longest interval 52 ms; windows: test windows created 28 (0 created outside DVI-D-0, unmapped), maps 21, maps inside DVI-D-0 21, unmapped geometries outside 0, output changes 12, breaches 0, X events 374; no breach
+2026-11-29T06:40:58.761Z camwatch end run pid 1359513 gone; opens: 58 info, 0 breach, 0 other, 0 unknown, 0 test
