@@ -192,6 +192,12 @@ event where the driver does nothing, no RESULT line, and a restart with an
 interval off or in another size. The stops count not 0, or unreadable,
 fails; the counters fail with a late period, a video restart or none
 readable; the memory verdict fails a 3 MB growth and too few samples.
+The memory sampler's samples (from 35 s after the soak's start, every 60
+s, on the clock) fall inside a segment's capture at 600/60 and at
+1800/180. From +0 they did not: in G6 of daedff8 every sample came at a
+segment's start, between captures, and the verdict could not judge
+(`logs/20261129-010423_6.8.0-151-generic_live.log`). Run here for 5.5 s
+from 1 s every 2 s, the sampler writes at +1, +3 and +5 s.
 The relock's mode is the exact CTA mode (`ds_mode_ok`: totals, VIC,
 pixel clock and the 1000/1001 flag, as `ds_mode_of` reads them, the
 `CEA-861` spelling of `v4l2-ctl` 1.20 too): the lock on the 24 h host

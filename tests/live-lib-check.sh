@@ -539,6 +539,44 @@ EOF
 check live-drvsoak-memory "$(grep -qx 'flat 0' <<< "$out" && grep -qx 'grow 1' <<< "$out" &&
 	grep -qx 'few 1' <<< "$out"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
 
+# The memory sampler's samples land inside a segment's capture: each at
+# DS_SAMPLE_AT + k * DS_SAMPLE_EVERY from the soak's start, at a phase in
+# its segment of 30 s (a capture had started by +29 s in every segment of
+# G6 of daedff8, a sleep segment's the latest) to DS_MARGIN before its end,
+# at 600/60 (G6) and 1800/180 (the kernel soaks). Negative control: from
+# +0 (as G6 of daedff8 sampled, at 600/60 never during a capture) they do
+# not. And the sampler itself, run here without sudo for 5.5 s with
+# samples from 1 s every 2 s, writes them on the clock: at +1, +3 and +5 s
+at=$(sed -n 's/^DS_SAMPLE_AT=\([0-9]*\).*/\1/p' "$LIVE")
+se=$(sed -n 's/^DS_SAMPLE_EVERY=\([0-9]*\).*/\1/p' "$LIVE")
+mg=$(sed -n 's/^DS_MARGIN=\([0-9]*\).*/\1/p' "$LIVE")
+phases() {	# AT SECS EVERY: "ok" if every sample is inside a capture, else the first one not
+	local t
+	for ((t = $1; t < $2; t += se)); do
+		if [ $((t % $3)) -lt 30 ] || [ $((t % $3)) -ge $(($3 - mg)) ]; then
+			echo "no (+$t s, $((t % $3)) s into its segment)"
+			return
+		fi
+	done
+	echo ok
+}
+p1=$(phases "${at:-0}" 600 60) p2=$(phases "${at:-0}" 1800 180) p0=$(phases 0 600 60)
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(sed -n '/^ds_sampler_start() {/,/^}/p' "$1")
+vm() { local c=${1//sudo nohup /}; bash -c "${c//sudo /}"; }
+W=$(mktemp -d) DS_SAMPLE_AT=1 DS_SAMPLE_EVERY=2
+t0=$(date +%s)
+ds_sampler_start
+sleep 5.5
+kill "$(cat "$W/ds-sampler.pid")"
+awk -v t0="$t0" 'NF >= 7 { printf "%d ", $1 - t0 }' "$W/ds-mem.txt"
+rm -rf "$W"
+EOF
+)
+check live-drvsoak-sampler "$([ "$p1" = ok ] && [ "$p2" = ok ] && [ "$p0" != ok ] &&
+	[[ $out =~ ^[12]\ [34]\ [56]\ ?$ ]]; echo $?)" \
+	"(from +${at:-?} s every ${se:-?} s, margin ${mg:-?} s: 600/60 $p1, 1800/180 $p2; from +0 at 600/60: $p0; the sampler from 1 s every 2 s, its samples at +: ${out:-none})"
+
 # ---- the lock-time recheck (spec/hdmi-it6805.md 7.8, open question 45) ----
 # ds_reentry on made-up counters and kernel logs: a re-entry is the Q45
 # case (INFO, LR_EXPECT counts it) only at a sleep whose signal bit stayed

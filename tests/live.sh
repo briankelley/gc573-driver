@@ -2653,6 +2653,16 @@ DS_STABLE=2	# s a relock must hold before it counts
 DS_WAIT=60	# s from the step a relock is waited for, nothing done meanwhile
 DS_MARGIN=15	# s before the next change: the segment's analysis
 DS_MIN_CAP=20	# s, the shortest capture
+# The memory sampler (ds_sampler_start): a sample every DS_SAMPLE_EVERY s
+# from DS_SAMPLE_AT s after the soak's start, on the clock (no drift), so
+# that with segments of 60 s or a multiple each lands inside a segment's
+# capture: after the change, the relock and the source's start (by +29 s
+# in a sleep segment, G6 of daedff8) and before DS_MARGIN. From +0 every
+# sample came at a segment's start, between its captures: at 600/60 none
+# was during one and the verdict could not judge (G6 of daedff8,
+# logs/20261129-010423_6.8.0-151-generic_live.log)
+DS_SAMPLE_AT=35
+DS_SAMPLE_EVERY=60
 DS_STOPS=/sys/kernel/debug/gc573/stops
 DS_CHANGES="sleep rate-60 rate-59.94 res-720p res-1080p edid-same edid-new edid-default"
 
@@ -3131,13 +3141,16 @@ ds_mem() {
 	fi
 }
 
-# step_soak's sampler, a line a minute into $W/ds-mem.txt: UTC seconds;
-# MemAvailable, Slab, SUnreclaim (kB); the CPU ticks of gc573-aud (-
-# between captures) and of the driver's IRQ thread; busy:idle ticks
+# step_soak's sampler, a line every DS_SAMPLE_EVERY s from DS_SAMPLE_AT s
+# on into $W/ds-mem.txt: UTC seconds; MemAvailable, Slab, SUnreclaim (kB);
+# the CPU ticks of gc573-aud (- between captures) and of the driver's IRQ
+# thread; busy:idle ticks
 ds_sampler_start() {
 	# one an aborted run left (only that loop: its command line)
 	vm "p=\$(cat $W/ds-sampler.pid 2>/dev/null) && grep -qs drop_caches /proc/\$p/cmdline && sudo kill \$p; rm -f $W/ds-sampler.pid $W/ds-mem.txt"
-	vm "sudo nohup bash -c 'while :; do
+	vm "sudo nohup bash -c 'n=\$((\$(date +%s) + $DS_SAMPLE_AT)); while :; do
+		s=\$((n - \$(date +%s))); [ \$s -le 0 ] || sleep \$s
+		n=\$((n + $DS_SAMPLE_EVERY))
 		irq=\$(ps -eo pid,comm | awk '\''\$2 ~ /^irq\\/[0-9]+-gc573/ { print \$1; exit }'\'')
 		aud=\$(pgrep -x gc573-aud | head -1)
 		sync; echo 3 > /proc/sys/vm/drop_caches
@@ -3146,7 +3159,6 @@ ds_sampler_start() {
 			\$(awk '\''{ print \$14 + \$15 }'\'' /proc/\${aud:-0}/stat 2>/dev/null || echo -) \
 			\$(awk '\''{ print \$14 + \$15 }'\'' /proc/\${irq:-0}/stat 2>/dev/null || echo -) \
 			\$(awk '\''/^cpu / { print \$2 + \$3 + \$4 + \$6 + \$7 + \$8, \$5 }'\'' /proc/stat | tr \" \" :)
-		sleep 60
 	done' > $W/ds-mem.txt 2>&1 < /dev/null & echo \$! > $W/ds-sampler.pid"
 }
 ds_sampler_stop() { vm "sudo kill \$(cat $W/ds-sampler.pid) && rm -f $W/ds-sampler.pid"; }
