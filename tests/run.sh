@@ -47,6 +47,16 @@
 # (its ExecStop stores the mixer state) and started again at the run's
 # end, as tools/card-release.sh does around install.sh's and
 # uninstall.sh's unbind.
+#
+# So does a desktop's PipeWire (WirePlumber's ALSA monitor), unless a udev
+# rule keeps it off the card: ACP_IGNORE (PipeWire) and PULSE_IGNORE
+# (PulseAudio) on the card's sound devices, which gc573-dev has in
+# /etc/udev/rules.d (tools/devvm/user-data.in). Where no such rule exists
+# and WirePlumber runs (gc573-mint223, a desktop as a user has it), the run
+# puts the same rule in /run/udev/rules.d, which a reboot clears, has udev
+# look at the sound devices again and restarts WirePlumber for each user
+# who runs it, so that it lets go of the card; at the end the rule goes,
+# and WirePlumber is restarted again.
 set -uo pipefail
 
 # shellcheck source=tests/lib.sh
@@ -274,14 +284,50 @@ state_start() {
 	state_stopped=0
 	systemctl start "$STATE_UNIT" || echo "run.sh: could not start $STATE_UNIT again: systemctl start $STATE_UNIT" >&2
 }
+PW_RULE=90-gc573-pulse-ignore.rules
+pw_ruled=0
+# the users who run WirePlumber, by name
+pw_users() {
+	local u
+	for u in $(ps -o uid= -C wireplumber 2> /dev/null | sort -u); do
+		getent passwd "$u" | cut -d: -f1
+	done
+}
+# udev's sound devices again, then WirePlumber restarted for each user
+pw_rescan() {
+	local u
+	udevadm control --reload && udevadm trigger -s sound -c change && udevadm settle
+	for u in $(pw_users); do
+		systemctl --user -M "$u@" restart wireplumber ||
+			echo "run.sh: could not restart wireplumber for $u: systemctl --user -M $u@ restart wireplumber" >&2
+	done
+}
+pw_unrule() {
+	[ "$pw_ruled" = 1 ] || return 0
+	pw_ruled=0
+	rm -f "/run/udev/rules.d/$PW_RULE"
+	pw_rescan
+}
+run_end() {
+	state_start
+	pw_unrule
+}
+trap run_end EXIT
 if systemctl is-active -q "$STATE_UNIT" 2> /dev/null; then
-	trap state_start EXIT
 	state_stopped=1
 	if ! systemctl stop "$STATE_UNIT"; then
 		echo "run.sh: could not stop $STATE_UNIT, whose alsactl keeps the card's control node and the module" >&2
 		exit 2
 	fi
 	echo "$STATE_UNIT stopped for the run (its alsactl would keep the card's control node open, and the module loaded): started again at the end"
+fi
+users=$(pw_users | tr '\n' ' ')
+if [ -n "$users" ] && [ ! -e "/etc/udev/rules.d/$PW_RULE" ] && [ ! -e "/run/udev/rules.d/$PW_RULE" ]; then
+	pw_ruled=1
+	mkdir -p /run/udev/rules.d
+	echo 'SUBSYSTEM=="sound", ATTRS{vendor}=="0x1461", ATTRS{device}=="0x0054", ENV{PULSE_IGNORE}="1", ENV{ACP_IGNORE}="1"' > "/run/udev/rules.d/$PW_RULE"
+	pw_rescan
+	echo "PipeWire kept off the card for the run (WirePlumber of ${users% } would keep the card's control node open, and the module loaded): /run/udev/rules.d/$PW_RULE, as gc573-dev's /etc/udev/rules.d one, and WirePlumber restarted; the rule goes again at the end"
 fi
 if gc573_loaded; then
 	echo "$GC573_MOD already loaded: unloading"

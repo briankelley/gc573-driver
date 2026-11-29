@@ -33,6 +33,15 @@ the `gc573-dev` VM during bring-up, the host only for release validation.
   and so the module loaded) is stopped for the run and started again at its
   end; without that, run.sh's first unload fails "Module gc573 is in use"
   (`logs/20261129-034104_5.14.0-741.26.1.el9_9.x86_64.log`).
+- A desktop's PipeWire (WirePlumber) does the same unless a udev rule
+  keeps it off the card (gc573-dev's `90-gc573-pulse-ignore.rules`,
+  `tools/devvm/user-data.in`). Where WirePlumber runs and no such rule
+  exists (gc573-mint223), run.sh puts the same rule in `/run/udev/rules.d`
+  for the run. Then udev re-reads the sound devices and WirePlumber
+  restarts for each of its users, which makes it let go of the card. At
+  the end the rule goes and WirePlumber restarts again. Without that,
+  the first unload fails in the same way
+  (`logs/20261129-074014_6.14.0-37-generic.log`).
 - `run.sh` marks the kernel log before each case and fails the case if its log
   holds a kernel warning, oops, KASAN/UBSAN, lockdep, atomic-sleep or DMA-API
   report, or a driver error/timeout/MISMATCH message (`KMSG_BAD`,
