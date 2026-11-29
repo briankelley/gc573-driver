@@ -29,6 +29,10 @@ the `gc573-dev` VM during bring-up, the host only for release validation.
 - `cases/NN-name.sh`: bash, run as root in numeric order, sourcing `lib.sh`.
 - Exit 0 = PASS, 77 = SKIP, anything else = FAIL. Print what was checked.
 - A case must leave the module unloaded (`run.sh` unloads it if not).
+- `alsa-state.service` (EL9: alsactl keeps every card's control node open,
+  and so the module loaded) is stopped for the run and started again at its
+  end; without that, run.sh's first unload fails "Module gc573 is in use"
+  (`logs/20261129-034104_5.14.0-741.26.1.el9_9.x86_64.log`).
 - `run.sh` marks the kernel log before each case and fails the case if its log
   holds a kernel warning, oops, KASAN/UBSAN, lockdep, atomic-sleep or DMA-API
   report, or a driver error/timeout/MISMATCH message (`KMSG_BAD`,

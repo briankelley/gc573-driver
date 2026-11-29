@@ -38,6 +38,15 @@
 # A case whose header has the line "# gc573-run: named; REASON" runs only
 # when named (29-intx: bare metal only); the default suite lists it as
 # SKIP with REASON.
+#
+# alsa-state.service (alsa-utils' state daemon; it runs where
+# /etc/alsa/state-daemon.conf exists, as on AlmaLinux 9) keeps every
+# card's ALSA control node open from the moment the card appears, and with
+# it a reference to the module: no case could unload gc573 (rmmod: in
+# use). The suite owns the card, so the service is stopped for the run
+# (its ExecStop stores the mixer state) and started again at the run's
+# end, as tools/card-release.sh does around install.sh's and
+# uninstall.sh's unbind.
 set -uo pipefail
 
 # shellcheck source=tests/lib.sh
@@ -300,6 +309,22 @@ dead=$(gc573_dead_cards | tr '\n' ' ')
 if [ -n "$dead" ]; then
 	echo "run.sh: $GC573_MOD left card(s) ${dead% } dead until reboot (a stop the card did not confirm): reboot first (in a VM: tools/vms/card-idle.sh first)" >&2
 	exit 2
+fi
+STATE_UNIT=alsa-state.service
+state_stopped=0
+state_start() {
+	[ "$state_stopped" = 1 ] || return 0
+	state_stopped=0
+	systemctl start "$STATE_UNIT" || echo "run.sh: could not start $STATE_UNIT again: systemctl start $STATE_UNIT" >&2
+}
+if systemctl is-active -q "$STATE_UNIT" 2> /dev/null; then
+	trap state_start EXIT
+	state_stopped=1
+	if ! systemctl stop "$STATE_UNIT"; then
+		echo "run.sh: could not stop $STATE_UNIT, whose alsactl keeps the card's control node and the module" >&2
+		exit 2
+	fi
+	echo "$STATE_UNIT stopped for the run (its alsactl would keep the card's control node open, and the module loaded): started again at the end"
 fi
 if gc573_loaded; then
 	echo "$GC573_MOD already loaded: unloading"
