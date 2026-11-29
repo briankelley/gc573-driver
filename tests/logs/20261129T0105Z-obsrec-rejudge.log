@@ -1,0 +1,210 @@
+# gc573: regate G5 of daedff8, obsevents-hybrid-obsrec-image FAIL, the
+# frame read and the re-judge (2026-11-29 00:5x-01:0xZ)
+#
+# The run: tests/live.sh, default steps, rev f0d322421af1 (tests and tools
+# of 3e45a1c), driver daedff8's, srcversion 5C118999B3E3CFDF75A7680 loaded
+# and built; gc573-dev on 6.8.0-151-generic: 20261128-234740. SUMMARY
+# pass=437 fail=7 skip=7: the colour step's 6 report-only FAILs (as on
+# 2d7a3fa, the same numbers) and this one.
+#
+# The FAIL: the Hybrid MP4 recording across res-720p and res-1080p (OBS's
+# own muxer), 8 samples every 2 s from 1.0 s: jumpy x1, bad x3, black x1,
+# bad x1, live x2. Only the first sample failed: "SAMPLE 1.0 jumpy: moved
+# 65388 in 30 frames ... outside every change window"; res-720p's window
+# began at +1.41 s (its step: the player's stop, 00:39:29.336 in the
+# events log, StartRecord at 00:39:27.910). A sample was placed in a window
+# by its first frame alone, and its progress ran 0.5 s on, to 1.5 s.
+#
+# The frame read (read-only, the kept recording in gc573-dev, obs-events.py's
+# own classify_any(), counter_band() and band_counters(); below): the
+# pattern's frames run 142 to 173 in order to 1.417 s (one held and the
+# next skipped at 166/168, the recording's cadence), the player's last
+# frame (173) is held twice (1.433, 1.450 s), then a part-drawn frame at
+# 1.467 s (the pattern's regions still within 6, so classify() calls it
+# the pattern, but the band dark, luma 49.8 against 105: counter 0), then
+# from 1.483 s another picture (bad, err 255, luma 34.5) whose band also
+# reads 0. The sample's last readable counter was that 0: 0 - 148 =
+# 65388 mod 65536. No pattern frame carries an earlier counter after newer
+# ones: a transition misread, not an old or out-of-order frame.
+#
+# The fix (tests/obs-events.py, tests/obs-events-check.py):
+# - a sample is in a change's window when any of its frames, first to
+#   last, is (sample_window(); by its first frame before);
+# - REC_SETTLE: the first change 2 s after StartRecord's return (1 s
+#   before), so the recording's first sample (1.0 to 1.5 s) ends before
+#   the first change's step. The first sample stays at 1.0 s: the
+#   recording's first frames are over the pattern's tolerance (TOL 8), err
+#   9 to 12 to 0.40 s, 8 to 6 to 0.62 s, 4 from 0.63 s (below);
+# - recheck --start, to judge again a recording made with the 1 s settle.
+# Negative controls (obs-events-check.py, 28 checks): an earlier counter
+# after newer ones is jumpy, and a jumpy sample well outside any window
+# fails; the G5 sample, frames 1.00 to 1.50 s, is in res-720p's window
+# from 1.41 s, and one ending before a window or starting after its end is
+# not. Two mutants fail it: the first-frame window rule
+# (window-span-crosses-start) and REC_SETTLE 1 (settle-after-first-sample).
+#
+# The re-judge of the kept recording (below): the head's judge FAILs as
+# the run did; the fixed judge from 1.0 s FAILs too (its first sample is
+# in res-720p's window now, but the start is not shown live: with the 1 s
+# settle there is no clean sample at 1.0 s in this recording); the fixed
+# judge with --start 0.75 (frames 0.75 to 1.25 s, before the step, after
+# the first 0.63 s) PASSES: 9 samples, first and last live, every other in
+# a window (6.75 jumpy, the same misread at res-1080p's step, in a window).
+# The earlier runs, by their logs (their recordings are gone; below):
+# - 20261127-142716: PASS (its 7.0 jumpy sample in res-1080p's window);
+# - 20261127-135322: FAIL, its first sample jumpy, frames 1.0 to 1.5 s
+#   across its first change's step at +1.43 s (rebuilt from its events
+#   log): G5's signature; not judgeable from another start.
+# The kept recording (~/gc573-kept/20261129T003955Z-obsevents-hybrid in
+# gc573-dev) is deleted after this log: explained.
+
+## the frame read (.claude/scratch/fix-obsrec/frame-read.py in the VM)
+the judge's sample at 1.0 s (band_counters(path, 1.0, 31)): [148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 166, 168, 169, 170, 171, 172, 173, 173, 173, 0, 0, 0]
+frames from 0.9 s: t (recording s), classify_any() kind, error, counter; the band's counter; mean luma of the frame and of the band (rows 864-1079)
+   0.9000  pattern err   4  counter  142  band  142  luma 121.0  band luma 104.8
+   0.9167  pattern err   4  counter  143  band  143  luma 121.2  band luma 105.8
+   0.9333  pattern err   4  counter  144  band  144  luma 120.6  band luma 102.9
+   0.9500  pattern err   4  counter  145  band  145  luma 120.8  band luma 103.8
+   0.9667  pattern err   4  counter  146  band  146  luma 120.8  band luma 103.8
+   0.9833  pattern err   4  counter  147  band  147  luma 121.0  band luma 104.8
+   1.0000  pattern err   4  counter  148  band  148  luma 120.9  band luma 103.8
+   1.0167  pattern err   4  counter  149  band  149  luma 121.1  band luma 104.8
+   1.0333  pattern err   4  counter  150  band  150  luma 121.1  band luma 104.8
+   1.0500  pattern err   4  counter  151  band  151  luma 121.2  band luma 105.8
+   1.0667  pattern err   5  counter  152  band  152  luma 120.8  band luma 103.8
+   1.0833  pattern err   5  counter  153  band  153  luma 121.1  band luma 104.8
+   1.1000  pattern err   5  counter  154  band  154  luma 121.1  band luma 104.8
+   1.1167  pattern err   6  counter  155  band  155  luma 121.2  band luma 105.8
+   1.1333  pattern err   6  counter  156  band  156  luma 121.0  band luma 104.8
+   1.1500  pattern err   6  counter  157  band  157  luma 121.2  band luma 105.8
+   1.1667  pattern err   6  counter  158  band  158  luma 121.2  band luma 105.8
+   1.1833  pattern err   6  counter  159  band  159  luma 121.4  band luma 106.8
+   1.2000  pattern err   6  counter  160  band  160  luma 120.6  band luma 102.9
+   1.2167  pattern err   6  counter  161  band  161  luma 120.8  band luma 103.8
+   1.2333  pattern err   6  counter  162  band  162  luma 120.8  band luma 103.8
+   1.2500  pattern err   6  counter  163  band  163  luma 121.0  band luma 104.8
+   1.2667  pattern err   6  counter  164  band  164  luma 120.8  band luma 103.8
+   1.2833  pattern err   6  counter  165  band  165  luma 121.0  band luma 104.8
+   1.3000  pattern err   6  counter  166  band  166  luma 121.0  band luma 104.8
+   1.3167  pattern err   6  counter  166  band  166  luma 121.0  band luma 104.8
+   1.3333  pattern err   6  counter  168  band  168  luma 120.8  band luma 103.8
+   1.3500  pattern err   6  counter  169  band  169  luma 121.0  band luma 104.8
+   1.3667  pattern err   6  counter  170  band  170  luma 121.0  band luma 104.8
+   1.3833  pattern err   6  counter  171  band  171  luma 121.2  band luma 105.8
+   1.4000  pattern err   6  counter  172  band  172  luma 121.0  band luma 104.8
+   1.4167  pattern err   6  counter  173  band  173  luma 121.2  band luma 105.8
+   1.4333  pattern err   6  counter  173  band  173  luma 121.2  band luma 105.8
+   1.4500  pattern err   6  counter  173  band  173  luma 121.2  band luma 105.8
+   1.4667  pattern err   6  counter    0  band    0  luma 110.0  band luma  49.8
+   1.4833  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.5000  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.5167  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.5333  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.5500  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.5667  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.5833  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.6000  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.6167  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.6333  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.6500  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.6667  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+   1.6833  bad     err 255  counter None  band    0  luma  34.5  band luma  24.4
+the first 72 frames (0 to 1.183 s): kind (p pattern, b bad) and error, 12 a line (TOL 8)
+  0.000: b12 b12 b9 b9 b9 b9 b9 b9 b9 b9 b9 b9
+  0.200: b9 b9 b9 b9 b9 b9 b9 b9 b9 b9 b9 b9
+  0.400: b9 p8 p8 p7 p7 p7 p7 p6 p6 p6 p6 p6
+  0.600: p6 p6 p4 p4 p4 p4 p4 p4 p4 p4 p4 p4
+  0.800: p4 p4 p4 p4 p4 p4 p4 p4 p4 p4 p4 p4
+  1.000: p4 p4 p4 p4 p5 p5 p5 p6 p6 p6 p6 p6
+
+## the re-judge of the kept recording: the head's judge (md5 f29f1ef6), recheck --every 2 --across, its RECWINDOW and RECRATE lines
+== the judge of 3e45a1c (/tmp/gc573-live, md5 f29f1ef6)
+SAMPLE 1.0 jumpy: moved 65388 in 30 frames (30.0 at 60 Hz); err=4; outside every change window
+SAMPLE 3.0 bad; err=255; in res-720p (+1.41..+6.76)
+SAMPLE 5.0 bad; err=255; in res-720p (+1.41..+6.76)
+SAMPLE 7.0 bad; err=255; in res-1080p (+6.91..+12.28)
+SAMPLE 9.0 black; err=255; in res-1080p (+6.91..+12.28)
+SAMPLE 11.0 bad; err=254; in res-1080p (+6.91..+12.28)
+SAMPLE 15.0 live: moved 30 in 30 frames (30.0 at 60 Hz); err=4; outside every change window
+RESULT obsrec-image FAIL (8 samples every 2.0 s over 18 s at 1920x1080, the counter's progress over 30 frames each: NOT live at the start and end, or a sample not live outside every change window; in order: jumpy x1, bad x3, black x1, bad x1, live x2; change windows (from the step to the first good frame): res-720p +1.41..+6.76, res-1080p +6.91..+12.28; max error in the pattern frames 5 (limit 8))
+INFO obsrec-counter steps from one recorded frame to the next (step: count): 0: 119, 1: 119
+exit 1
+
+## the re-judge of the kept recording: the fixed judge (md5 e50e0243), the same windows and rates
+e50e0243e0cf25a16141012b8c6cd499  /tmp/gc573-fr/obs-events.py
+== the fixed judge (md5 e50e0243), from 1.0 s (the default)
+SAMPLE 1.00 jumpy: moved 65388 in 30 frames (30.0 at 60 Hz); err=4; in res-720p (+1.41..+6.76)
+SAMPLE 3.00 bad; err=255; in res-720p (+1.41..+6.76)
+SAMPLE 5.00 bad; err=255; in res-720p (+1.41..+6.76)
+SAMPLE 7.00 bad; err=255; in res-1080p (+6.91..+12.28)
+SAMPLE 9.00 black; err=255; in res-1080p (+6.91..+12.28)
+SAMPLE 11.00 bad; err=254; in res-1080p (+6.91..+12.28)
+SAMPLE 15.00 live: moved 30 in 30 frames (30.0 at 60 Hz); err=4; outside every change window
+RESULT obsrec-image FAIL (8 samples every 2.0 s over 18 s at 1920x1080, the counter's progress over 30 frames each: NOT live at the start and end, or a sample not live outside every change window; in order: jumpy x1, bad x3, black x1, bad x1, live x2; change windows (from the step to the first good frame): res-720p +1.41..+6.76, res-1080p +6.91..+12.28; max error in the pattern frames 5 (limit 8))
+INFO obsrec-counter steps from one recorded frame to the next (step: count): 0: 119, 1: 119
+exit 1
+== the fixed judge (md5 e50e0243), --start 0.75
+SAMPLE 0.75 live: moved 30 in 30 frames (30.0 at 60 Hz); err=4; outside every change window
+SAMPLE 2.75 bad; err=255; in res-720p (+1.41..+6.76)
+SAMPLE 4.75 bad; err=255; in res-720p (+1.41..+6.76)
+SAMPLE 6.75 jumpy: moved 65263 in 30 frames (30.0 at 59.94 Hz); err=4; in res-720p (+1.41..+6.76)
+SAMPLE 8.75 black; err=255; in res-1080p (+6.91..+12.28)
+SAMPLE 10.75 bad; err=254; in res-1080p (+6.91..+12.28)
+SAMPLE 16.75 live: moved 30 in 30 frames (30.0 at 60 Hz); err=5; outside every change window
+RESULT obsrec-image PASS (9 samples every 2.0 s over 18 s at 1920x1080, the counter's progress over 30 frames each: first and last samples live, every other one live or in a change window; in order: live x1, bad x2, jumpy x1, black x1, bad x1, live x3; change windows (from the step to the first good frame): res-720p +1.41..+6.76, res-1080p +6.91..+12.28; max error in the pattern frames 5 (limit 8); 1 read as 1280x720 stretched)
+INFO obsrec-counter steps from one recorded frame to the next (step: count): 0: 119, 1: 119
+exit 0
+
+## the earlier runs by their logs: the fixed judge's sample_window() and judge_samples() (.claude/scratch/fix-obsrec/rejudge-logs.py)
+judge: /home/brian/dev/gc573-driver/.claude/worktrees/agent-a982608b72e93b85a/tests/obs-events.py (83509 bytes)
+== 20261127-142716: samples by its log (SAMPLE lines and the RESULT order), windows by its RECWINDOW lines
+  sample  1.00 live    in res-720p (+1.43..+6.78)
+  sample  3.00 bad     in res-720p (+1.43..+6.78)
+  sample  5.00 bad     in res-720p (+1.43..+6.78)
+  sample  7.00 jumpy   in res-1080p (+6.96..+12.35)
+  sample  9.00 bad     in res-1080p (+6.96..+12.35)
+  sample 11.00 bad     in res-1080p (+6.96..+12.35)
+  sample 13.00 live    outside every window
+  sample 15.00 live    outside every window
+  fixed judge: PASS (first and last samples live, every other one live or in a change window; in order: live x1, bad x2, jumpy x1, bad x2, live x2; change windows (from the step to the first good frame): res-720p +1.43..+6.78, res-1080p +6.96..+12.35)
+== 20261127-135322: samples by its RESULT order, windows rebuilt from its events log (no RECWINDOW lines then)
+  sample  1.00 jumpy   in res-720p (+1.43..+6.78)
+  sample  3.00 bad     in res-720p (+1.43..+6.78)
+  sample  5.00 bad     in res-720p (+1.43..+6.78)
+  sample  7.00 frozen  in res-1080p (+6.92..+12.28)
+  sample  9.00 bad     in res-1080p (+6.92..+12.28)
+  sample 11.00 bad     in res-1080p (+6.92..+12.28)
+  sample 13.00 live    outside every window
+  sample 15.00 live    outside every window
+  fixed judge: FAIL (NOT live at the start and end, or a sample not live outside every change window; in order: jumpy x1, bad x2, frozen x1, bad x2, live x2; change windows (from the step to the first good frame): res-720p +1.43..+6.78, res-1080p +6.92..+12.28)
+
+## tests/obs-events-check.py on the fixed judge
+RESULT progress-g5-sample PASS (G5's sample at 1.0 s, its last three counters 0 after the player stopped: jumpy, moved 65388 in 30 frames (30.0 at 60 Hz))
+RESULT progress-live PASS (31 counters one apart: live, moved 30 in 30 frames (30.0 at 60 Hz))
+RESULT progress-live-repeat PASS (one counter held and the next one skipped: live, moved 30 in 30 frames (30.0 at 60 Hz))
+RESULT progress-frozen PASS (one counter throughout: frozen, moved 0 in 30 frames (30.0 at 60 Hz))
+RESULT progress-old-counter PASS (30 counters one apart, then an earlier one (200): jumpy, moved 65336 in 30 frames (30.0 at 60 Hz))
+RESULT progress-unreadable PASS (one counter read: unreadable, 1 of 31 counters read)
+RESULT progress-rate PASS (one apart, judged at 59.94 Hz: live, moved 30 in 30 frames (30.0 at 59.94 Hz))
+RESULT window-span-crosses-start PASS (G5's first sample, frames 1.00..1.50 s, res-720p from 1.41 s: ('res-720p', 1.41, 6.76))
+RESULT window-before PASS (frames 0.75..1.25 s, the first window from 1.41 s: None)
+RESULT window-inside PASS (frames 6.50..7.00 s: ('res-720p', 1.41, 6.76))
+RESULT window-after PASS (frames 6.77..7.27 s, the window to 6.76 s: None)
+RESULT window-after-last PASS (frames 12.50..13.00 s, the last window to 12.28 s: None)
+RESULT window-none PASS (a change without a window (not recovered by itself): None)
+RESULT times-default PASS (18 s every 2 s: [1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0])
+RESULT times-start PASS (--start 0.75 (a recording from before REC_SETTLE): [0.75, 2.75, 4.75, 6.75, 8.75, 10.75, 12.75, 14.75])
+RESULT settle-after-first-sample PASS (the first sample, frames 1.00..1.50 s, ends before REC_SETTLE (2 s), before which no change starts)
+RESULT judge-settle PASS (with the 2 s settle: the first and last live, the others in a window: True, first and last samples live, every other one live or in a change window; in order: live x1, bad x3, black x1, bad x2, live x2; change windows (from the step to the first good frame): res-720p +2.41..+7.76, res-1080p +7.91..+13.28)
+RESULT judge-g5-from-1.0 PASS (G5's samples from 1.0 s, by its log: the first in res-720p now, but not live: False, NOT live at the start and end, or a sample not live outside every change window; in order: jumpy x1, bad x3, black x1, bad x1, live x2; change windows (from the step to the first good frame): res-720p +1.41..+6.76, res-1080p +6.91..+12.28)
+RESULT judge-g5-start-0.75 PASS (G5's timeline from 0.75 s (--start): True, first and last samples live, every other one live or in a change window; in order: live x1, bad x3, black x1, bad x1, live x2; change windows (from the step to the first good frame): res-720p +1.41..+6.76, res-1080p +6.91..+12.28)
+RESULT judge-old-counter-outside PASS (a jumpy sample at 7.0 s, the only window 2.41..4.00 s: False, NOT live at the start and end, or a sample not live outside every change window (1: at 7.00 s); in order: live x1, bad x1, live x1, jumpy x1, live x1; change windows (from the step to the first good frame): res-720p +2.41..+4.00)
+RESULT judge-outside-after-window PASS (bad at 15.0 s, after the last window: False, NOT live at the start and end, or a sample not live outside every change window (1: at 15.00 s); in order: live x1, bad x3, black x1, bad x3, live x1; change windows (from the step to the first good frame): res-720p +2.41..+7.76, res-1080p +7.91..+13.28)
+RESULT judge-first-windowed PASS (the first sample in a window but not live: the start not shown live: False, NOT live at the start and end, or a sample not live outside every change window; in order: jumpy x1, bad x1, live x1; change windows (from the step to the first good frame): res-720p +1.20..+4.00)
+RESULT judge-last-not-live PASS (the last sample bad: False, NOT live at the start and end, or a sample not live outside every change window; in order: live x1, bad x3, black x1, bad x2, live x1, bad x1; change windows (from the step to the first good frame): res-720p +2.41..+7.76, res-1080p +7.91..+13.28)
+RESULT judge-no-window PASS (bad after a change that did not recover by itself: False, NOT live at the start and end, or a sample not live outside every change window (1: at 3.00 s); in order: live x1, bad x1, live x1; change windows (from the step to the first good frame): res-720p none)
+RESULT judge-no-change PASS (no changes, all live: True, first and last samples live, every other one live or in a change window; in order: live x3; change windows (from the step to the first good frame): no changes)
+RESULT judge-across PASS (ACROSS, one not live at a time: True, first and last samples live, never two in a row not; in order: live x1, bad x1, live x1, black x1, live x1)
+RESULT judge-across-two PASS (ACROSS, two in a row not live: False, NOT live at the start and end, or two samples in a row not live; in order: live x1, bad x1, black x1, live x1)
+RESULT judge-plain PASS (plain, one frozen: False, {'live': 2, 'frozen': 1})
+FAILS 0
