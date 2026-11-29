@@ -56,6 +56,10 @@ cleanup() {
 	echo 'system sleep refused: card [^ ]+: exp_pm: an? (video|audio) stream counts as on'
 	echo 'system sleep refused: 1 DMA stop\(s\) not confirmed yet'
 } >> "$GC573_KMSG_ALLOW"
+# the backstop's refusals fail gc573-sleep's prepare on purpose: the
+# kernel's known warning after each is allowed there (EL10 6.12; lib.sh)
+kmsg_prepare_fail_step "backstop: exp_pm 3, pm_test devices" \
+	"backstop: exp_pm 5, pm_test devices" "backstop: exp_pm 9, pm_test devices"
 
 gc573_load || fail "insmod failed"
 trap cleanup EXIT

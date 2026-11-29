@@ -42,6 +42,31 @@ the `gc573-dev` VM during bring-up, the host only for release validation.
   here" to "end trace") is allowed whole, its call trace and registers
   too, when its `WARNING:` line matches an allowed regex that itself names
   `WARNING:`; otherwise each of its lines is checked.
+- One kernel warning is the kernel's own, not the driver's, and is allowed
+  only in the steps that refuse a system sleep at gc573-sleep's prepare on
+  purpose (case 22's backstop step, case 31's three backstop steps; a case
+  names them with `kmsg_prepare_fail_step`, by the text of their
+  `kmsg_mark`). It comes on kernels with upstream 35e4a69b2003f and
+  12ffc3b1513e but not a8d51efb5929 (EL10's 6.12.0-264.20.1:
+  `logs/20261129-064222_6.12.0-264.20.1.el10_3.x86_64.log`). There, a
+  device's failed prepare logs `WARNING: ... at kernel/power/main.c:N
+  pm_restore_gfp_mask` from `dpm_resume_end()` in
+  `suspend_devices_and_enter()`: the GFP mask is restored without a
+  restrict. The driver's normal refusal, by its PM notifiers, comes before
+  any prepare and logs none. `kmsg-blocks.awk` (through `lib.sh`'s
+  `kmsg_judge`) allows the report whole, as INFO kernel-known (and a NOTE
+  in the summary), only when all of these hold:
+  - the step's window, from its mark to the first `PM: suspend exit`, has
+    one sleep entry, gc573-sleep's refusal, the PM core's -16 for it and
+    "Some devices failed to suspend", and no other device's failed
+    prepare;
+  - the warning is that one, with RIP `pm_restore_gfp_mask`, and its call
+    trace (reliable frames) is `dpm_resume_end`, `suspend_devices_and_enter`,
+    then only the sysfs write's frames, with no module's frame;
+  - it is the window's first, and the resume after it is normal: no fail,
+    error or `returns -N` line before `PM: suspend exit`.
+  The same warning anywhere else, a second one, and every other warning
+  still fail the case.
 - No DMA stop may stay counted (debugfs `gc573/stops`, the driver's count of
   stops whose verdict is not in, which refuses every system sleep while it
   is above 0; re-review of 5ec1a5a, R3): `gc573_unload` (`lib.sh`) reads it
@@ -167,6 +192,29 @@ udev or PipeWire USB name (`usb-<vendor>_<model>_<serial>-00`,
 `...-video-index0`) becomes `<serial>`. PCI names, such as the GC573's,
 and path-based USB names stay as they are. The Python filter and the bash
 function must agree, and scrubbing twice must change nothing.
+
+`kmsg-judge-check.sh` (host or VM, no device touched, no root): run.sh's
+kernel-log judge (`lib.sh`'s `kmsg_judge`, `kmsg-blocks.awk`) on made-up
+case logs, with each awk found of mawk, gawk and busybox's. Case 22's
+backstop step with the kernel's known warning passes, and so do case 31's
+three backstop steps. Each of these fails:
+
+- the step not named, or the warning after another step's mark;
+- another warning, also in the same file;
+- a call trace with another frame, a module's frame or another caller;
+- another RIP;
+- a sleep not refused, or another device's failed prepare;
+- an error after the warning, or a window that does not reach `PM:
+  suspend exit`;
+- the warning a second time;
+- the warning in case 31's notifier step.
+
+A warning the case's allow list allows still passes whole. The check also
+confirms that cases 22 and 31 name their steps by their marks' text and
+that run.sh passes each case's steps file on. Then it re-judges the
+committed log of case 22 in gc573-alma10: PASS with the step named, and
+without it the two lines that run failed on.
+`logs/20261129T0702Z-kmsg-judge-check.log`.
 
 `live-lib-check.sh` (host, no device touched): `live.sh` keeps its own
 kernel-log helpers and never sources `lib.sh`; its `setup` puts into the

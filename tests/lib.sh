@@ -66,6 +66,49 @@ kmsg_since() {
 	dmesg | awk -v m="gc573-test: $1" 'f; index($0, m) { f = 1 }'
 }
 
+# A case names the steps of its own that make a device's prepare fail on
+# purpose (a system sleep refused at gc573-sleep's prepare), each by the
+# text of its kmsg_mark: in each, run.sh allows the kernel's known
+# warning after that refusal, and nothing else (tests/kmsg-blocks.awk)
+kmsg_prepare_fail_step() {
+	[ -n "${GC573_KMSG_PREPARE_FAIL:-}" ] || return 0
+	printf '%s\n' "$@" >> "$GC573_KMSG_PREPARE_FAIL"
+}
+
+# A kernel warning's report, from "cut here" to "end trace", is one block.
+# When its "WARNING:" line matches a line of the case's allow list that
+# itself names "WARNING:", the whole block is allowed (its message, call
+# trace and registers); so is the kernel's known warning in the steps the
+# case names (kmsg_prepare_fail_step); otherwise each of its lines is
+# checked as usual. Prints the log (stdin) with the lines of allowed
+# blocks prefixed "A ", of known ones "K ", every other line "N ", and an
+# INFO line per known block "I " (tests/kmsg-blocks.awk). $1: the case's
+# allow list, $2: its steps (a file each; "" none)
+warn_blocks() {
+	awk -v allow="$1" -v steps="${2:-}" -f "$GC573_TESTS/kmsg-blocks.awk"
+}
+
+# run.sh's judge of a case's kernel log $1: the kernel warnings the
+# case's allow list $2 (regexes) allows, whole, and the kernel's known
+# warning in the steps it names ($3), whole (warn_blocks); then every
+# other line against KMSG_BAD and KMSG_DRV_BAD, less those the allow list
+# matches. Sets expected (the lines allowed, each with why), bad (the
+# lines that fail the case) and known (an INFO line per known warning)
+kmsg_judge() {
+	local marked wexp kexp
+	marked=$(warn_blocks "$2" "${3:-}" <<< "$1")
+	known=$(sed -n 's/^I //p' <<< "$marked")
+	wexp=$(sed -n 's/^A //p' <<< "$marked")
+	kexp=$(sed -n 's/^K //p' <<< "$marked")
+	bad=$(sed -n 's/^N //p' <<< "$marked" | grep -E "$KMSG_BAD|$KMSG_DRV_BAD")
+	expected=$(grep -E "$KMSG_BAD|$KMSG_DRV_BAD" <<< "$wexp" | sed 's/^/(allowed warning) /'
+		grep -E "$KMSG_BAD|$KMSG_DRV_BAD" <<< "$kexp" | sed 's/^/(known kernel warning) /')
+	if [ -n "$bad" ] && [ -s "$2" ]; then
+		expected=$(printf '%s\n%s' "$expected" "$(echo "$bad" | grep -Ef "$2")" | sed '/^$/d')
+		bad=$(echo "$bad" | grep -vEf "$2")
+	fi
+}
+
 gc573_loaded() { grep -q "^$GC573_MOD " /proc/modules; }
 gc573_bound() { [ -e "/sys/bus/pci/drivers/$GC573_MOD/$GC573_BDF" ]; }
 

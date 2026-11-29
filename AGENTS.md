@@ -142,7 +142,7 @@ Each gate passes in `gc573-dev` before the next starts.
   - build: clean kbuild, zero warnings, W=1, on every matrix VM kernel (`tools/vms/matrix-build.sh --load --dkms`).
   - checkpatch --strict clean.
   - `v4l2-compliance -d <dev> -s` 0 fail.
-  - load/unload x50, no leaks (kmemleak), no WARN/BUG in dmesg.
+  - load/unload x50, no leaks (kmemleak), no WARN/BUG in dmesg. One exception: the kernel's own PM-core warning (pm_restore_gfp_mask; upstream 35e4a69b2003f with 12ffc3b1513e, fixed by a8d51efb5929) in the steps that refuse a sleep at gc573-sleep's prepare on purpose, and only there (`tests/README.md`, `tests/kmsg-blocks.awk`).
   - capture: each supported mode × fmt, frame cadence + pattern check (PC loopback: allow +1 per channel; skip the first frame after start, see `spec/video-dma.md`).
   - hotplug + mode-change stress.
   - audio: capture, A/V drift bound.

@@ -132,6 +132,9 @@ cleanup() {
 	echo 'WARNING: CPU: [0-9]+ PID: [0-9]+ at kernel/dma/debug\.c:[0-9]+ dma_debug_device_change'
 	echo 'DMA-API: Mapped at:'
 } >> "$GC573_KMSG_ALLOW"
+# the backstop's refusal fails gc573-sleep's prepare on purpose: the
+# kernel's known warning after it is allowed there (EL10 6.12; lib.sh)
+kmsg_prepare_fail_step "stop-fault backstop"
 
 # $1: pid, $2: seconds; the process has ended
 ended() {

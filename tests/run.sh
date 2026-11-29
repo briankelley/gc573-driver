@@ -162,49 +162,6 @@ dma_entries() {
 	awk -v d="$GC573_BDF" '$2 == d' "$DMA_DBG/dump" | wc -l
 }
 
-# A kernel warning's report, from "cut here" to "end trace", is one block.
-# When its "WARNING:" line matches a line of the case's allow list that
-# itself names "WARNING:", the whole block is allowed (its message, call
-# trace and registers); otherwise each of its lines is checked as usual.
-# Prints the log with the lines of allowed blocks prefixed "A ", every
-# other line "N ". $1: the case's allow list
-warn_blocks() {
-	awk -v allow="$1" '
-		BEGIN {
-			while ((getline p < allow) > 0)
-				if (p ~ /WARNING:/)
-					pat[++np] = p
-		}
-		function allowed(s,  i) {
-			for (i = 1; i <= np; i++)
-				if (s ~ pat[i])
-					return 1
-			return 0
-		}
-		function flush(ok,  i) {
-			for (i = 1; i <= nb; i++)
-				print (ok ? "A " : "N ") blk[i]
-			nb = 0
-			inb = 0
-			okb = 0
-		}
-		index($0, "------------[ cut here ]------------") {
-			if (inb)
-				flush(0)
-			inb = 1
-		}
-		inb {
-			blk[++nb] = $0
-			if ($0 ~ /WARNING: CPU: /)
-				okb = allowed($0)
-			if (index($0, "---[ end trace "))
-				flush(okb)
-			next
-		}
-		{ print "N " $0 }
-		END { if (inb) flush(0) }'
-}
-
 # DMA-API errors in lines $1 (dma-debug's err_printk: "DMA-API: DRIVER
 # DEVICE: ..."; a PCI device's name)
 dma_error_lines() {
@@ -381,6 +338,7 @@ done
 
 dead_by=""
 lockdep_off_in=""
+known_in=""
 for c in "$@"; do
 	name=$(basename "$c" .sh)
 	echo
@@ -401,12 +359,15 @@ for c in "$@"; do
 	de0=$(dma_errors)
 	ld0=$(lockdep_state)
 	start=$(date +%s)
-	# a case lists the kernel messages it provokes on purpose (regexes)
+	# a case lists the kernel messages it provokes on purpose (regexes),
+	# and its steps that make a device's prepare fail on purpose
+	# (kmsg_prepare_fail_step)
 	GC573_KMSG_ALLOW=$(mktemp)
+	GC573_KMSG_PREPARE_FAIL=$(mktemp)
 	# a count of DMA stops left above 0, at each unload and after the case
 	# (gc573_stops_check, review R3)
 	GC573_STOPS_FILE=$(mktemp)
-	export GC573_KMSG_ALLOW GC573_KLOG_FILE GC573_STOPS_FILE
+	export GC573_KMSG_ALLOW GC573_KMSG_PREPARE_FAIL GC573_KLOG_FILE GC573_STOPS_FILE
 	bash "$c" 2>&1 | sed 's/^/  /'
 	rc=${PIPESTATUS[0]}
 	secs=$(($(date +%s) - start))
@@ -427,21 +388,19 @@ for c in "$@"; do
 	klog_print
 	v=$(echo "$klog" | sed -n 's/.*: FPGA version \([0-9a-f]*\)$/\1/p' | sort -u | tr '\n' ' ')
 	fw="$fw $v"
-	# the kernel warnings the case allows, whole; then line by line
-	marked=$(warn_blocks "$GC573_KMSG_ALLOW" <<< "$klog")
-	wexp=$(sed -n 's/^A //p' <<< "$marked")
-	bad=$(sed -n 's/^N //p' <<< "$marked" | grep -E "$KMSG_BAD|$KMSG_DRV_BAD")
-	expected=$(grep -E "$KMSG_BAD|$KMSG_DRV_BAD" <<< "$wexp" | sed 's/^/(allowed warning) /')
-	if [ -n "$bad" ] && [ -s "$GC573_KMSG_ALLOW" ]; then
-		expected=$(printf '%s\n%s' "$expected" "$(echo "$bad" | grep -Ef "$GC573_KMSG_ALLOW")" | sed '/^$/d')
-		bad=$(echo "$bad" | grep -vEf "$GC573_KMSG_ALLOW")
-	fi
+	# the kernel warnings the case allows, whole, and the kernel's known
+	# warning in the steps it names; then line by line (lib.sh)
+	kmsg_judge "$klog" "$GC573_KMSG_ALLOW" "$GC573_KMSG_PREPARE_FAIL"
 	if [ -n "$expected" ]; then
 		echo "$expected" | head -n 200 | sed 's/^/  expected: /'
 		n=$(grep -c . <<< "$expected")
 		[ "$n" -le 200 ] || echo "  expected: ... and $((n - 200)) more"
 	fi
-	rm -f "$GC573_KMSG_ALLOW"
+	if [ -n "$known" ]; then
+		echo "$known" | sed 's/^/  INFO kernel-known /'
+		known_in+=" $name"
+	fi
+	rm -f "$GC573_KMSG_ALLOW" "$GC573_KMSG_PREPARE_FAIL"
 	if [ -n "$bad" ]; then
 		echo "  -- bad kernel messages"
 		echo "$bad" | sed 's/^/  ! /'
@@ -544,5 +503,7 @@ echo "input:   ${GC573_INPUT:-none}"
 printf '%s\n' "${results[@]}"
 [ -z "$dead_by" ] ||
 	echo "NOTE: $dead_by left the card dead until reboot: reboot before the next run (in a VM: tools/vms/card-idle.sh first)"
+[ -z "$known_in" ] ||
+	echo "NOTE:$known_in: the kernel's known PM-core warning after a device prepare refused on purpose, allowed in those steps (upstream 35e4a69b2003f with 12ffc3b1513e; a8d51efb5929 drops it): see INFO kernel-known"
 echo "SUMMARY pass=$npass fail=$nfail skip=$nskip"
 [ "$nfail" = 0 ]

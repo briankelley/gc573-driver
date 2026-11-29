@@ -1,0 +1,83 @@
+# tests/kmsg-judge-check.sh on the host (Mint 22, 6.8.0-151-generic), offline: no card, no root;
+# 2026-11-29 07:02 UTC, the working tree of the commit that adds it. Exit 0.
+
+== awk: mawk (mawk 1.3.4 20240123)
+RESULT	kj-known (mawk)	PASS	(bad: 0 line(s); 1 INFO kernel-known)
+RESULT	kj-unnamed (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-step (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-warn (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at drivers/base/power/main.c:1170 dpm_prepare+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-same-file (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:48 pm_restrict_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-module (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-extra (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-other (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-rip (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-not-refused (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-prepare (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-resume-error (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-no-exit (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-log-ends (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-twice (mawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 1 INFO kernel-known)
+RESULT	kj-allow-list (mawk)	PASS	(bad: 0 line(s); 0 INFO kernel-known)
+RESULT	kj-not-allowed (mawk)	PASS	(bad: 2 line(s) ([  100.100001] WARNING: CPU: 0 PID: 7 at kernel/dma/debug.c:1036 dma_debug_device_change+0x1a/0x2b0|[  100.100003] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-case31 (mawk)	PASS	(bad: 0 line(s); 3 INFO kernel-known)
+RESULT	kj-case31-notifier (mawk)	PASS	(bad: 2 line(s) ([ 32.000004] WARNING: CPU: 2 PID: 9 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 32.000006] Call Trace:|); 3 INFO kernel-known)
+== awk: gawk (GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, ()
+RESULT	kj-known (gawk)	PASS	(bad: 0 line(s); 1 INFO kernel-known)
+RESULT	kj-unnamed (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-step (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-warn (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at drivers/base/power/main.c:1170 dpm_prepare+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-same-file (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:48 pm_restrict_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-module (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-extra (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-other (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-rip (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-not-refused (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-prepare (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-resume-error (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-no-exit (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-log-ends (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-twice (gawk)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 1 INFO kernel-known)
+RESULT	kj-allow-list (gawk)	PASS	(bad: 0 line(s); 0 INFO kernel-known)
+RESULT	kj-not-allowed (gawk)	PASS	(bad: 2 line(s) ([  100.100001] WARNING: CPU: 0 PID: 7 at kernel/dma/debug.c:1036 dma_debug_device_change+0x1a/0x2b0|[  100.100003] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-case31 (gawk)	PASS	(bad: 0 line(s); 3 INFO kernel-known)
+RESULT	kj-case31-notifier (gawk)	PASS	(bad: 2 line(s) ([ 32.000004] WARNING: CPU: 2 PID: 9 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 32.000006] Call Trace:|); 3 INFO kernel-known)
+== awk: busybox ()
+RESULT	kj-known (busybox)	PASS	(bad: 0 line(s); 1 INFO kernel-known)
+RESULT	kj-unnamed (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-step (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-warn (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at drivers/base/power/main.c:1170 dpm_prepare+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-same-file (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:48 pm_restrict_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-module (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-extra (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-chain-other (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-rip (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-not-refused (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-other-prepare (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-resume-error (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-no-exit (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-log-ends (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-twice (busybox)	PASS	(bad: 2 line(s) ([ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|); 1 INFO kernel-known)
+RESULT	kj-allow-list (busybox)	PASS	(bad: 0 line(s); 0 INFO kernel-known)
+RESULT	kj-not-allowed (busybox)	PASS	(bad: 2 line(s) ([  100.100001] WARNING: CPU: 0 PID: 7 at kernel/dma/debug.c:1036 dma_debug_device_change+0x1a/0x2b0|[  100.100003] Call Trace:|); 0 INFO kernel-known)
+RESULT	kj-case31 (busybox)	PASS	(bad: 0 line(s); 3 INFO kernel-known)
+RESULT	kj-case31-notifier (busybox)	PASS	(bad: 2 line(s) ([ 32.000004] WARNING: CPU: 2 PID: 9 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 32.000006] Call Trace:|); 3 INFO kernel-known)
+RESULT	kj-wiring	PASS	(cases 22 and 31 name their backstop steps by their marks; run.sh gives each case a steps file and judges with it)
+== re-judge: /home/brian/dev/gc573-driver/.claude/worktrees/agent-a982608b72e93b85a/tests/logs/20261129-064222_6.12.0-264.20.1.el10_3.x86_64.log: case 22's kernel log (108 lines; the log says 108), its allow list (15 regexes), its steps: stop-fault backstop|
+RESULT	kj-rejudge	PASS	(bad: 0 line(s); 1 INFO kernel-known)
+  expected: (known kernel warning) [ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0
+  expected: (known kernel warning) [ 2342.074881] Call Trace:
+  expected: [ 2339.786751] gc573 0000:07:00.0: teardown stop failed: DMA still on, DMA_RUN 0x00000002 VIP_CTRL 0x00000000
+  expected: [ 2339.787355] gc573 0000:07:00.0: teardown stop failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+  expected: [ 2339.789268] gc573 0000:07:00.0: HDMI: 0x70 bank 3 select failed: -19
+  expected: [ 2339.789700] gc573 0000:07:00.0: HDMI: sp_hpd_low row 0 failed: -19
+  expected: [ 2339.790124] gc573 0000:07:00.0: HDMI: 0x70 bank 0 select failed: -19
+  expected: [ 2342.074748] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  INFO kernel-known in step 'stop-fault backstop': WARNING at kernel/power/main.c pm_restore_gfp_mask from dpm_resume_end() in suspend_devices_and_enter(), after gc573-sleep's prepare refused the sleep, then a normal resume: the kernel's own (upstream 35e4a69b2003f with 12ffc3b1513e restore the GFP mask without a restrict after a failed device prepare; a8d51efb5929 drops the warning), allowed
+RESULT	kj-rejudge-before	PASS	(without the step, the 2 bad lines the run printed: [ 2342.074780] WARNING: CPU: 2 PID: 121095 at kernel/power/main.c:40 pm_restore_gfp_mask+0x95/0xa0|[ 2342.074881] Call Trace:|)
+SUMMARY pass=60 fail=0
+
+# Controls: the same check with GC573_TESTS at a broken copy of tests/kmsg-blocks.awk; each must fail
+# control A, no allowance at all (what HEAD judged): exit 1, SUMMARY pass=47 fail=13; failing: kj-case31 kj-case31-notifier kj-known kj-rejudge kj-twice
+# control B, the warning allowed wherever it comes (no step, no refusal before it): exit 1, SUMMARY pass=41 fail=19; failing: kj-case31-notifier kj-not-refused kj-other-prepare kj-other-step kj-rejudge-before kj-twice kj-unnamed
+# control C, any pm_restore_gfp_mask warning (no RIP or call-trace check): exit 1, SUMMARY pass=48 fail=12; failing: kj-chain-extra kj-chain-module kj-chain-other kj-rip
+# control D, the window's end not judged (no "PM: suspend exit" needed, errors after the warning ignored): exit 1, SUMMARY pass=51 fail=9; failing: kj-log-ends kj-no-exit kj-resume-error
