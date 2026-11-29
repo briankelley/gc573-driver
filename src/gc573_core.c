@@ -17,7 +17,8 @@
  * vectors, the DMA memory the card itself uses (audio buffers, the dummy
  * list), unmap BAR0, pcim's disable (the device stays enabled: the
  * driver's own enable), a dead card's INTx off, the probe's runtime PM
- * reference (kept for a dead card), and last the v4l2_device reference.
+ * reference (kept for a dead card), the card's place in the list the
+ * sleep backstop walks, and last the v4l2_device reference.
  * No DMA memory goes back before the engines were stopped, and
  * bus mastering never goes off: a probe that finds it off knows another
  * owner turned it off, maybe under running DMA (spec/pci.md). After a
@@ -33,12 +34,15 @@
 #include <linux/dma-mapping.h>
 #include <linux/interrupt.h>
 #include <linux/ktime.h>
+#include <linux/list.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/notifier.h>
 #include <linux/pci.h>
+#include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/suspend.h>
 
 #include "compat.h"
@@ -85,6 +89,18 @@ static bool exp_probe_armed;
 module_param_unsafe(exp_probe_armed, bool, 0644);
 MODULE_PARM_DESC(exp_probe_armed,
 		 "Test only; setting it taints the kernel. The probe's read of DMA_RUN before it stops the engines shows the audio DMA on, as a previous owner could leave it; the card itself is idle. Read at each probe (0: off)");
+
+/*
+ * Tests only (tests/cases/31-sleep-backstop.sh, 28-sleep-guard.sh): the
+ * sleep backstop alone decides, on simulated state (gc573_sleep_prepare()),
+ * and an audio stop's count is left to a settle (GC573_EXP_PM_*). The
+ * cards stay idle, so a sleep the backstop let through by mistake would
+ * suspend idle cards only
+ */
+unsigned int gc573_exp_pm;
+module_param_named_unsafe(exp_pm, gc573_exp_pm, uint, 0644);
+MODULE_PARM_DESC(exp_pm,
+		 "Test only; setting it taints the kernel. Bit 0: the PM notifiers let every system sleep through, so that the sleep backstop (the gc573-sleep device's prepare) alone refuses one. Bits 1 to 3: the notifiers and the backstop find a video stream on (bit 1) or an audio stream on (bit 2) on every card bound or probing, and one DMA stop more not confirmed (bit 3). Nothing on the cards changes. Bit 4: an audio stop's INT bit 4 does not end its count, which is then left to the stop's sync or a sleep's settle (DMA_RUN read). Read at each sleep and each INT bit 4 (0: off)");
 
 /*
  * Tests only (tests/cases/29-intx.sh, bare metal): the card's INTx is
@@ -318,12 +334,14 @@ static struct pci_driver gc573_pci_driver;
 /*
  * DMA stops whose verdict is not in yet, every card's (final review F2):
  * the probe's (gc573_hw_stop_engines()), the teardown's (gc573_dma_stop())
- * and an audio stop from its write until INT bit 4 or its sync
- * (gc573_audio.c). gc573_pm_dead_notify() refuses a system sleep
- * meanwhile, also where no card's own notifier is there to (a probe, an
- * unbind): a stop that fails leaves the card dead, and a suspend would
- * turn its bus mastering off. Each counts from before its first write to
- * after its verdict.
+ * and an audio stop from its write until INT bit 4, its sync or a settle
+ * (gc573_audio.c). gc573_pm_dead_notify() and the sleep backstop
+ * (gc573_sleep_prepare()) refuse a system sleep meanwhile, also where no
+ * card's own notifier is there to (a probe, an unbind): a stop that fails
+ * leaves the card dead, and a suspend would turn its bus mastering off.
+ * Each counts from before its first write to after its verdict. Read only
+ * in debugfs, gc573/stops (review R3: the tests check it is 0 after each
+ * case).
  */
 static atomic_t gc573_stops = ATOMIC_INIT(0);
 
@@ -338,6 +356,24 @@ void gc573_stop_end(void)
 	smp_mb__before_atomic();
 	atomic_dec(&gc573_stops);
 }
+
+/* The count as a system sleep sees it: exp_pm bit 3 adds one */
+static int gc573_stops_now(unsigned int test)
+{
+	return atomic_read_acquire(&gc573_stops) +
+	       !!(test & GC573_EXP_PM_STOP);
+}
+
+/*
+ * Every card from its probe's start to its teardown's end (review R1),
+ * dead or not: what the sleep backstop and gc573_pm_dead_notify() walk.
+ * The card's own notifier comes later in the probe, and a sleep whose
+ * notifiers ran before it does not see its streams. The struct outlives
+ * its place here (gc573_card_leave() runs before the last v4l2_device
+ * reference goes)
+ */
+static LIST_HEAD(gc573_cards);
+static DEFINE_MUTEX(gc573_cards_lock);
 
 /*
  * The probe's decision at its start, from reads alone, logged with what
@@ -619,8 +655,9 @@ static int gc573_hw_init(struct gc573 *gc)
 }
 
 /*
- * The cards whose DMA stop could not be confirmed in this boot
- * (gc573_card_dead()), by PCI domain, bus and function: never probed
+ * The cards whose DMA stop could not be confirmed in this boot, or that
+ * were refused at the probe's start (gc573_card_dead(),
+ * gc573_entry_dead()), by PCI domain, bus and function: never probed
  * again, also not as a new pci_dev after a remove and rescan. Once one is
  * here the module stays loaded, and with it this record.
  */
@@ -662,6 +699,16 @@ static void gc573_dead_add(struct pci_dev *pdev)
 	mutex_unlock(&gc573_dead_lock);
 }
 
+static unsigned int gc573_dead_count(void)
+{
+	unsigned int n;
+
+	mutex_lock(&gc573_dead_lock);
+	n = gc573_ndead;
+	mutex_unlock(&gc573_dead_lock);
+	return n;
+}
+
 static int gc573_dead_cards_get(char *buf, const struct kernel_param *kp)
 {
 	unsigned int i;
@@ -688,7 +735,7 @@ static const struct kernel_param_ops gc573_dead_cards_ops = {
 };
 module_param_cb(dead_cards, &gc573_dead_cards_ops, NULL, 0444);
 MODULE_PARM_DESC(dead_cards,
-		 "Read only: the cards (PCI addresses) whose DMA stop could not be confirmed in this boot. Each keeps bus mastering and the memory it was given, and gets no driver, until reboot");
+		 "Read only: the cards (PCI addresses) whose DMA stop could not be confirmed in this boot, or that were refused at the probe's start (bus mastering off after a bring-up). Each keeps bus mastering as it is and any memory it was given, and gets no driver, until reboot");
 
 /*
  * The card's DMA may still run (spec/pci.md): leave the card as it is
@@ -729,8 +776,14 @@ static void gc573_card_dead(struct gc573 *gc, const char *why, bool locked)
 	WRITE_ONCE(gc->dma_dead, true);
 	WRITE_ONCE(gc->vid.dead, true);
 	WRITE_ONCE(gc->hdmi.polling, false);
+	/*
+	 * Never fails (review of the R fixes, S2): the probe's own enable is
+	 * there, and the sysfs enable file refuses while a driver is bound.
+	 * It makes root write 0 twice to a dead card's enable file, after the
+	 * unbind, before the PCI core turns its bus mastering off
+	 */
 	if (pci_enable_device(pdev))
-		dev_err(&pdev->dev, "cannot keep the device enabled: its teardown will turn bus mastering off\n");
+		dev_err(&pdev->dev, "cannot take a second enable: after the unbind, one write of 0 to the card's sysfs enable file would turn bus mastering off\n");
 	/*
 	 * Never put: no runtime suspend, of it or of the port above it. A
 	 * card already counted suspended is resumed (final review F4)
@@ -742,7 +795,8 @@ static void gc573_card_dead(struct gc573 *gc, const char *why, bool locked)
 	 * A system sleep whose notifiers already ran (final review F2): its
 	 * freezer and the device suspend after it stop at a wakeup event. One
 	 * that comes between the notifiers and freeze_processes(), which
-	 * clears such events, goes unseen (spec/open-questions.md #44)
+	 * clears such events, goes unseen there; the sleep backstop refuses
+	 * that sleep at its prepare (gc573_sleep_prepare(); open question 44)
 	 */
 	pm_system_wakeup();
 	__module_get(THIS_MODULE);
@@ -984,7 +1038,7 @@ static void gc573_v4l2_put(void *data)
 }
 
 /*
- * Devres, the teardown's last but one action: the runtime PM reference
+ * Devres, the teardown's last but two action: the runtime PM reference
  * the probe took (gc573_probe()), put once every stop is done and
  * confirmed. Never for a dead card (gc573_card_dead() takes one more).
  */
@@ -1024,13 +1078,45 @@ static void gc573_dead_intx(void *data)
  * that while its DMA may run. So no sleep while a stream is on, and from
  * the notice of one to its end no stream starts. An idle card sleeps as
  * the core has it (and needs a rebind or a reboot after a sleep that cut
- * its power). Cards whose stop failed: gc573_pm_dead_notify(), and here
- * too, for one whose stop fails while that notifier runs.
+ * its power). Three guards refuse a sleep:
+ * - gc573_pm_dead_notify(), from the module's load to its unload: a card
+ *   dead, or a stop whose verdict is not in;
+ * - gc573_pm_notify(), each card's, from before the card's nodes exist:
+ *   its streams; and it keeps new ones from starting until the sleep ends;
+ * - the sleep backstop, gc573_sleep_prepare(): all of that again, after
+ *   the freezer, for what the notifiers could not see (review R1, R2).
  */
+
+/*
+ * Why @gc must not go to sleep now, or NULL; vid.lock and aud.lock held.
+ * @test: exp_pm
+ */
+static const char *gc573_sleep_busy(struct gc573 *gc, unsigned int test)
+{
+	/*
+	 * A stop that failed under vid.lock while gc573_pm_dead_notify(),
+	 * which runs first, found no card dead yet: the stream is off by now
+	 */
+	if (READ_ONCE(gc->dma_dead))
+		return "the card did not confirm its DMA stopped";
+	if (vb2_is_streaming(&gc->vid.queue))
+		return "a video stream is on";
+	if (gc->aud.running)
+		return "an audio stream is on";
+	if (gc573_audio_stop_unconfirmed(gc))
+		return "an audio stop is not confirmed (no INT bit 4, the audio DMA still on)";
+	if (test & GC573_EXP_PM_VIDEO)
+		return "exp_pm: a video stream counts as on";
+	if (test & GC573_EXP_PM_AUDIO)
+		return "exp_pm: an audio stream counts as on";
+	return NULL;
+}
+
 static int gc573_pm_notify(struct notifier_block *nb, unsigned long action,
 			   void *data)
 {
 	struct gc573 *gc = container_of(nb, struct gc573, pm_nb);
+	unsigned int test = READ_ONCE(gc573_exp_pm);
 	const char *busy = NULL;
 	bool sleeping;
 
@@ -1038,6 +1124,9 @@ static int gc573_pm_notify(struct notifier_block *nb, unsigned long action,
 	case PM_SUSPEND_PREPARE:
 	case PM_HIBERNATION_PREPARE:
 	case PM_RESTORE_PREPARE:
+		/* tests only: the backstop alone decides */
+		if (test & GC573_EXP_PM_NOTIFY_OFF)
+			return NOTIFY_DONE;
 		sleeping = true;
 		break;
 	case PM_POST_SUSPEND:
@@ -1050,19 +1139,9 @@ static int gc573_pm_notify(struct notifier_block *nb, unsigned long action,
 	}
 	mutex_lock(&gc->vid.lock);
 	spin_lock_irq(&gc->aud.lock);
-	/*
-	 * A stop that failed under vid.lock while gc573_pm_dead_notify(),
-	 * which runs first, found no card dead yet: the stream is off by now
-	 */
-	if (sleeping && READ_ONCE(gc->dma_dead))
-		busy = "the card did not confirm its DMA stopped";
-	else if (sleeping && vb2_is_streaming(&gc->vid.queue))
-		busy = "a video stream is on";
-	else if (sleeping && gc->aud.running)
-		busy = "an audio stream is on";
-	else if (sleeping && gc573_audio_stop_unconfirmed(gc))
-		busy = "an audio stop is not confirmed (no INT bit 4, the audio DMA still on)";
-	else
+	if (sleeping)
+		busy = gc573_sleep_busy(gc, test);
+	if (!busy)
 		gc->sleeping = sleeping;
 	spin_unlock_irq(&gc->aud.lock);
 	mutex_unlock(&gc->vid.lock);
@@ -1073,35 +1152,67 @@ static int gc573_pm_notify(struct notifier_block *nb, unsigned long action,
 	return notifier_from_errno(-EBUSY);
 }
 
+/* Counted audio stops INT bit 4 did not end, found confirmed (review R3) */
+static void gc573_cards_settle(void)
+{
+	struct gc573 *gc;
+
+	mutex_lock(&gc573_cards_lock);
+	list_for_each_entry(gc, &gc573_cards, node)
+		gc573_audio_stop_settle(gc);
+	mutex_unlock(&gc573_cards_lock);
+}
+
 /*
- * Every card's, from the module's load to its unload: a card dead, or a
- * stop whose verdict is not in (gc573_stops: in a probe or an unbind no
- * card's own notifier is there). A death after this ran calls
- * pm_system_wakeup() (gc573_card_dead()).
+ * The refusals no card's look is needed for: a card dead, or a stop whose
+ * verdict is not in. -EBUSY with the reason in @why, or 0. @test: exp_pm
  */
-static int gc573_pm_dead_notify(struct notifier_block *nb,
-				unsigned long action, void *data)
+static int gc573_sleep_refusal(unsigned int test, char *why, size_t len)
 {
 	unsigned int n;
 	int stops;
 
+	/* the count first: a stop's death is recorded before its count drops */
+	stops = gc573_stops_now(test);
+	n = gc573_dead_count();
+	if (n) {
+		snprintf(why, len,
+			 "%u card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first",
+			 n);
+		return -EBUSY;
+	}
+	if (stops <= 0)
+		return 0;
+	snprintf(why, len,
+		 "%d DMA stop(s) not confirmed yet (a probe, an unbind or an audio stop), and if one fails, the PCI core would turn bus mastering off under the card's DMA; try again in a moment",
+		 stops);
+	return -EBUSY;
+}
+
+/*
+ * Every card's, from the module's load to its unload: a card dead, or a
+ * stop whose verdict is not in (gc573_stops: in a probe or an unbind no
+ * card's own notifier is there). A death after this ran calls
+ * pm_system_wakeup() (gc573_card_dead()), and the backstop sees it.
+ */
+static int gc573_pm_dead_notify(struct notifier_block *nb,
+				unsigned long action, void *data)
+{
+	unsigned int test = READ_ONCE(gc573_exp_pm);
+	char why[256];
+
 	if (action != PM_SUSPEND_PREPARE && action != PM_HIBERNATION_PREPARE &&
 	    action != PM_RESTORE_PREPARE)
 		return NOTIFY_DONE;
-	/* the count first: a stop's death is recorded before its count drops */
-	stops = atomic_read_acquire(&gc573_stops);
-	mutex_lock(&gc573_dead_lock);
-	n = gc573_ndead;
-	mutex_unlock(&gc573_dead_lock);
-	if (n) {
-		pr_warn("%s: system sleep refused: %u card(s) did not confirm their DMA stopped (dead_cards), and the PCI core would turn bus mastering off; reboot first\n",
-			KBUILD_MODNAME, n);
-		return notifier_from_errno(-EBUSY);
-	}
-	if (stops <= 0)
+	if (test & GC573_EXP_PM_NOTIFY_OFF) {
+		pr_warn("%s: exp_pm %#x: the PM notifiers let this system sleep through, and the sleep backstop alone decides\n",
+			KBUILD_MODNAME, test);
 		return NOTIFY_DONE;
-	pr_warn("%s: system sleep refused: %d DMA stop(s) not confirmed yet (a probe, an unbind or an audio stop), and if one fails, the PCI core would turn bus mastering off under the card's DMA; try again in a moment\n",
-		KBUILD_MODNAME, stops);
+	}
+	gc573_cards_settle();
+	if (!gc573_sleep_refusal(test, why, sizeof(why)))
+		return NOTIFY_DONE;
+	pr_warn("%s: system sleep refused: %s\n", KBUILD_MODNAME, why);
 	return notifier_from_errno(-EBUSY);
 }
 
@@ -1114,6 +1225,103 @@ static void gc573_pm_unregister(void *data)
 	struct gc573 *gc = data;
 
 	unregister_pm_notifier(&gc->pm_nb);
+}
+
+/*
+ * The sleep backstop (review R1, R2), the prepare of a device of the
+ * module's own (gc573-sleep). The PM core calls every device's prepare
+ * after the freezer, once the probes under way have ended, and before any
+ * device's suspend or freeze callback (dpm_prepare()), where the PCI core
+ * would turn a card's bus mastering off; an error ends the sleep there.
+ * The notifiers refuse earlier and say why. This refuses what they could
+ * not see: a card whose own notifier came after the chain ran (its nodes
+ * appear before the freezer, and a program can start a stream), and a
+ * death or a stop after the notifiers (under hibernation the filesystems'
+ * sync between the two leaves seconds). User space is frozen and probing
+ * blocked by now, so what this finds holds until the sleep ends.
+ */
+static int gc573_sleep_prepare(struct device *dev)
+{
+	unsigned int test = READ_ONCE(gc573_exp_pm);
+	const char *busy = NULL;
+	char card[32] = "";
+	struct gc573 *gc;
+	char why[256];
+
+	mutex_lock(&gc573_cards_lock);
+	list_for_each_entry(gc, &gc573_cards, node) {
+		gc573_audio_stop_settle(gc);
+		mutex_lock(&gc->vid.lock);
+		spin_lock_irq(&gc->aud.lock);
+		busy = gc573_sleep_busy(gc, test);
+		spin_unlock_irq(&gc->aud.lock);
+		mutex_unlock(&gc->vid.lock);
+		if (busy) {
+			strscpy(card, pci_name(gc->pdev), sizeof(card));
+			break;
+		}
+	}
+	mutex_unlock(&gc573_cards_lock);
+	if (busy) {
+		dev_warn(dev, "system sleep refused: card %s: %s, and the PCI core would turn bus mastering off under its DMA\n",
+			 card, busy);
+		return -EBUSY;
+	}
+	/*
+	 * -EBUSY, not -EAGAIN: on -EAGAIN dpm_prepare() calls this prepare
+	 * again at once, so a reason that lasts would spin there, not end the
+	 * sleep
+	 */
+	if (!gc573_sleep_refusal(test, why, sizeof(why)))
+		return 0;
+	dev_warn(dev, "system sleep refused: %s\n", why);
+	return -EBUSY;
+}
+
+static const struct dev_pm_ops gc573_sleep_pm = {
+	.prepare = gc573_sleep_prepare,
+};
+
+static const struct platform_device_id gc573_sleep_ids[] = {
+	{ .name = "gc573-sleep" },
+	{ }
+};
+
+/* bound at the module's load, never unbound (platform_driver_probe()) */
+static struct platform_driver gc573_sleep_driver = {
+	.driver = {
+		.name	= KBUILD_MODNAME,
+		.pm	= &gc573_sleep_pm,
+	},
+	.id_table	= gc573_sleep_ids,
+};
+
+static struct platform_device *gc573_sleep_dev;
+
+static int __init gc573_sleep_probe(struct platform_device *pdev)
+{
+	return 0;
+}
+
+/* gc573_cards, from the probe's start (review R1) */
+static void gc573_card_join(struct gc573 *gc)
+{
+	mutex_lock(&gc573_cards_lock);
+	list_add_tail(&gc->node, &gc573_cards);
+	mutex_unlock(&gc573_cards_lock);
+}
+
+/*
+ * Devres, the teardown's last but one action: out of gc573_cards, with
+ * every stop done, before the last reference to the struct can go
+ */
+static void gc573_card_leave(void *data)
+{
+	struct gc573 *gc = data;
+
+	mutex_lock(&gc573_cards_lock);
+	list_del(&gc->node);
+	mutex_unlock(&gc573_cards_lock);
 }
 
 static void gc573_debugfs_remove(void *data)
@@ -1147,7 +1355,7 @@ static int gc573_probe(struct pci_dev *pdev, const struct pci_device_id *id)
 	int ret;
 
 	if (gc573_dead_has(pdev)) {
-		dev_err(dev, "this card did not confirm its DMA stopped earlier in this boot: not used; reboot before using the card again\n");
+		dev_err(dev, "this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start (bus mastering off after a bring-up): not used; reboot before using the card again\n");
 		return -ENODEV;
 	}
 
@@ -1171,6 +1379,11 @@ static int gc573_probe(struct pci_dev *pdev, const struct pci_device_id *id)
 		return dev_err_probe(dev, ret, "cannot register v4l2 device\n");
 	}
 	ret = devm_add_action_or_reset(dev, gc573_v4l2_put, gc);
+	if (ret)
+		return ret;
+	/* the sleep backstop sees this card from here (review R1) */
+	gc573_card_join(gc);
+	ret = devm_add_action_or_reset(dev, gc573_card_leave, gc);
 	if (ret)
 		return ret;
 	/*
@@ -1303,15 +1516,11 @@ static int gc573_probe(struct pci_dev *pdev, const struct pci_device_id *id)
 	if (ret)
 		return dev_err_probe(dev, ret, "HDMI front-end bring-up failed\n");
 
-	ret = gc573_video_init(gc);
-	if (ret)
-		return dev_err_probe(dev, ret, "cannot register video device\n");
-
-	ret = gc573_audio_init(gc);
-	if (ret)
-		return dev_err_probe(dev, ret, "cannot register sound card\n");
-
-	/* no system sleep while a stream runs: gc573_pm_notify() */
+	/*
+	 * No system sleep while a stream runs, and no start during one
+	 * (gc573_pm_notify()): there before the nodes are (review R1), and so
+	 * gone only after them
+	 */
 	gc->pm_nb.notifier_call = gc573_pm_notify;
 	ret = register_pm_notifier(&gc->pm_nb);
 	if (ret)
@@ -1319,6 +1528,14 @@ static int gc573_probe(struct pci_dev *pdev, const struct pci_device_id *id)
 	ret = devm_add_action_or_reset(dev, gc573_pm_unregister, gc);
 	if (ret)
 		return ret;
+
+	ret = gc573_video_init(gc);
+	if (ret)
+		return dev_err_probe(dev, ret, "cannot register video device\n");
+
+	ret = gc573_audio_init(gc);
+	if (ret)
+		return dev_err_probe(dev, ret, "cannot register sound card\n");
 
 	/* polling stops before the video device goes (devres order) */
 	ret = gc573_hdmi_start(gc);
@@ -1361,16 +1578,43 @@ static struct pci_driver gc573_pci_driver = {
 	.shutdown	= gc573_shutdown,
 };
 
+static struct dentry *gc573_debugfs_root;
+
 static int __init gc573_init(void)
 {
 	int ret;
 
+	gc573_debugfs_root = debugfs_create_dir(KBUILD_MODNAME, NULL);
+	debugfs_create_atomic_t("stops", 0444, gc573_debugfs_root,
+				&gc573_stops);
+	/* the sleep guards before any card can probe */
+	gc573_sleep_dev = platform_device_register_simple("gc573-sleep",
+							  PLATFORM_DEVID_NONE,
+							  NULL, 0);
+	if (IS_ERR(gc573_sleep_dev)) {
+		ret = PTR_ERR(gc573_sleep_dev);
+		goto err_debugfs;
+	}
+	/* -ENODEV unless it bound: the backstop is there or no module */
+	ret = platform_driver_probe(&gc573_sleep_driver, gc573_sleep_probe);
+	if (ret)
+		goto err_sleep_dev;
 	ret = register_pm_notifier(&gc573_pm_dead_nb);
 	if (ret)
-		return ret;
+		goto err_sleep_drv;
 	ret = pci_register_driver(&gc573_pci_driver);
 	if (ret)
-		unregister_pm_notifier(&gc573_pm_dead_nb);
+		goto err_nb;
+	return 0;
+
+err_nb:
+	unregister_pm_notifier(&gc573_pm_dead_nb);
+err_sleep_drv:
+	platform_driver_unregister(&gc573_sleep_driver);
+err_sleep_dev:
+	platform_device_unregister(gc573_sleep_dev);
+err_debugfs:
+	debugfs_remove_recursive(gc573_debugfs_root);
 	return ret;
 }
 module_init(gc573_init);
@@ -1379,6 +1623,9 @@ static void __exit gc573_exit(void)
 {
 	pci_unregister_driver(&gc573_pci_driver);
 	unregister_pm_notifier(&gc573_pm_dead_nb);
+	platform_driver_unregister(&gc573_sleep_driver);
+	platform_device_unregister(gc573_sleep_dev);
+	debugfs_remove_recursive(gc573_debugfs_root);
 }
 module_exit(gc573_exit);
 

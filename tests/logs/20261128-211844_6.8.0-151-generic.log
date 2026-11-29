@@ -1,0 +1,79 @@
+# GC573 regression suite
+date:    2026-11-28 21:18:43 UTC
+host:    gc573-dev
+kernel:  6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026
+debug:   KASAN= PROVE_LOCKING= DEBUG_KMEMLEAK= DMA_API_DEBUG= DEBUG_ATOMIC_SLEEP=
+card:    07:00.0 Multimedia video controller [0400]: Avermedia Technologies Inc Device [1461:0054]
+         subsystem 1461:5730
+module:  /home/dev/gc573-driver/gc573.ko srcversion 8E59191AD65F4FA74B5ED52
+rev:     2f7706072a5d
+input:   none
+checks:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+
+## 30-probe-entry
+  unbound: bus mastering on, PCI enable count 1, BAR0 DMA_RUN 0x00000000 VIP_CTRL 0x00000000, RESET 0x00000309
+  ones: bind refused (No such device)
+    | [   13.077839] Setting dangerous option exp_mmio_ones - tainting kernel
+    | [   13.082335] gc573 0000:07:00.0: exp_mmio_ones 1: register reads return all-ones from now on
+    | [   13.082338] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0xffffffff, GPIO 0xffffffff, VERSION ffffffff, DMA_RUN 0xffffffff, VIP_CTRL 0xffffffff: dead until reboot, nothing written: the card does not answer
+    | [   13.082340] gc573 0000:07:00.0: the card does not answer (VERSION ffffffff DMA_RUN 0xffffffff VIP_CTRL 0xffffffff RESET 0xffffffff): its DMA may run; nothing is written to the card
+    | [   13.083264] gc573 0000:07:00.0: the card does not answer at the probe's start: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+    | [   13.084124] Setting dangerous option exp_mmio_ones - tainting kernel
+  dead: PCI enable count 2, bus mastering on, in dead_cards
+  rmmod refused: rmmod: ERROR: Module gc573 is in use
+  bind refused: No such device
+  runtime PM, control auto: the card active, its port 0000:00:02.6 active (control on)
+  INTx: PCI_COMMAND 0407 (INTx Disable 1), PCI_STATUS 0010 (interrupt status 0); line 22:  0 0 0 0 IO-APIC 22-fasteoi virtio4
+  system sleep refused: /home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy
+  BAR0 (past the driver): DMA_RUN 0x00000000 VIP_CTRL 0x00000000
+  ones: the card is dead until reboot, bus mastering on as the probe found it
+  the case left card(s) 0000:07:00.0 dead until reboot: gc573 stays loaded, and the cases after it SKIP
+  -- kernel log (28 lines)
+  | [   12.251873] mc: Linux media interface: v0.10
+  | [   12.258638] videodev: Linux video capture interface: v2.00
+  | [   12.262312] gc573: loading out-of-tree module taints kernel.
+  | [   12.262324] gc573: module verification failed: signature and/or required key missing - tainting kernel
+  | [   12.263837] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000001, GPIO 0x0001f850, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [   12.370161] gc573 0000:07:00.0: using MSI, irq 60
+  | [   12.370173] gc573 0000:07:00.0: FPGA version 20200811
+  | [   12.501136] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [   12.502320] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [   12.604173] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [   12.604878] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [   12.704622] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [   12.845258] gc573 0000:07:00.0: video device video0
+  | [   12.845326] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [   12.862175] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [   13.077703] gc573-test: 1795900724938227015-21336 probe-entry ones
+  | [   13.077839] Setting dangerous option exp_mmio_ones - tainting kernel
+  | [   13.082335] gc573 0000:07:00.0: exp_mmio_ones 1: register reads return all-ones from now on
+  | [   13.082338] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0xffffffff, GPIO 0xffffffff, VERSION ffffffff, DMA_RUN 0xffffffff, VIP_CTRL 0xffffffff: dead until reboot, nothing written: the card does not answer
+  | [   13.082340] gc573 0000:07:00.0: the card does not answer (VERSION ffffffff DMA_RUN 0xffffffff VIP_CTRL 0xffffffff RESET 0xffffffff): its DMA may run; nothing is written to the card
+  | [   13.083264] gc573 0000:07:00.0: the card does not answer at the probe's start: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+  | [   13.084124] Setting dangerous option exp_mmio_ones - tainting kernel
+  | [   15.183189] PM: suspend entry (s2idle)
+  | [   15.214897] Filesystems sync: 0.031 seconds
+  | [   15.215185] gc573: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  | [   15.215192] random: crng reseeded on system resumption
+  | [   15.215195] PM: suspend exit
+  | [   15.221529] Setting dangerous option exp_mmio_ones - tainting kernel
+RESULT 30-probe-entry       PASS (3s)
+
+## kmemleak (whole suite)
+  kmemleak not available on this kernel
+RESULT kmemleak             SKIP 
+
+## debug checkers (whole suite)
+  before: lockdep debug_locks=-, DMA-API error_count=- disabled=-
+  after:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+
+## summary
+kernel:  6.8.0-151-generic
+card fw: 20200811 
+input:   none
+RESULT 30-probe-entry       PASS (3s)
+RESULT kmemleak             SKIP 
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+NOTE: 30-probe-entry left the card dead until reboot: reboot before the next run (in a VM: tools/vms/card-idle.sh first)
+SUMMARY pass=1 fail=0 skip=2

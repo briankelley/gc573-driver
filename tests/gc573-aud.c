@@ -28,7 +28,10 @@
  *   -P         with -V, the picture of avsync.sh --pattern and show.sh
  *              --counter (tools/testsrc/counter-graph.sh): y is the mean
  *              luma of the flash box, and "c=N" the frame counter, -1 when
- *              a bit is neither black nor white (a torn or blended frame)
+ *              a bit is neither black nor white (a torn or blended frame);
+ *              then also "ct=N cb=N", the counter from the top and from
+ *              the bottom rows of the bits (-1 where a bit is grey there
+ *              too): the two frames a torn one holds, top and bottom
  *   -x SECS   on an overrun (-EPIPE) recover and go on, at most SECS
  *              apart, instead of failing at once
  *   -s SECS    stop/start: drop and restart the stream every SECS; each
@@ -161,23 +164,43 @@ static unsigned int box_luma(const uint8_t *p, unsigned int x0,
  * bit k a square of B = H/27 pixels at x = W/16 + k * 3B/2, y = 4H/5 +
  * (H/5 - B)/2, read B/4 inside its edges; the flash box from 11W/16 to
  * 15W/16 on the same rows. Returns the counter, or -1 if a bit is neither
- * black nor white; *flash: the box's mean luma
+ * black nor white; *flash: the box's mean luma. With -1, *top and *bottom
+ * get the counter from the bits' first and last 4 rows read (-1 where a
+ * bit is grey there too): a frame torn across the bits holds two source
+ * frames, the scanout's older one above the newer (bottom - top = 1); a
+ * buffer the card wrote into after its dequeue would hold the newer one
+ * above (the DMA writes from the top)
  */
-static int read_counter(const uint8_t *p, unsigned int *flash)
+static int read_bits(const uint8_t *p, unsigned int ya, unsigned int yb)
 {
 	unsigned int b = vh / 27, step = b * 3 / 2, x0 = vw / 16, q = b / 4;
-	unsigned int y0 = vh * 4 / 5 + (vh - vh * 4 / 5 - b) / 2;
 	int k, c = 0;
 
-	*flash = box_luma(p, vw * 11 / 16 + 2 * q, y0, vw * 15 / 16 - 2 * q,
-			  y0 + b);
 	for (k = 0; k < 16; k++) {
-		unsigned int y = box_luma(p, x0 + k * step + q, y0 + q,
-					  x0 + k * step + b - q, y0 + b - q);
+		unsigned int y = box_luma(p, x0 + k * step + q, ya,
+					  x0 + k * step + b - q, yb);
 
 		if (y >= 64 && y <= 192)
 			return -1;
 		c |= (y > 128) << k;
+	}
+	return c;
+}
+
+static int read_counter(const uint8_t *p, unsigned int *flash, int *top,
+			int *bottom)
+{
+	unsigned int b = vh / 27, q = b / 4;
+	unsigned int y0 = vh * 4 / 5 + (vh - vh * 4 / 5 - b) / 2;
+	int c;
+
+	*flash = box_luma(p, vw * 11 / 16 + 2 * q, y0, vw * 15 / 16 - 2 * q,
+			  y0 + b);
+	c = read_bits(p, y0 + q, y0 + b - q);
+	*top = *bottom = c;
+	if (c < 0) {
+		*top = read_bits(p, y0 + q, y0 + q + 4);
+		*bottom = read_bits(p, y0 + b - q - 4, y0 + b - q);
 	}
 	return c;
 }
@@ -204,10 +227,14 @@ static int video_service(void)
 		ts = b.timestamp.tv_sec * 1000000000ull +
 		     b.timestamp.tv_usec * 1000ull;
 		if (pattern) {
-			int c = read_counter(p, &y);
+			int top, bottom, c = read_counter(p, &y, &top, &bottom);
 
-			printf("V seq=%u ts_ns=%llu y=%u c=%d\n", b.sequence,
-			       ts, y, c);
+			if (c < 0)
+				printf("V seq=%u ts_ns=%llu y=%u c=%d ct=%d cb=%d\n",
+				       b.sequence, ts, y, c, top, bottom);
+			else
+				printf("V seq=%u ts_ns=%llu y=%u c=%d\n",
+				       b.sequence, ts, y, c);
 		} else {
 			for (y = 0; y < 9; y++)
 				for (x = 0; x < 16; x++)

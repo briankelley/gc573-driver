@@ -1,0 +1,525 @@
+# GC573 live-input suite (PC loopback)
+date:    2026-11-29 08:26:39 UTC
+vm:      gc573-ubuntu2604, kernel 7.0.0-44-generic
+rev:     b15354146e07
+source:  host brian-intel DVI-D-0, NVIDIA GeForce GT 710, 470.256.02
+steps:   drvsoak
+module:  srcversion E6A694EE6E9A7ABA4A718C9 loaded, E6A694EE6E9A7ABA4A718C9 in ~/gc573-driver, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+
+## drvsoak
+  drvsoak: 1800 s from 08:26:39 UTC, 10 segments of 180 s; rotation sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default
+  -- segment 0 at +0 s: start, from 1920x1080@60 with the default EDID
+RESULT ds0-start-relock           PASS (locked in 1920x1080@60 2611 ms after the step and held 2 s; budget 20 s)
+  INFO ds0-start-recheck lock-time checks +1, re-entries +0
+RESULT ds0-start-settle           PASS (look 1 of 12 s, 12 s in: settled: 602 frames from 1.05 s to 11.07 s with every step +1; before them 2 repeats, 2 skips, 0 steps back, 0 sequence gaps, 2 unreadable)
+RESULT ds0-start-capture          PASS (147 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7056000 secs=146.986 rate=48001.316 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds0-start.txt in the VM (the capture's A and V lines)
+RESULT ds0-start-duration         PASS (147.0 s, 7056000 frames, minimum 139 s)
+RESULT ds0-start-xruns            PASS (0 overruns)
+RESULT ds0-start-rate             PASS (48001.316 Hz against CLOCK_MONOTONIC, +27.4 ppm)
+RESULT ds0-start-gaps             PASS (per-second medians move <= 0.09 ms from one second to the next; within 0.14 ms of one line over the run; single reads within 2.24 ms of it; 14700 reads)
+RESULT ds0-start-bursts           PASS (147 in 147.0 s)
+RESULT ds0-start-channels         PASS (left 999.8 Hz, right 2000.2 Hz over 147 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds0-start-video            PASS (8817 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds0-start-exact            PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8817 frames at 60.00158 Hz)
+RESULT ds0-start-avsync           PASS (147 flashes over 2.4 min: offset +35.058 ms (std 0.044, min +34.938, max +35.136), drift -0.0029 ms/min = -0.007 ms over the run, residual <= 0.117 ms)
+  INFO counter   8817 frames, 13 unreadable; steps from one frame to the next (step: count) 0: 19, 1: 8751, 2: 20; 19 repeated, 20 source frames never captured
+  INFO flashes   every 60 frames, 147 between the first and last frame: 146 captured once, 0 twice, 0 more often, 1 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      13 frames with an unreadable counter, 13 with both parts read: bottom - top +1: 13; 0 with a part unreadable too
+  INFO source    19 frames shown twice, 20 skipped, 13 torn, between frames at regular intervals; net -1 frames over 146.9 s (source frames advanced 8815, captured 8816); the clocks predict +0.01 (source 60.00000 Hz x 48001.316/48000 (the HDMI audio clock) = 60.00164 Hz, capture 60.00158 Hz, a crossing every 16374 s); 1 clusters (at most 2, events within 146.9 s as one): 8.6-143.4 s: 19 repeat, 20 skip, 13 tear; explained by the clocks
+    raw offsets: mean +28.03 ms, min +18.27, max +35.14, std 8.23; frames from the most common (count): -1: 62, +0: 85
+RESULT ds0-start-counters         PASS (audio: periods +14700 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 0 input_stops 0 input_holds 0)
+  stream: running 0 live 1 input_restarts 0 input_stops 0 input_holds 0 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 1 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 8818 frames 8817 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds0-start-stops            PASS (debugfs gc573/stops 0)
+RESULT ds0-start-mem              PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 1 at +180 s: sleep, from 1920x1080@60 with the default EDID
+RESULT ds1-sleep-loss             PASS (the loss reported 135 ms after the output off)
+RESULT ds1-sleep-relock           PASS (locked in 1920x1080@60 2699 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3415 ms, 184 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 14033 ms, 771 frames
+  x: RESULT change fmt=YUYV 1920x1080 frames=1488 event_ms=3415 events=2 last_event_ms=14033 frames_after_event=1304 frames_after_last_event=717 last_frame_ms=26044 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  x: RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.664 min=16.571 max=16.700 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT ds1-sleep-stream           PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=1488 event_ms=3415 events=2 last_event_ms=14033 frames_after_event=1304 frames_after_last_event=717 last_frame_ms=26044 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds1-sleep-restart          PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.571 max=16.700 ms, the input's 16.667 ms, within 10 %)
+  INFO ds1-sleep-recheck lock-time checks +1, re-entries +0
+RESULT ds1-sleep-capture          PASS (137 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=6576480 secs=136.996 rate=48001.298 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds1-sleep.txt in the VM (the capture's A and V lines)
+RESULT ds1-sleep-duration         PASS (137.0 s, 6576480 frames, minimum 130 s)
+RESULT ds1-sleep-xruns            PASS (0 overruns)
+RESULT ds1-sleep-rate             PASS (48001.298 Hz against CLOCK_MONOTONIC, +27.0 ppm)
+RESULT ds1-sleep-gaps             PASS (per-second medians move <= 0.08 ms from one second to the next; within 0.11 ms of one line over the run; single reads within 0.34 ms of it; 13701 reads)
+RESULT ds1-sleep-bursts           PASS (137 in 137.0 s)
+RESULT ds1-sleep-channels         PASS (left 999.8 Hz, right 2000.2 Hz over 137 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds1-sleep-video            PASS (8216 frames, 0 sequence gaps, interval 16.666 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds1-sleep-exact            PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8216 frames at 60.00163 Hz)
+RESULT ds1-sleep-avsync           PASS (137 flashes over 2.3 min: offset +41.420 ms (std 0.040, min +41.335, max +41.484), drift +0.0036 ms/min = +0.008 ms over the run, residual <= 0.088 ms)
+  INFO counter   8216 frames, 17 unreadable; steps from one frame to the next (step: count) 0: 19, 1: 8143, 2: 19; 19 repeated, 19 source frames never captured
+  INFO flashes   every 60 frames, 137 between the first and last frame: 135 captured once, 2 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      17 frames with an unreadable counter, 17 with both parts read: bottom - top +1: 17; 0 with a part unreadable too
+  INFO source    19 frames shown twice, 19 skipped, 17 torn, between frames at regular intervals; net +0 frames over 136.9 s (source frames advanced 8215, captured 8215); the clocks predict -0.00 (source 60.00000 Hz x 48001.298/48000 (the HDMI audio clock) = 60.00162 Hz, capture 60.00163 Hz, a crossing every 203255 s); 1 clusters (at most 2, events within 136.9 s as one): 0.2-136.6 s: 19 repeat, 19 skip, 17 tear; explained by the clocks
+    raw offsets: mean +40.81 ms, min +24.69, max +41.48, std 3.13; frames from the most common (count): -1: 5, +0: 132
+RESULT ds1-sleep-counters         PASS (audio: periods +13701 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 2 input_stops 0 input_holds 0)
+  stream: running 0 live 1 input_restarts 2 input_stops 0 input_holds 0 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 8217 frames 8216 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds1-sleep-stops            PASS (debugfs gc573/stops 0)
+RESULT ds1-sleep-mem              PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 2 at +360 s: rate-59.94, from 1920x1080@60 with the default EDID
+RESULT ds2-rate-59.94-relock      PASS (locked in 1920x1080@59.94 3030 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3536 ms, 192 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 6155 ms, 298 frames
+  x: RESULT change fmt=YUYV 1920x1080 frames=595 event_ms=3536 events=2 last_event_ms=6155 frames_after_event=403 frames_after_last_event=297 last_frame_ms=11162 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x296 vic=16 fps=59.9401 tpf=1001/60000 h=88/44/148 v=4/5/36 pol=0x3
+  x: RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.579 max=16.759 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT ds2-rate-59.94-stream      PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=595 event_ms=3536 events=2 last_event_ms=6155 frames_after_event=403 frames_after_last_event=297 last_frame_ms=11162 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds2-rate-59.94-restart     PASS (the restart at 1920x1080@59.94: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.579 max=16.759 ms, the input's 16.683 ms, within 10 %)
+  INFO ds2-rate-59.94-recheck lock-time checks +1, re-entries +0
+RESULT ds2-rate-59.94-capture     PASS (152 s of 1920x1080@59.94, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7296480 secs=151.996 rate=48001.284 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds2-rate-59.94.txt in the VM (the capture's A and V lines)
+RESULT ds2-rate-59.94-duration    PASS (152.0 s, 7296480 frames, minimum 144 s)
+RESULT ds2-rate-59.94-xruns       PASS (0 overruns)
+RESULT ds2-rate-59.94-rate        PASS (48001.284 Hz against CLOCK_MONOTONIC, +26.7 ppm)
+RESULT ds2-rate-59.94-gaps        PASS (per-second medians move <= 0.09 ms from one second to the next; within 0.12 ms of one line over the run; single reads within 0.37 ms of it; 15201 reads)
+RESULT ds2-rate-59.94-bursts      PASS (152 in 152.0 s)
+RESULT ds2-rate-59.94-channels    PASS (left 999.8 Hz, right 2000.2 Hz over 151 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds2-rate-59.94-video       PASS (9107 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds2-rate-59.94-exact       PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9107 frames at 59.94099 Hz)
+RESULT ds2-rate-59.94-avsync      PASS (152 flashes over 2.5 min: offset +34.755 ms (std 0.481, min +33.874, max +35.587), drift -0.6549 ms/min = -1.650 ms over the run, residual <= 0.100 ms)
+  INFO counter   9107 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 9106; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 152 between the first and last frame: 152 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 151.9 s (source frames advanced 9106, captured 9106); the clocks predict +0.10 (source 59.94006 Hz x 48001.284/48000 (the HDMI audio clock) = 59.94166 Hz, capture 59.94099 Hz, a crossing every 1489 s); 0 clusters (at most 2, events within 151.9 s as one); explained by the clocks
+    raw offsets: mean +34.75 ms, min +33.87, max +35.59, std 0.48; frames from the most common (count): +0: 152
+RESULT ds2-rate-59.94-counters    PASS (audio: periods +15201 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 4 input_stops 0 input_holds 0)
+  stream: running 0 live 1 input_restarts 4 input_stops 0 input_holds 0 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 3 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 9108 frames 9107 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds2-rate-59.94-stops       PASS (debugfs gc573/stops 0)
+RESULT ds2-rate-59.94-mem         PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 3 at +540 s: edid-same, from 1920x1080@59.94 with the default EDID
+RESULT ds3-edid-same-relock       PASS (locked in 1920x1080@59.94 880 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  x: RESULT change fmt=YUYV 1920x1080 frames=593 event_ms=-1 events=0 last_event_ms=-1 frames_after_event=0 frames_after_last_event=0 last_frame_ms=10008 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: FAIL change: no SOURCE_CHANGE within 10 s
+  x: LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x296 vic=16 fps=59.9401 tpf=1001/60000 h=88/44/148 v=4/5/36 pol=0x3
+  x: RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.622 max=16.730 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT ds3-edid-same-stream       PASS (none, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=593 event_ms=-1 events=0 last_event_ms=-1 frames_after_event=0 frames_after_last_event=0 last_frame_ms=10008 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds3-edid-same-restart      PASS (the restart at 1920x1080@59.94: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.622 max=16.730 ms, the input's 16.683 ms, within 10 %)
+  INFO ds3-edid-same-recheck lock-time checks +0, re-entries +0
+RESULT ds3-edid-same-capture      PASS (153 s of 1920x1080@59.94, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7344480 secs=152.996 rate=48001.275 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds3-edid-same.txt in the VM (the capture's A and V lines)
+RESULT ds3-edid-same-duration     PASS (153.0 s, 7344480 frames, minimum 145 s)
+RESULT ds3-edid-same-xruns        PASS (0 overruns)
+RESULT ds3-edid-same-rate         PASS (48001.275 Hz against CLOCK_MONOTONIC, +26.6 ppm)
+RESULT ds3-edid-same-gaps         PASS (per-second medians move <= 0.08 ms from one second to the next; within 0.10 ms of one line over the run; single reads within 0.31 ms of it; 15301 reads)
+RESULT ds3-edid-same-bursts       PASS (152 in 153.0 s)
+RESULT ds3-edid-same-channels     PASS (left 999.8 Hz, right 2000.2 Hz over 152 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds3-edid-same-video        PASS (9167 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds3-edid-same-exact        PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9167 frames at 59.94102 Hz)
+RESULT ds3-edid-same-avsync       PASS (152 flashes over 2.5 min: offset +34.750 ms (std 0.482, min +33.900, max +35.588), drift -0.6569 ms/min = -1.655 ms over the run, residual <= 0.095 ms)
+  INFO counter   9167 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 9166; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 153 between the first and last frame: 153 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 152.9 s (source frames advanced 9166, captured 9166); the clocks predict +0.10 (source 59.94006 Hz x 48001.275/48000 (the HDMI audio clock) = 59.94165 Hz, capture 59.94102 Hz, a crossing every 1573 s); 0 clusters (at most 2, events within 152.9 s as one); explained by the clocks
+    raw offsets: mean +34.75 ms, min +33.90, max +35.59, std 0.48; frames from the most common (count): +0: 152
+RESULT ds3-edid-same-counters     PASS (audio: periods +15301 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 4 input_stops 0 input_holds 0)
+  stream: running 0 live 1 input_restarts 4 input_stops 0 input_holds 0 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 9169 frames 9168 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds3-edid-same-stops        PASS (debugfs gc573/stops 0)
+RESULT ds3-edid-same-mem          PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 4 at +720 s: rate-60, from 1920x1080@59.94 with the default EDID
+RESULT ds4-rate-60-relock         PASS (locked in 1920x1080@60 3036 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3569 ms, 194 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 6182 ms, 299 frames
+  x: RESULT change fmt=YUYV 1920x1080 frames=596 event_ms=3569 events=2 last_event_ms=6182 frames_after_event=402 frames_after_last_event=297 last_frame_ms=11184 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  x: RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.634 max=16.714 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT ds4-rate-60-stream         PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=596 event_ms=3569 events=2 last_event_ms=6182 frames_after_event=402 frames_after_last_event=297 last_frame_ms=11184 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds4-rate-60-restart        PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.634 max=16.714 ms, the input's 16.667 ms, within 10 %)
+  INFO ds4-rate-60-recheck lock-time checks +1, re-entries +0
+RESULT ds4-rate-60-capture        PASS (151 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7248480 secs=150.996 rate=48001.276 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds4-rate-60.txt in the VM (the capture's A and V lines)
+RESULT ds4-rate-60-duration       PASS (151.0 s, 7248480 frames, minimum 143 s)
+RESULT ds4-rate-60-xruns          PASS (0 overruns)
+RESULT ds4-rate-60-rate           PASS (48001.276 Hz against CLOCK_MONOTONIC, +26.6 ppm)
+RESULT ds4-rate-60-gaps           PASS (per-second medians move <= 0.08 ms from one second to the next; within 0.11 ms of one line over the run; single reads within 0.35 ms of it; 15101 reads)
+RESULT ds4-rate-60-bursts         PASS (151 in 151.0 s)
+RESULT ds4-rate-60-channels       PASS (left 999.8 Hz, right 2000.2 Hz over 151 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds4-rate-60-video          PASS (9056 frames, 0 sequence gaps, interval 16.666 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds4-rate-60-exact          PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9056 frames at 60.00159 Hz)
+RESULT ds4-rate-60-avsync         PASS (151 flashes over 2.5 min: offset +29.432 ms (std 0.039, min +29.283, max +29.500), drift -0.0095 ms/min = -0.024 ms over the run, residual <= 0.159 ms)
+  INFO counter   9056 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 9055; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 151 between the first and last frame: 151 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 150.9 s (source frames advanced 9055, captured 9055); the clocks predict +0.00 (source 60.00000 Hz x 48001.276/48000 (the HDMI audio clock) = 60.00159 Hz, capture 60.00159 Hz, a crossing every 294697 s); 0 clusters (at most 2, events within 150.9 s as one); explained by the clocks
+    raw offsets: mean +29.43 ms, min +29.28, max +29.50, std 0.04; frames from the most common (count): +0: 151
+RESULT ds4-rate-60-counters       PASS (audio: periods +15101 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 6 input_stops 0 input_holds 0)
+  stream: running 0 live 1 input_restarts 6 input_stops 0 input_holds 0 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 9057 frames 9056 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds4-rate-60-stops          PASS (debugfs gc573/stops 0)
+RESULT ds4-rate-60-mem            PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 5 at +900 s: res-720p, from 1920x1080@60 with the default EDID
+RESULT ds5-res-720p-relock        PASS (locked in 1280x720@59.94 2959 ms after the step and held 2 s; budget 12 s)
+  x: INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3489 ms, 191 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 6065 ms, 296 frames
+  x: INFO change: DQBUF Input/output error at 7096 ms, 296 frames, last frame at 5962 ms
+  x: RESULT change fmt=YUYV 1920x1080 frames=296 event_ms=3489 events=2 last_event_ms=6065 frames_after_event=105 frames_after_last_event=0 last_frame_ms=5962 dqbuf_error_ms=7096 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1280x720p pixelclock=74250000 flags=0x296 vic=4 fps=59.9401 tpf=1001/60000 h=110/40/220 v=5/5/20 pol=0x3
+  x: RESULT capture fmt=YUYV 1280x720 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.637 max=16.732 frames_not_overwritten=0 ch0_bytes=1843200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+RESULT ds5-res-720p-stream        PASS (error, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=296 event_ms=3489 events=2 last_event_ms=6065 frames_after_event=105 frames_after_last_event=0 last_frame_ms=5962 dqbuf_error_ms=7096 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds5-res-720p-restart       PASS (the restart at 1280x720@59.94: fmt=YUYV 1280x720 frames=60 seq_gaps=0, intervals min=16.637 max=16.732 ms, the input's 16.683 ms, within 10 %)
+  INFO ds5-res-720p-recheck lock-time checks +1, re-entries +0
+RESULT ds5-res-720p-capture       PASS (156 s of 1280x720@59.94, exit 0: PARAMS video 1280x720 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7488480 secs=155.996 rate=48001.310 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds5-res-720p.txt in the VM (the capture's A and V lines)
+RESULT ds5-res-720p-duration      PASS (156.0 s, 7488480 frames, minimum 148 s)
+RESULT ds5-res-720p-xruns         PASS (0 overruns)
+RESULT ds5-res-720p-rate          PASS (48001.310 Hz against CLOCK_MONOTONIC, +27.3 ppm)
+RESULT ds5-res-720p-gaps          PASS (per-second medians move <= 0.07 ms from one second to the next; within 0.10 ms of one line over the run; single reads within 0.32 ms of it; 15601 reads)
+RESULT ds5-res-720p-bursts        PASS (156 in 156.0 s)
+RESULT ds5-res-720p-channels      PASS (left 999.8 Hz, right 2000.2 Hz over 156 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds5-res-720p-video         PASS (9348 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds5-res-720p-exact         PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9348 frames at 59.94499 Hz)
+RESULT ds5-res-720p-avsync        PASS (156 flashes over 2.6 min: offset +54.976 ms (std 2.509, min +50.630, max +59.305), drift +3.3389 ms/min = +8.634 ms over the run, residual <= 0.184 ms)
+  INFO counter   9348 frames, 0 unreadable; steps from one frame to the next (step: count) 0: 1, 1: 9346; 1 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 156 between the first and last frame: 156 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    1 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net -1 frames over 155.9 s (source frames advanced 9346, captured 9347); the clocks predict -0.51 (source 59.94006 Hz x 48001.310/48000 (the HDMI audio clock) = 59.94170 Hz, capture 59.94499 Hz, a crossing every 304 s); 1 clusters (at most 2, events within 36.4 s as one): 132.6-132.6 s: 1 repeat; explained by the clocks
+    raw offsets: mean +52.41 ms, min +41.27, max +57.92, std 4.86; frames from the most common (count): -1: 24, +0: 132
+RESULT ds5-res-720p-counters      PASS (audio: periods +15601 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 7 input_stops 1 input_holds 1)
+  stream: running 0 live 1 input_restarts 7 input_stops 1 input_holds 1 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1280x720 sizeimage 1843200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 9349 frames 9348 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds5-res-720p-stops         PASS (debugfs gc573/stops 0)
+RESULT ds5-res-720p-mem           PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 6 at +1080 s: edid-new, from 1280x720@59.94 with the default EDID
+RESULT ds6-edid-new-relock        PASS (locked in 1280x720@59.94 4616 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1280x720, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3890 ms, 180 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 7578 ms, 376 frames
+  x: RESULT change fmt=YUYV 1280x720 frames=673 event_ms=3890 events=2 last_event_ms=7578 frames_after_event=493 frames_after_last_event=297 last_frame_ms=12585 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1280x720p pixelclock=74250000 flags=0x296 vic=4 fps=59.9401 tpf=1001/60000 h=110/40/220 v=5/5/20 pol=0x3
+  x: RESULT capture fmt=YUYV 1280x720 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.681 min=16.578 max=16.778 frames_not_overwritten=0 ch0_bytes=1843200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+RESULT ds6-edid-new-stream        PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1280x720 frames=673 event_ms=3890 events=2 last_event_ms=7578 frames_after_event=493 frames_after_last_event=297 last_frame_ms=12585 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds6-edid-new-restart       PASS (the restart at 1280x720@59.94: fmt=YUYV 1280x720 frames=60 seq_gaps=0, intervals min=16.578 max=16.778 ms, the input's 16.683 ms, within 10 %)
+  INFO ds6-edid-new-recheck lock-time checks +1, re-entries +0
+RESULT ds6-edid-new-capture       PASS (150 s of 1280x720@59.94, exit 0: PARAMS video 1280x720 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7200000 secs=149.986 rate=48001.298 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds6-edid-new.txt in the VM (the capture's A and V lines)
+RESULT ds6-edid-new-duration      PASS (150.0 s, 7200000 frames, minimum 142 s)
+RESULT ds6-edid-new-xruns         PASS (0 overruns)
+RESULT ds6-edid-new-rate          PASS (48001.298 Hz against CLOCK_MONOTONIC, +27.0 ppm)
+RESULT ds6-edid-new-gaps          PASS (per-second medians move <= 0.06 ms from one second to the next; within 0.09 ms of one line over the run; single reads within 0.45 ms of it; 15000 reads)
+RESULT ds6-edid-new-bursts        PASS (150 in 150.0 s)
+RESULT ds6-edid-new-channels      PASS (left 999.8 Hz, right 2000.2 Hz over 150 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds6-edid-new-video         PASS (8988 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds6-edid-new-exact         PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8988 frames at 59.94503 Hz)
+RESULT ds6-edid-new-avsync        PASS (150 flashes over 2.5 min: offset +32.993 ms (std 2.416, min +28.870, max +37.146), drift +3.3446 ms/min = +8.313 ms over the run, residual <= 0.159 ms)
+  INFO counter   8988 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 8987; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 150 between the first and last frame: 150 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 149.9 s (source frames advanced 8987, captured 8987); the clocks predict -0.50 (source 59.94006 Hz x 48001.298/48000 (the HDMI audio clock) = 59.94168 Hz, capture 59.94503 Hz, a crossing every 299 s); 0 clusters (at most 2, events within 35.8 s as one); explained by the clocks
+    raw offsets: mean +32.99 ms, min +28.87, max +37.15, std 2.42; frames from the most common (count): +0: 150
+RESULT ds6-edid-new-counters      PASS (audio: periods +15000 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 9 input_stops 1 input_holds 1)
+  stream: running 0 live 1 input_restarts 9 input_stops 1 input_holds 1 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1280x720 sizeimage 1843200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 8989 frames 8988 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds6-edid-new-stops         PASS (debugfs gc573/stops 0)
+RESULT ds6-edid-new-mem           PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 7 at +1260 s: sleep, from 1280x720@59.94 with the other EDID
+RESULT ds7-sleep-loss             PASS (the loss reported 104 ms after the output off)
+RESULT ds7-sleep-relock           PASS (locked in 1280x720@59.94 2692 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1280x720, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3394 ms, 184 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 14035 ms, 771 frames
+  x: RESULT change fmt=YUYV 1280x720 frames=1487 event_ms=3394 events=2 last_event_ms=14035 frames_after_event=1303 frames_after_last_event=716 last_frame_ms=26034 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1280x720p pixelclock=74250000 flags=0x296 vic=4 fps=59.9401 tpf=1001/60000 h=110/40/220 v=5/5/20 pol=0x3
+  x: RESULT capture fmt=YUYV 1280x720 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.648 max=16.730 frames_not_overwritten=0 ch0_bytes=1843200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+RESULT ds7-sleep-stream           PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1280x720 frames=1487 event_ms=3394 events=2 last_event_ms=14035 frames_after_event=1303 frames_after_last_event=716 last_frame_ms=26034 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds7-sleep-restart          PASS (the restart at 1280x720@59.94: fmt=YUYV 1280x720 frames=60 seq_gaps=0, intervals min=16.648 max=16.730 ms, the input's 16.683 ms, within 10 %)
+  INFO ds7-sleep-recheck lock-time checks +1, re-entries +0
+RESULT ds7-sleep-capture          PASS (137 s of 1280x720@59.94, exit 0: PARAMS video 1280x720 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=6576000 secs=136.986 rate=48001.312 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds7-sleep.txt in the VM (the capture's A and V lines)
+RESULT ds7-sleep-duration         PASS (137.0 s, 6576000 frames, minimum 130 s)
+RESULT ds7-sleep-xruns            PASS (0 overruns)
+RESULT ds7-sleep-rate             PASS (48001.312 Hz against CLOCK_MONOTONIC, +27.3 ppm)
+RESULT ds7-sleep-gaps             PASS (per-second medians move <= 0.09 ms from one second to the next; within 0.12 ms of one line over the run; single reads within 0.34 ms of it; 13700 reads)
+RESULT ds7-sleep-bursts           PASS (137 in 137.0 s)
+RESULT ds7-sleep-channels         PASS (left 999.8 Hz, right 2000.2 Hz over 137 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds7-sleep-video            PASS (8209 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds7-sleep-exact            PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8209 frames at 59.94508 Hz)
+RESULT ds7-sleep-avsync           PASS (137 flashes over 2.3 min: offset +31.471 ms (std 2.205, min +27.605, max +35.220), drift +3.3421 ms/min = +7.582 ms over the run, residual <= 0.135 ms)
+  INFO counter   8209 frames, 2 unreadable; steps from one frame to the next (step: count) 0: 3, 1: 8198, 2: 3; 3 repeated, 3 source frames never captured
+  INFO flashes   every 60 frames, 137 between the first and last frame: 137 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      2 frames with an unreadable counter, 1 with both parts read: bottom - top +1: 1; 1 with a part unreadable too
+  INFO source    3 frames shown twice, 3 skipped, 2 torn, between frames at regular intervals; net +0 frames over 136.9 s (source frames advanced 8208, captured 8208); the clocks predict -0.46 (source 59.94006 Hz x 48001.312/48000 (the HDMI audio clock) = 59.94170 Hz, capture 59.94508 Hz, a crossing every 296 s); 1 clusters (at most 2, events within 35.5 s as one): 111.4-136.6 s: 3 repeat, 3 skip, 2 tear; explained by the clocks
+    raw offsets: mean +31.47 ms, min +27.60, max +35.22, std 2.21; frames from the most common (count): +0: 137
+RESULT ds7-sleep-counters         PASS (audio: periods +13700 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 11 input_stops 1 input_holds 1)
+  stream: running 0 live 1 input_restarts 11 input_stops 1 input_holds 1 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1280x720 sizeimage 1843200 exp_slot_mode 0 next_arm 1 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 8210 frames 8209 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds7-sleep-stops            PASS (debugfs gc573/stops 0)
+RESULT ds7-sleep-mem              PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 8 at +1440 s: res-1080p, from 1280x720@59.94 with the other EDID
+RESULT ds8-res-1080p-relock       PASS (locked in 1920x1080@60 3034 ms after the step and held 2 s; budget 12 s)
+  x: INFO change: streaming YUYV 1280x720, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3635 ms, 199 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 6196 ms, 303 frames
+  x: INFO change: DQBUF Input/output error at 7226 ms, 303 frames, last frame at 6096 ms
+  x: RESULT change fmt=YUYV 1280x720 frames=303 event_ms=3635 events=2 last_event_ms=6196 frames_after_event=104 frames_after_last_event=0 last_frame_ms=6096 dqbuf_error_ms=7226 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  x: RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.634 max=16.718 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT ds8-res-1080p-stream       PASS (error, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1280x720 frames=303 event_ms=3635 events=2 last_event_ms=6196 frames_after_event=104 frames_after_last_event=0 last_frame_ms=6096 dqbuf_error_ms=7226 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds8-res-1080p-restart      PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.634 max=16.718 ms, the input's 16.667 ms, within 10 %)
+  INFO ds8-res-1080p-recheck lock-time checks +1, re-entries +0
+RESULT ds8-res-1080p-capture      PASS (155 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7440000 secs=154.986 rate=48001.294 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds8-res-1080p.txt in the VM (the capture's A and V lines)
+RESULT ds8-res-1080p-duration     PASS (155.0 s, 7440000 frames, minimum 147 s)
+RESULT ds8-res-1080p-xruns        PASS (0 overruns)
+RESULT ds8-res-1080p-rate         PASS (48001.294 Hz against CLOCK_MONOTONIC, +27.0 ppm)
+RESULT ds8-res-1080p-gaps         PASS (per-second medians move <= 0.07 ms from one second to the next; within 0.09 ms of one line over the run; single reads within 0.36 ms of it; 15500 reads)
+RESULT ds8-res-1080p-bursts       PASS (155 in 155.0 s)
+RESULT ds8-res-1080p-channels     PASS (left 999.8 Hz, right 2000.2 Hz over 155 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds8-res-1080p-video        PASS (9297 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds8-res-1080p-exact        PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9297 frames at 60.00160 Hz)
+RESULT ds8-res-1080p-avsync       PASS (155 flashes over 2.6 min: offset +26.098 ms (std 0.034, min +26.004, max +26.149), drift -0.0067 ms/min = -0.017 ms over the run, residual <= 0.098 ms)
+  INFO counter   9297 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 9296; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 155 between the first and last frame: 155 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 154.9 s (source frames advanced 9296, captured 9296); the clocks predict +0.00 (source 60.00000 Hz x 48001.294/48000 (the HDMI audio clock) = 60.00162 Hz, capture 60.00160 Hz, a crossing every 59125 s); 0 clusters (at most 2, events within 154.9 s as one); explained by the clocks
+    raw offsets: mean +26.10 ms, min +26.00, max +26.15, std 0.03; frames from the most common (count): +0: 155
+RESULT ds8-res-1080p-counters     PASS (audio: periods +15501 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 12 input_stops 2 input_holds 2)
+  stream: running 0 live 1 input_restarts 12 input_stops 2 input_holds 2 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 1 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 9298 frames 9297 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds8-res-1080p-stops        PASS (debugfs gc573/stops 0)
+RESULT ds8-res-1080p-mem          PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  -- segment 9 at +1620 s: edid-default, from 1920x1080@60 with the other EDID
+RESULT ds9-edid-default-relock    PASS (locked in 1920x1080@60 3500 ms after the step and held 2 s; budget 20 s)
+  x: INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 3885 ms, 181 frames
+  x: INFO change: SOURCE_CHANGE (changes 0x1) at 6440 ms, 315 frames
+  x: RESULT change fmt=YUYV 1920x1080 frames=612 event_ms=3885 events=2 last_event_ms=6440 frames_after_event=431 frames_after_last_event=297 last_frame_ms=11441 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  x: LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  x: RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.576 max=16.746 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT ds9-edid-default-stream    PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=612 event_ms=3885 events=2 last_event_ms=6440 frames_after_event=431 frames_after_last_event=297 last_frame_ms=11441 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds9-edid-default-restart   PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.576 max=16.746 ms, the input's 16.667 ms, within 10 %)
+  INFO ds9-edid-default-recheck lock-time checks +1, re-entries +0
+RESULT ds9-edid-default-capture   PASS (151 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7248000 secs=150.986 rate=48001.337 xruns=0 restarts=0 )
+  kept: /tmp/gc573-live/ds-ds9-edid-default.txt in the VM (the capture's A and V lines)
+RESULT ds9-edid-default-duration  PASS (151.0 s, 7248000 frames, minimum 143 s)
+RESULT ds9-edid-default-xruns     PASS (0 overruns)
+RESULT ds9-edid-default-rate      PASS (48001.337 Hz against CLOCK_MONOTONIC, +27.9 ppm)
+RESULT ds9-edid-default-gaps      PASS (per-second medians move <= 0.04 ms from one second to the next; within 0.07 ms of one line over the run; single reads within 0.31 ms of it; 15100 reads)
+RESULT ds9-edid-default-bursts    PASS (151 in 151.0 s)
+RESULT ds9-edid-default-channels  PASS (left 999.8 Hz, right 2000.2 Hz over 151 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds9-edid-default-video     PASS (9057 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds9-edid-default-exact     PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9057 frames at 60.00163 Hz)
+RESULT ds9-edid-default-avsync    PASS (151 flashes over 2.5 min: offset +40.648 ms (std 0.034, min +40.543, max +40.713), drift -0.0064 ms/min = -0.016 ms over the run, residual <= 0.101 ms)
+  INFO counter   9057 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 9056; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 151 between the first and last frame: 151 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  INFO torn      no frame with an unreadable counter
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 150.9 s (source frames advanced 9056, captured 9056); the clocks predict +0.01 (source 60.00000 Hz x 48001.337/48000 (the HDMI audio clock) = 60.00167 Hz, capture 60.00163 Hz, a crossing every 22098 s); 0 clusters (at most 2, events within 150.9 s as one); explained by the clocks
+    raw offsets: mean +40.65 ms, min +40.54, max +40.71, std 0.03; frames from the most common (count): +0: 151
+RESULT ds9-edid-default-counters  PASS (audio: periods +15100 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 14 input_stops 2 input_holds 2)
+  stream: running 0 live 1 input_restarts 14 input_stops 2 input_holds 2 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 1 ch_ctrl written: ch1 0x0 ch2 0x0
+  stats: irqs 9058 frames 9057 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+RESULT ds9-edid-default-stops     PASS (debugfs gc573/stops 0)
+RESULT ds9-edid-default-mem       PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+  mem: 1795940835 5630704 77620 59004 21 28 27537:182088
+  mem: 1795941375 5621084 75624 59272 32 487 34511:389752
+  mem: 1795941975 5580976 75264 59456 77 1032 36466:626265
+  mem: 1795942575 5593592 74924 59472 141 1598 38455:862731
+RESULT drvsoak-memory             PASS (30 samples over 29 min, 30 during a capture; from sample 6 to 30: Slab -2844 kB, SUnreclaim +228 kB, MemAvailable +291808 kB; CPU: IRQ thread 0.94 %, VM total 1.0 % of 4 CPUs)
+RESULT drvsoak-recheck            PASS (lock-time re-entries after the last change's relock, in its capture: 0)
+RESULT drvsoak-edid               PASS (the image read back at the start in use at the end)
+RESULT drvsoak-stops              PASS (debugfs gc573/stops 0)
+RESULT drvsoak-segments           PASS (10 of 10 segments had their capture (each judged above); 180 s each, the last change due at +1620 s)
+  INFO drvsoak-recheck lock-time checks +9, re-entries +0 (0 the step's own); locks +9, 1.0 checks per lock
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 1 steps; lock-time checks 9)
+INFO lock-checks-per-lock over the run's steps: 9 checks for 9 locks: 1.0 checks per lock
+
+## card holders
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+
+## test source
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+
+## kernel log
+  kernel log: 45 driver lines
+RESULT kernel-log                 PASS (7.0.0-44-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 7.0.0-44-generic)
+
+## summary
+RESULT ds0-start-relock           PASS (locked in 1920x1080@60 2611 ms after the step and held 2 s; budget 20 s)
+RESULT ds0-start-settle           PASS (look 1 of 12 s, 12 s in: settled: 602 frames from 1.05 s to 11.07 s with every step +1; before them 2 repeats, 2 skips, 0 steps back, 0 sequence gaps, 2 unreadable)
+RESULT ds0-start-capture          PASS (147 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7056000 secs=146.986 rate=48001.316 xruns=0 restarts=0 )
+RESULT ds0-start-duration         PASS (147.0 s, 7056000 frames, minimum 139 s)
+RESULT ds0-start-xruns            PASS (0 overruns)
+RESULT ds0-start-rate             PASS (48001.316 Hz against CLOCK_MONOTONIC, +27.4 ppm)
+RESULT ds0-start-gaps             PASS (per-second medians move <= 0.09 ms from one second to the next; within 0.14 ms of one line over the run; single reads within 2.24 ms of it; 14700 reads)
+RESULT ds0-start-bursts           PASS (147 in 147.0 s)
+RESULT ds0-start-channels         PASS (left 999.8 Hz, right 2000.2 Hz over 147 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds0-start-video            PASS (8817 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds0-start-exact            PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8817 frames at 60.00158 Hz)
+RESULT ds0-start-avsync           PASS (147 flashes over 2.4 min: offset +35.058 ms (std 0.044, min +34.938, max +35.136), drift -0.0029 ms/min = -0.007 ms over the run, residual <= 0.117 ms)
+RESULT ds0-start-counters         PASS (audio: periods +14700 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 0 input_stops 0 input_holds 0)
+RESULT ds0-start-stops            PASS (debugfs gc573/stops 0)
+RESULT ds0-start-mem              PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds1-sleep-loss             PASS (the loss reported 135 ms after the output off)
+RESULT ds1-sleep-relock           PASS (locked in 1920x1080@60 2699 ms after the step and held 2 s; budget 20 s)
+RESULT ds1-sleep-stream           PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=1488 event_ms=3415 events=2 last_event_ms=14033 frames_after_event=1304 frames_after_last_event=717 last_frame_ms=26044 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds1-sleep-restart          PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.571 max=16.700 ms, the input's 16.667 ms, within 10 %)
+RESULT ds1-sleep-capture          PASS (137 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=6576480 secs=136.996 rate=48001.298 xruns=0 restarts=0 )
+RESULT ds1-sleep-duration         PASS (137.0 s, 6576480 frames, minimum 130 s)
+RESULT ds1-sleep-xruns            PASS (0 overruns)
+RESULT ds1-sleep-rate             PASS (48001.298 Hz against CLOCK_MONOTONIC, +27.0 ppm)
+RESULT ds1-sleep-gaps             PASS (per-second medians move <= 0.08 ms from one second to the next; within 0.11 ms of one line over the run; single reads within 0.34 ms of it; 13701 reads)
+RESULT ds1-sleep-bursts           PASS (137 in 137.0 s)
+RESULT ds1-sleep-channels         PASS (left 999.8 Hz, right 2000.2 Hz over 137 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds1-sleep-video            PASS (8216 frames, 0 sequence gaps, interval 16.666 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds1-sleep-exact            PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8216 frames at 60.00163 Hz)
+RESULT ds1-sleep-avsync           PASS (137 flashes over 2.3 min: offset +41.420 ms (std 0.040, min +41.335, max +41.484), drift +0.0036 ms/min = +0.008 ms over the run, residual <= 0.088 ms)
+RESULT ds1-sleep-counters         PASS (audio: periods +13701 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 2 input_stops 0 input_holds 0)
+RESULT ds1-sleep-stops            PASS (debugfs gc573/stops 0)
+RESULT ds1-sleep-mem              PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds2-rate-59.94-relock      PASS (locked in 1920x1080@59.94 3030 ms after the step and held 2 s; budget 20 s)
+RESULT ds2-rate-59.94-stream      PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=595 event_ms=3536 events=2 last_event_ms=6155 frames_after_event=403 frames_after_last_event=297 last_frame_ms=11162 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds2-rate-59.94-restart     PASS (the restart at 1920x1080@59.94: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.579 max=16.759 ms, the input's 16.683 ms, within 10 %)
+RESULT ds2-rate-59.94-capture     PASS (152 s of 1920x1080@59.94, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7296480 secs=151.996 rate=48001.284 xruns=0 restarts=0 )
+RESULT ds2-rate-59.94-duration    PASS (152.0 s, 7296480 frames, minimum 144 s)
+RESULT ds2-rate-59.94-xruns       PASS (0 overruns)
+RESULT ds2-rate-59.94-rate        PASS (48001.284 Hz against CLOCK_MONOTONIC, +26.7 ppm)
+RESULT ds2-rate-59.94-gaps        PASS (per-second medians move <= 0.09 ms from one second to the next; within 0.12 ms of one line over the run; single reads within 0.37 ms of it; 15201 reads)
+RESULT ds2-rate-59.94-bursts      PASS (152 in 152.0 s)
+RESULT ds2-rate-59.94-channels    PASS (left 999.8 Hz, right 2000.2 Hz over 151 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds2-rate-59.94-video       PASS (9107 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds2-rate-59.94-exact       PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9107 frames at 59.94099 Hz)
+RESULT ds2-rate-59.94-avsync      PASS (152 flashes over 2.5 min: offset +34.755 ms (std 0.481, min +33.874, max +35.587), drift -0.6549 ms/min = -1.650 ms over the run, residual <= 0.100 ms)
+RESULT ds2-rate-59.94-counters    PASS (audio: periods +15201 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 4 input_stops 0 input_holds 0)
+RESULT ds2-rate-59.94-stops       PASS (debugfs gc573/stops 0)
+RESULT ds2-rate-59.94-mem         PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds3-edid-same-relock       PASS (locked in 1920x1080@59.94 880 ms after the step and held 2 s; budget 20 s)
+RESULT ds3-edid-same-stream       PASS (none, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=593 event_ms=-1 events=0 last_event_ms=-1 frames_after_event=0 frames_after_last_event=0 last_frame_ms=10008 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds3-edid-same-restart      PASS (the restart at 1920x1080@59.94: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.622 max=16.730 ms, the input's 16.683 ms, within 10 %)
+RESULT ds3-edid-same-capture      PASS (153 s of 1920x1080@59.94, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7344480 secs=152.996 rate=48001.275 xruns=0 restarts=0 )
+RESULT ds3-edid-same-duration     PASS (153.0 s, 7344480 frames, minimum 145 s)
+RESULT ds3-edid-same-xruns        PASS (0 overruns)
+RESULT ds3-edid-same-rate         PASS (48001.275 Hz against CLOCK_MONOTONIC, +26.6 ppm)
+RESULT ds3-edid-same-gaps         PASS (per-second medians move <= 0.08 ms from one second to the next; within 0.10 ms of one line over the run; single reads within 0.31 ms of it; 15301 reads)
+RESULT ds3-edid-same-bursts       PASS (152 in 153.0 s)
+RESULT ds3-edid-same-channels     PASS (left 999.8 Hz, right 2000.2 Hz over 152 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds3-edid-same-video        PASS (9167 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds3-edid-same-exact        PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9167 frames at 59.94102 Hz)
+RESULT ds3-edid-same-avsync       PASS (152 flashes over 2.5 min: offset +34.750 ms (std 0.482, min +33.900, max +35.588), drift -0.6569 ms/min = -1.655 ms over the run, residual <= 0.095 ms)
+RESULT ds3-edid-same-counters     PASS (audio: periods +15301 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 4 input_stops 0 input_holds 0)
+RESULT ds3-edid-same-stops        PASS (debugfs gc573/stops 0)
+RESULT ds3-edid-same-mem          PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds4-rate-60-relock         PASS (locked in 1920x1080@60 3036 ms after the step and held 2 s; budget 20 s)
+RESULT ds4-rate-60-stream         PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=596 event_ms=3569 events=2 last_event_ms=6182 frames_after_event=402 frames_after_last_event=297 last_frame_ms=11184 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds4-rate-60-restart        PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.634 max=16.714 ms, the input's 16.667 ms, within 10 %)
+RESULT ds4-rate-60-capture        PASS (151 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7248480 secs=150.996 rate=48001.276 xruns=0 restarts=0 )
+RESULT ds4-rate-60-duration       PASS (151.0 s, 7248480 frames, minimum 143 s)
+RESULT ds4-rate-60-xruns          PASS (0 overruns)
+RESULT ds4-rate-60-rate           PASS (48001.276 Hz against CLOCK_MONOTONIC, +26.6 ppm)
+RESULT ds4-rate-60-gaps           PASS (per-second medians move <= 0.08 ms from one second to the next; within 0.11 ms of one line over the run; single reads within 0.35 ms of it; 15101 reads)
+RESULT ds4-rate-60-bursts         PASS (151 in 151.0 s)
+RESULT ds4-rate-60-channels       PASS (left 999.8 Hz, right 2000.2 Hz over 151 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds4-rate-60-video          PASS (9056 frames, 0 sequence gaps, interval 16.666 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds4-rate-60-exact          PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9056 frames at 60.00159 Hz)
+RESULT ds4-rate-60-avsync         PASS (151 flashes over 2.5 min: offset +29.432 ms (std 0.039, min +29.283, max +29.500), drift -0.0095 ms/min = -0.024 ms over the run, residual <= 0.159 ms)
+RESULT ds4-rate-60-counters       PASS (audio: periods +15101 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 6 input_stops 0 input_holds 0)
+RESULT ds4-rate-60-stops          PASS (debugfs gc573/stops 0)
+RESULT ds4-rate-60-mem            PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds5-res-720p-relock        PASS (locked in 1280x720@59.94 2959 ms after the step and held 2 s; budget 12 s)
+RESULT ds5-res-720p-stream        PASS (error, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=296 event_ms=3489 events=2 last_event_ms=6065 frames_after_event=105 frames_after_last_event=0 last_frame_ms=5962 dqbuf_error_ms=7096 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds5-res-720p-restart       PASS (the restart at 1280x720@59.94: fmt=YUYV 1280x720 frames=60 seq_gaps=0, intervals min=16.637 max=16.732 ms, the input's 16.683 ms, within 10 %)
+RESULT ds5-res-720p-capture       PASS (156 s of 1280x720@59.94, exit 0: PARAMS video 1280x720 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7488480 secs=155.996 rate=48001.310 xruns=0 restarts=0 )
+RESULT ds5-res-720p-duration      PASS (156.0 s, 7488480 frames, minimum 148 s)
+RESULT ds5-res-720p-xruns         PASS (0 overruns)
+RESULT ds5-res-720p-rate          PASS (48001.310 Hz against CLOCK_MONOTONIC, +27.3 ppm)
+RESULT ds5-res-720p-gaps          PASS (per-second medians move <= 0.07 ms from one second to the next; within 0.10 ms of one line over the run; single reads within 0.32 ms of it; 15601 reads)
+RESULT ds5-res-720p-bursts        PASS (156 in 156.0 s)
+RESULT ds5-res-720p-channels      PASS (left 999.8 Hz, right 2000.2 Hz over 156 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds5-res-720p-video         PASS (9348 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds5-res-720p-exact         PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9348 frames at 59.94499 Hz)
+RESULT ds5-res-720p-avsync        PASS (156 flashes over 2.6 min: offset +54.976 ms (std 2.509, min +50.630, max +59.305), drift +3.3389 ms/min = +8.634 ms over the run, residual <= 0.184 ms)
+RESULT ds5-res-720p-counters      PASS (audio: periods +15601 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 7 input_stops 1 input_holds 1)
+RESULT ds5-res-720p-stops         PASS (debugfs gc573/stops 0)
+RESULT ds5-res-720p-mem           PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds6-edid-new-relock        PASS (locked in 1280x720@59.94 4616 ms after the step and held 2 s; budget 20 s)
+RESULT ds6-edid-new-stream        PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1280x720 frames=673 event_ms=3890 events=2 last_event_ms=7578 frames_after_event=493 frames_after_last_event=297 last_frame_ms=12585 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds6-edid-new-restart       PASS (the restart at 1280x720@59.94: fmt=YUYV 1280x720 frames=60 seq_gaps=0, intervals min=16.578 max=16.778 ms, the input's 16.683 ms, within 10 %)
+RESULT ds6-edid-new-capture       PASS (150 s of 1280x720@59.94, exit 0: PARAMS video 1280x720 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7200000 secs=149.986 rate=48001.298 xruns=0 restarts=0 )
+RESULT ds6-edid-new-duration      PASS (150.0 s, 7200000 frames, minimum 142 s)
+RESULT ds6-edid-new-xruns         PASS (0 overruns)
+RESULT ds6-edid-new-rate          PASS (48001.298 Hz against CLOCK_MONOTONIC, +27.0 ppm)
+RESULT ds6-edid-new-gaps          PASS (per-second medians move <= 0.06 ms from one second to the next; within 0.09 ms of one line over the run; single reads within 0.45 ms of it; 15000 reads)
+RESULT ds6-edid-new-bursts        PASS (150 in 150.0 s)
+RESULT ds6-edid-new-channels      PASS (left 999.8 Hz, right 2000.2 Hz over 150 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds6-edid-new-video         PASS (8988 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds6-edid-new-exact         PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8988 frames at 59.94503 Hz)
+RESULT ds6-edid-new-avsync        PASS (150 flashes over 2.5 min: offset +32.993 ms (std 2.416, min +28.870, max +37.146), drift +3.3446 ms/min = +8.313 ms over the run, residual <= 0.159 ms)
+RESULT ds6-edid-new-counters      PASS (audio: periods +15000 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 9 input_stops 1 input_holds 1)
+RESULT ds6-edid-new-stops         PASS (debugfs gc573/stops 0)
+RESULT ds6-edid-new-mem           PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds7-sleep-loss             PASS (the loss reported 104 ms after the output off)
+RESULT ds7-sleep-relock           PASS (locked in 1280x720@59.94 2692 ms after the step and held 2 s; budget 20 s)
+RESULT ds7-sleep-stream           PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1280x720 frames=1487 event_ms=3394 events=2 last_event_ms=14035 frames_after_event=1303 frames_after_last_event=716 last_frame_ms=26034 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds7-sleep-restart          PASS (the restart at 1280x720@59.94: fmt=YUYV 1280x720 frames=60 seq_gaps=0, intervals min=16.648 max=16.730 ms, the input's 16.683 ms, within 10 %)
+RESULT ds7-sleep-capture          PASS (137 s of 1280x720@59.94, exit 0: PARAMS video 1280x720 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=6576000 secs=136.986 rate=48001.312 xruns=0 restarts=0 )
+RESULT ds7-sleep-duration         PASS (137.0 s, 6576000 frames, minimum 130 s)
+RESULT ds7-sleep-xruns            PASS (0 overruns)
+RESULT ds7-sleep-rate             PASS (48001.312 Hz against CLOCK_MONOTONIC, +27.3 ppm)
+RESULT ds7-sleep-gaps             PASS (per-second medians move <= 0.09 ms from one second to the next; within 0.12 ms of one line over the run; single reads within 0.34 ms of it; 13700 reads)
+RESULT ds7-sleep-bursts           PASS (137 in 137.0 s)
+RESULT ds7-sleep-channels         PASS (left 999.8 Hz, right 2000.2 Hz over 137 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds7-sleep-video            PASS (8209 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds7-sleep-exact            PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 8209 frames at 59.94508 Hz)
+RESULT ds7-sleep-avsync           PASS (137 flashes over 2.3 min: offset +31.471 ms (std 2.205, min +27.605, max +35.220), drift +3.3421 ms/min = +7.582 ms over the run, residual <= 0.135 ms)
+RESULT ds7-sleep-counters         PASS (audio: periods +13700 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 11 input_stops 1 input_holds 1)
+RESULT ds7-sleep-stops            PASS (debugfs gc573/stops 0)
+RESULT ds7-sleep-mem              PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds8-res-1080p-relock       PASS (locked in 1920x1080@60 3034 ms after the step and held 2 s; budget 12 s)
+RESULT ds8-res-1080p-stream       PASS (error, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1280x720 frames=303 event_ms=3635 events=2 last_event_ms=6196 frames_after_event=104 frames_after_last_event=0 last_frame_ms=6096 dqbuf_error_ms=7226 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds8-res-1080p-restart      PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.634 max=16.718 ms, the input's 16.667 ms, within 10 %)
+RESULT ds8-res-1080p-capture      PASS (155 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7440000 secs=154.986 rate=48001.294 xruns=0 restarts=0 )
+RESULT ds8-res-1080p-duration     PASS (155.0 s, 7440000 frames, minimum 147 s)
+RESULT ds8-res-1080p-xruns        PASS (0 overruns)
+RESULT ds8-res-1080p-rate         PASS (48001.294 Hz against CLOCK_MONOTONIC, +27.0 ppm)
+RESULT ds8-res-1080p-gaps         PASS (per-second medians move <= 0.07 ms from one second to the next; within 0.09 ms of one line over the run; single reads within 0.36 ms of it; 15500 reads)
+RESULT ds8-res-1080p-bursts       PASS (155 in 155.0 s)
+RESULT ds8-res-1080p-channels     PASS (left 999.8 Hz, right 2000.2 Hz over 155 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds8-res-1080p-video        PASS (9297 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds8-res-1080p-exact        PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9297 frames at 60.00160 Hz)
+RESULT ds8-res-1080p-avsync       PASS (155 flashes over 2.6 min: offset +26.098 ms (std 0.034, min +26.004, max +26.149), drift -0.0067 ms/min = -0.017 ms over the run, residual <= 0.098 ms)
+RESULT ds8-res-1080p-counters     PASS (audio: periods +15501 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 12 input_stops 2 input_holds 2)
+RESULT ds8-res-1080p-stops        PASS (debugfs gc573/stops 0)
+RESULT ds8-res-1080p-mem          PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT ds9-edid-default-relock    PASS (locked in 1920x1080@60 3500 ms after the step and held 2 s; budget 20 s)
+RESULT ds9-edid-default-stream    PASS (carry, as the stream policy has it; no DMA outside the queued images: fmt=YUYV 1920x1080 frames=612 event_ms=3885 events=2 last_event_ms=6440 frames_after_event=431 frames_after_last_event=297 last_frame_ms=11441 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT ds9-edid-default-restart   PASS (the restart at 1920x1080@60: fmt=YUYV 1920x1080 frames=60 seq_gaps=0, intervals min=16.576 max=16.746 ms, the input's 16.667 ms, within 10 %)
+RESULT ds9-edid-default-capture   PASS (151 s of 1920x1080@60, exit 0: PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=7248000 secs=150.986 rate=48001.337 xruns=0 restarts=0 )
+RESULT ds9-edid-default-duration  PASS (151.0 s, 7248000 frames, minimum 143 s)
+RESULT ds9-edid-default-xruns     PASS (0 overruns)
+RESULT ds9-edid-default-rate      PASS (48001.337 Hz against CLOCK_MONOTONIC, +27.9 ppm)
+RESULT ds9-edid-default-gaps      PASS (per-second medians move <= 0.04 ms from one second to the next; within 0.07 ms of one line over the run; single reads within 0.31 ms of it; 15100 reads)
+RESULT ds9-edid-default-bursts    PASS (151 in 151.0 s)
+RESULT ds9-edid-default-channels  PASS (left 999.8 Hz, right 2000.2 Hz over 151 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+RESULT ds9-edid-default-video     PASS (9057 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT ds9-edid-default-exact     PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 9057 frames at 60.00163 Hz)
+RESULT ds9-edid-default-avsync    PASS (151 flashes over 2.5 min: offset +40.648 ms (std 0.034, min +40.543, max +40.713), drift -0.0064 ms/min = -0.016 ms over the run, residual <= 0.101 ms)
+RESULT ds9-edid-default-counters  PASS (audio: periods +15100 pauses +0 filled +0 starts +1 stops +1 stop_settled +0; none late, out of order, bad or missing its stop; the input's restarts, stops and holds unchanged: input_restarts 14 input_stops 2 input_holds 2)
+RESULT ds9-edid-default-stops     PASS (debugfs gc573/stops 0)
+RESULT ds9-edid-default-mem       PASS (live after the capture: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT drvsoak-memory             PASS (30 samples over 29 min, 30 during a capture; from sample 6 to 30: Slab -2844 kB, SUnreclaim +228 kB, MemAvailable +291808 kB; CPU: IRQ thread 0.94 %, VM total 1.0 % of 4 CPUs)
+RESULT drvsoak-recheck            PASS (lock-time re-entries after the last change's relock, in its capture: 0)
+RESULT drvsoak-edid               PASS (the image read back at the start in use at the end)
+RESULT drvsoak-stops              PASS (debugfs gc573/stops 0)
+RESULT drvsoak-segments           PASS (10 of 10 segments had their capture (each judged above); 180 s each, the last change due at +1620 s)
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 1 steps; lock-time checks 9)
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT kernel-log                 PASS (7.0.0-44-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 7.0.0-44-generic)
+SUMMARY pass=171 fail=0 skip=1

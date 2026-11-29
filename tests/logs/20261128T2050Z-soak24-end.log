@@ -1,0 +1,100 @@
+gc573: the 24 h host obssoak's end-of-soak checks and the analysis of its FAILs
+run:  tests/logs/20261127-185105_6.8.0-151-generic_live.log (+ -events, -obssoak-samples, -obssoak-shots)
+host: Linux Mint 22, 6.8.0-151-generic; source PC loopback (DVI-D-0); OBS 32 alsa_input_capture + v4l2_input
+date: 2026-11-28T20:20-20:50Z (live.sh exited about 20:21Z)
+
+MODULE
+  srcversion 9566EDFE009E7661279F096, loaded = /lib/modules/6.8.0-151-generic/updates/dkms/gc573.ko.zst, unchanged
+  /usr/src/gc573-0.1/src (installed 2026-11-27 17:54Z): all 14 files are 5ec1a5a's blobs
+  (git hash-object against git ls-tree 5ec1a5a src/). The soak ran 5ec1a5a's driver.
+
+END STATE (20:25-20:30Z)
+  pgrep -x obs: none; no obsbridge, live.sh, gc573-aud or obs-events process
+  tests/card-holders.sh 0000:07:00.0: exit 0, no holder
+  dead_cards: empty
+  debugfs video: stream running 0, dma_dead 0, mem bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0
+  debugfs audio: state idle, DMA_RUN 0x00000000
+  ~/.config/obs-studio/basic/scenes/gc573.json md5 f5cbbbc1d9111496a0a762050800e5d6 (unchanged)
+  OBS's configuration against the backup taken before the soak (diff -r -q without logs,
+  profiler_data, .sentinel, updates): no difference, exit 0; .sentinel empty. Nothing restored.
+
+S3: AUDIO DEBUGFS AT THE END
+  periods 8859938 silent 291591 filled 227372 pauses 479 starts 17 restarts 0 stops 17 stop_missing 0
+  order 0 bad_done 0 stale 0 late 0 interval_us 9869..10140 (the last stream's: gc573-aud's)
+  stop_settled is not in this module (d125b8c added it, after 5ec1a5a): the check for a settle
+  without a video stop moves to the next 24 h soak.
+
+SUMMARY pass=30 fail=6 skip=3
+
+1. THE STALE LOCK (spec open question 45; 11-28 17:43:29-17:47:19Z)
+  obsev-bridge      the sleep that settled at input=1280x720p59.95 stream=1280x720p59.94: reopen
+  obsev-sleep       106/107 recovered: that sleep
+  obsev-recoveries  watchdog at 82300.4 s (4 attempts), 82385.8 s (3), 82431.1 s (1), before
+                    res-1080p (3): all in the window
+  obsrec-image      the bad x9 run
+  The recording's first frame is at 11-27 18:52:16.3Z (segment 1's edge, 181.0 s, is change 1 at
+  18:55:17.323Z). Its frames every 2 s from 82260 to 82510 s (17:43:16-17:47:26Z), through
+  tests/obs-events.py classify_any (numbers only):
+    82260.0          pattern err 5, counter 10401 (read as 1280x720 stretched)
+    82262.0-82268.0  black x4 (the sleep's off)
+    82270.0-82498.0  bad x115 (err 255, once 254; no counter)
+    82500.0          black x1
+    82502.0-82504.0  bad x2
+    82506.0-82510.0  pattern x3 at 1920x1080, counter 86, 206, 326 (+120 in 2 s)
+  No good frame from 17:43:26Z to 17:47:20Z; good again at 17:47:22Z. The recording stays in
+  ~/gc573-kept until the fix passes its gate.
+
+2. rec-audio-timeline FAIL: its two intervals off the media period (tests/obs-av.py fails it on
+   these alone, not on resets)
+  82504.6 s  -395.1 ms  session 458: the stale lock's relock (17:47:19Z)
+  6056.5 s   -91.3 ms   session 33, 11-27 20:33:12.5Z, in mid-session (changes at 20:31:17.965Z
+                        edid-new and 20:34:17.746Z sleep). OBS's log, 13:33:12.206 local
+                        (20:33:12.206Z): "adding 42 milliseconds of audio buffering, total audio
+                        buffering is now 42 milliseconds (source: GC573 audio)", its one such line
+                        in 24 h. No reset at -70 ms comes before it (the first: 8736.7 s); the
+                        segments' offsets: 31 +140.2, 32 +130.3, 33 +110.3, 34 +70.3 ms. By its
+                        time and size: OBS's first reset at its 70 ms threshold, at 0 ms of
+                        buffering, so that the packets it put back at their own timestamps were
+                        late for the mix.
+                        The driver, samples 20:30:47-20:35:48Z: a_late 0, a_stale 0, a_order 0,
+                        a_bad_done 0, a_periods +6024 and +6025 a minute; no kernel line from
+                        20:32:30 to 20:34:00Z.
+  26 resets of -70.0 ms: OBS's own (libobs places a packet at its own timestamp again once the
+  back-to-back position is 70 ms off it). The source runs +24 ppm against CLOCK_MONOTONIC at 60 Hz
+  (+13 at 59.94; AGENTS.md; gc573-aud here: 48001.355 and 48001.169 Hz): 70 ms in about 49 min.
+  Every other session: -0.26 to +0.13 ppm (no sample lost or added inside a session).
+
+3. rec-segments FAIL: 19 of 480 segments' mean offsets above +125 ms (+125.0 to +168.5 ms;
+   segments 7-16, 25, 27-29, 31, 32, 112, 284, 377; all 480: +31.1 to +168.5 ms)
+  - OBS lays the card's samples back to back, which run at the source's rate; its 60 Hz canvas
+    shows the +24 ppm source's frames at its next tick and skips one about every 11 min. So the
+    offset holds between skips and steps +16.7 ms at each, until OBS resets 70 ms at its threshold
+    (or at a change's gap, which the timeline does not judge: from 15 s after each change).
+  - avsync.sh restarts at each change: the source's own offset is +24 to +45 ms per session.
+  - OBS's own part at the first segment: +34.3 ms.
+  - The jump at each change (segment k's offset - segment k-1's, ms), by the change's kind:
+      edid-default n= 53 mean   +2.3 min  -67.1 max  +45.7 below -30: 3
+      edid-new     n= 53 mean   +3.1 min  -39.9 max  +24.8 below -30: 1
+      edid-same    n= 53 mean   -5.7 min  -63.3 max  +21.8 below -30: 5
+      rate-59.94   n= 54 mean   +0.2 min  -45.7 max  +25.3 below -30: 4
+      rate-60      n= 53 mean   +6.6 min  -70.8 max  +39.7 below -30: 4
+      res-1080p    n= 53 mean   -7.1 min  -88.2 max  +24.5 below -30: 6
+      res-720p     n= 53 mean   +4.0 min  -60.7 max  +26.4 below -30: 4
+      sleep        n=107 mean   -1.4 min  -62.6 max  +46.8 below -30: 8
+    No kind of change stands out. The driver fills a pause frame-exactly to the time lost: 472
+    frames (9.8 ms) at each of the changes of 20:31 and 20:34Z.
+  - The driver's own offset (gc573-aud in the same source session): +27.68 ms in the first,
+    +30.72 ms in the last.
+  - Not accounted for: the range is wider than base + 70 ms + a canvas frame (about +58 to
+    +150 ms) by some 20-30 ms at each end; where OBS's base lands after each reset is not
+    measured (libobs's smoothing line is debug-level: OBS --verbose).
+  - The earlier host soaks (900 s at most) had no reset: 15 min of drift stays under 70 ms.
+  An OBS and source effect of long runs as far as these numbers go, not the driver's. The next
+  24 h soak fails this check again unless the check allows for OBS's smoothing.
+
+OTHER COUNTERS (obssoak-driver-counters, report only)
+  sp_failed +1: "splitter: EQ search found no valid channel (d0 = 2a), attempt 1" at
+    11-27 22:19:18.14Z, in an EDID change (EDID set 22:19:17.35Z); IT6805 stable 22:19:19.66Z,
+    locked 22:19:20.97Z (1280x720p, 59.950 Hz frame period). No obsev failure there.
+  sp_pll_recoveries +8 (sample minutes: 11-27 20:55, 21:59, 22:19; 11-28 01:32, 01:55, 04:20,
+    06:10, 13:52Z).

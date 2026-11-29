@@ -1,0 +1,6 @@
+gc573-alma9	state-prepare	PASS	nothing installed, gc573 not loaded (the development module released with alsa-state.service stopped and started again); alsa-state.service active 39526
+gc573-alma9	state-install	PASS	no override: gc573 has the card, and alsa-state.service's alsactl holds its control node (58274 alsactl )
+gc573-alma9	state-update	PASS	install.sh --this-boot (no --yes) while alsa-state.service held the card: stopped, the card taken from the old gc573, which unloaded, and started again (active 58274 -> active 86846); the new one has the card, held again; it streams
+gc573-alma9	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound and held by alsa-state.service: stopped, gc573 unloaded, started again (active 86846 -> active 87554), nothing left
+gc573-alma9	state-reinstall	PASS	install.sh again: gc573 has the card, alsa-state.service's alsactl holds it again (active 116088); it streams
+gc573-alma9	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left, alsa-state.service active (active 116795); the development module next: tools/vmbuild.sh load

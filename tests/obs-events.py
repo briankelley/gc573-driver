@@ -191,6 +191,11 @@ TIMEOUT = 20
 WATCHDOG = 10	# s without a good screenshot between changes: reopen
 LIVE_FOR = 1.0	# s OBS shows the counter live before a recording starts
 LIVE_WAIT = 10	# s from the restore for that, at most
+# s from StartRecord's return to the first change: the recording's first
+# sample (recheck, 1.0 to 1.5 s) then ends before the first change's step.
+# With 1 s the steps came at +1.41 to +1.43 s, inside it, and the sample
+# read the frames after the player stopped (G5 of daedff8)
+REC_SETTLE = 2
 
 BARS = [(255, 255, 255), (255, 255, 0), (0, 255, 255), (0, 255, 0),
         (255, 0, 255), (255, 0, 0), (0, 0, 255), (0, 0, 0)]
@@ -1191,13 +1196,14 @@ def record_start(obs):
     """StartRecord, in the format OBS was started with (tests/obs-run.sh,
     GC573_OBS_RECFORMAT): hybrid_mp4 is OBS's own muxer, in OBS's process;
     mkv and the other ffmpeg formats run the obs-ffmpeg-mux helper, which
-    inherits OBS's file descriptors, the V4L2 device's too. Prints which"""
+    inherits OBS's file descriptors, the V4L2 device's too. Prints which.
+    Returns after REC_SETTLE, with the time StartRecord returned"""
     fmt = obs.call('GetProfileParameter', parameterCategory='SimpleOutput',
                    parameterName='RecFormat2').get('parameterValue')
     ev(f'recording start (StartRecord, {fmt})')
     obs.call('StartRecord')
     t0 = time.monotonic()
-    time.sleep(1)
+    time.sleep(REC_SETTLE)
     mux = vm('pgrep -x obs-ffmpeg-mux').stdout.split()
     print(f"RECFORMAT {fmt}; muxer: {'obs-ffmpeg-mux (pid ' + ' '.join(mux) + ')' if mux else 'in OBS'}",
           flush=True)
@@ -1435,7 +1441,92 @@ def parse_rates(spec):
     return [(float(a), float(r)) for a, r in (x.split(':') for x in (spec or '').split(',') if x)]
 
 
-def cmd_recheck(path, every, across=False, windows=None, rates=None):
+def progress(counters, n_prog, rate, fps):
+    """A pattern sample's kind by the counter's progress over its N_PROG
+    frames (COUNTERS: band_counters()'s, None where unreadable; a torn
+    frame can leave one so), from the first readable counter to the last:
+    'live' (it moved by 80-120 % of the source's frames in that time, at
+    RATE, the recording at FPS), 'frozen' (not at all), 'jumpy' (anything
+    else, an earlier counter last too) or 'unreadable' (under two read,
+    or under half the sample between them); and the text"""
+    c = [(i, x) for i, x in enumerate(counters) if x is not None]
+    if len(c) < 2 or c[-1][0] - c[0][0] < (n_prog - 1) // 2:
+        return 'unreadable', f'{len(c)} of {n_prog} counters read'
+    moved = (c[-1][1] - c[0][1]) % 65536
+    frames = c[-1][0] - c[0][0]
+    want = frames * rate / fps	# the source's frames in that time
+    prog = f'moved {moved} in {frames} frames ({want:.1f} at {rate:g} Hz)'
+    if moved == 0:
+        return 'frozen', prog
+    if 0.8 * want <= moved <= 1.2 * want:
+        return 'live', prog
+    return 'jumpy', prog
+
+
+def sample_times(dur, every, start=1.0):
+    """Each sample's first frame, EVERY s apart from START up to 1.5 s
+    before the end (DUR). 1.0 s: a recording's first frames are over TOL
+    (to 0.40 s in G5's of daedff8, err 9 to 12), and its first change's
+    step comes after REC_SETTLE, so the first sample ends before it"""
+    t = start
+    out = []
+    while t < dur - 1.5:
+        out.append(t)
+        t += every
+    return out
+
+
+def sample_window(t, span, windows):
+    """The change window (NAME, START, END) that any of a sample's frames
+    is in, its first (at T) to its last (T + SPAN), or None; a change
+    without a window (END None) has none. By its first frame alone, a
+    sample that began 0.41 s before a change's step was outside every
+    window, while its last frames came after the step: the player stopped,
+    a part-drawn frame, then another picture, whose bands read as counter
+    0 (G5 of daedff8, logs/20261128-234740_6.8.0-151-generic_live.log)"""
+    return next((w for w in windows or [] if w[2] is not None and w[1] <= t + span and t <= w[2]),
+                None)
+
+
+def judge_samples(samples, windows=None, across=False):
+    """The verdict and its text for a recording's SAMPLES [(time, kind,
+    error, progress, window)], the pattern's error aside. WINDOWS (a list,
+    an empty one too): the first and last samples live, and every other
+    one live or in a change's window; else ACROSS: the first and last
+    live, and never two in a row not; else every one live"""
+    seq = [s[1] for s in samples]
+    runs = []
+    for k in seq:
+        if runs and runs[-1][0] == k:
+            runs[-1][1] += 1
+        else:
+            runs.append([k, 1])
+    in_order = '; in order: ' + ', '.join(f'{k} x{n}' for k, n in runs)
+    if windows is not None:
+        outside = [s for s in samples[1:-1] if s[1] != 'live' and not s[4]]
+        good = len(seq) >= 2 and seq[0] == 'live' and seq[-1] == 'live' and not outside
+        what = ('first and last samples live, every other one live or in a change window'
+                if good else 'NOT live at the start and end, or a sample not live outside every '
+                'change window' + (f' ({len(outside)}: at ' + ', '.join(f'{s[0]:.2f}' for s in outside)
+                                   + ' s)' if outside else '')) + in_order + \
+            '; change windows (from the step to the first good frame): ' + \
+            (', '.join(f'{n} ' + (f'{a:+.2f}..{b:+.2f}' if b is not None else 'none') for n, a, b in windows)
+             or 'no changes')
+    elif across:
+        good = len(seq) >= 2 and seq[0] == 'live' and seq[-1] == 'live' and \
+            not any(a != 'live' and b != 'live' for a, b in zip(seq, seq[1:]))
+        what = ('first and last samples live, never two in a row not' if good else
+                'NOT live at the start and end, or two samples in a row not live') + in_order
+    else:
+        kinds = {}
+        for k in seq:
+            kinds[k] = kinds.get(k, 0) + 1
+        good = kinds.get('live', 0) and not set(kinds) - {'live'}
+        what = f'{kinds}'
+    return bool(good), what
+
+
+def cmd_recheck(path, every, across=False, windows=None, rates=None, start=1.0):
     """A recording of the counter pattern (where OBS runs, next to it): a
     sample every EVERY seconds, judged by the picture and by the counter's
     progress, and three runs of 120 frames for the counter's steps from
@@ -1443,10 +1534,13 @@ def cmd_recheck(path, every, across=False, windows=None, rates=None):
     changes, so samples between them may be black or other pictures; the
     first and last samples must be live, and no two in a row anything
     else. WINDOWS (events --record's RECWINDOW lines, parse_windows()):
-    instead of that, a sample that is not live passes only if its time
-    (its first frame) is in a change's window, from the change's step to
-    its first good frame; a change without one (not recovered by itself
-    within its budget) allows none. RATES (RECRATE): each sample's progress is judged
+    instead of that, a sample that is not live passes only if any of its
+    frames, its first to its last, is in a change's window, from the
+    change's step to its first good frame (sample_window()); a change
+    without one (not recovered by itself within its budget) allows none.
+    START: the first sample (sample_times(); another than 1.0 s only to
+    judge again a recording made before REC_SETTLE was 2 s, whose first
+    change came at +1.41 to +1.43 s). RATES (RECRATE): each sample's progress is judged
     against the source's frame rate at its time, not the recording's.
     Every sample that is not live, and with ACROSS or WINDOWS the first
     and last, gets a SAMPLE line with its progress"""
@@ -1466,10 +1560,10 @@ def cmd_recheck(path, every, across=False, windows=None, rates=None):
     num, den = (int(x) for x in st.get('avg_frame_rate', '60/1').split('/'))
     fps = num / den if den and num else 60.0
     n_prog = max(2, round(fps / 2)) + 1	# frames over 0.5 s
-    kinds, errs, seq, sizes = {}, [], [], {}
+    span = (n_prog - 1) / fps	# a sample's first frame to its last
+    errs, sizes = [], {}
     samples = []	# (time, kind, error, progress, the window it is in)
-    t = 1.0
-    while t < dur - 1.5:
+    for t in sample_times(dur, every, start):
         r = subprocess.run(['ffmpeg', '-v', 'quiet', '-ss', f'{t:.3f}', '-i', path, '-frames:v', '1',
                             '-f', 'image2pipe', '-vcodec', 'png', '-'], capture_output=True)
         if r.stdout:
@@ -1480,37 +1574,15 @@ def cmd_recheck(path, every, across=False, windows=None, rates=None):
             prog = ''
             if kind == 'pattern':
                 errs.append(err)
-                # the first and last readable counters (a torn frame can
-                # leave one unreadable): progress against the frames between
-                c = [(i, x) for i, x in enumerate(band_counters(path, t, n_prog, W, H, src))
-                     if x is not None]
-                if len(c) >= 2 and c[-1][0] - c[0][0] >= (n_prog - 1) // 2:
-                    moved = (c[-1][1] - c[0][1]) % 65536
-                    frames = c[-1][0] - c[0][0]
-                    want = frames * rate / fps	# the source's frames in that time
-                    prog = f'moved {moved} in {frames} frames ({want:.1f} at {rate:g} Hz)'
-                    if moved == 0:
-                        kind = 'frozen'
-                    elif 0.8 * want <= moved <= 1.2 * want:
-                        kind = 'live'
-                    else:
-                        kind = 'jumpy'
-                else:
-                    kind = 'unreadable'
-                    prog = f'{len(c)} of {n_prog} counters read'
-            # the change window it is in (by its first frame), if any
-            win = next((w for w in windows or [] if w[2] is not None and w[1] <= t <= w[2]), None)
-            kinds[kind] = kinds.get(kind, 0) + 1
-            seq.append(kind)
-            samples.append((t, kind, err, prog, win))
-        t += every
+                kind, prog = progress(band_counters(path, t, n_prog, W, H, src), n_prog, rate, fps)
+            samples.append((t, kind, err, prog, sample_window(t, span, windows)))
     for i, (ts, kind, err, prog, win) in enumerate(samples):
         if kind != 'live' or ((across or windows is not None) and i in (0, len(samples) - 1)):
             where = ''
             if windows is not None:
                 where = (f'; in {win[0]} ({win[1]:+.2f}..{win[2]:+.2f})' if win else
                          '; outside every change window')
-            print(f'SAMPLE {ts:.1f} {kind}' + (f': {prog}' if prog else '') + f'; err={err}{where}')
+            print(f'SAMPLE {ts:.2f} {kind}' + (f': {prog}' if prog else '') + f'; err={err}{where}')
     steps = {}
     for start in (dur * 0.1, dur * 0.5, max(0, dur * 0.9 - 2.5)):
         prev = None
@@ -1522,33 +1594,9 @@ def cmd_recheck(path, every, across=False, windows=None, rates=None):
                 d = (c - prev) % 65536
                 steps[d] = steps.get(d, 0) + 1
             prev = c
-    runs = []
-    for k in seq:
-        if runs and runs[-1][0] == k:
-            runs[-1][1] += 1
-        else:
-            runs.append([k, 1])
-    in_order = '; in order: ' + ', '.join(f'{k} x{n}' for k, n in runs)
-    if windows is not None:
-        outside = [s for s in samples[1:-1] if s[1] != 'live' and not s[4]]
-        good = len(seq) >= 2 and seq[0] == 'live' and seq[-1] == 'live' and not outside
-        what = ('first and last samples live, every other one live or in a change window'
-                if good else 'NOT live at the start and end, or a sample not live outside every '
-                'change window' + (f' ({len(outside)}: at ' + ', '.join(f'{s[0]:.1f}' for s in outside)
-                                   + ' s)' if outside else '')) + in_order + \
-            '; change windows (from the step to the first good frame): ' + \
-            (', '.join(f'{n} ' + (f'{a:+.2f}..{b:+.2f}' if b is not None else 'none') for n, a, b in windows)
-             or 'no changes')
-    elif across:
-        good = len(seq) >= 2 and seq[0] == 'live' and seq[-1] == 'live' and \
-            not any(a != 'live' and b != 'live' for a, b in zip(seq, seq[1:]))
-        what = ('first and last samples live, never two in a row not' if good else
-                'NOT live at the start and end, or two samples in a row not live') + in_order
-    else:
-        good = kinds.get('live', 0) and not set(kinds) - {'live'}
-        what = f'{kinds}'
-    good = bool(good) and max(errs, default=0) <= TOL
-    print(f"RESULT obsrec-image {'PASS' if good else 'FAIL'} ({sum(kinds.values())} samples every "
+    good, what = judge_samples(samples, windows, across)
+    good = good and max(errs, default=0) <= TOL
+    print(f"RESULT obsrec-image {'PASS' if good else 'FAIL'} ({len(samples)} samples every "
           f"{every} s over {dur:.0f} s at {W}x{H}, the counter's progress over {n_prog - 1} frames each: "
           f"{what}; max error in the pattern frames {max(errs, default=-1)} (limit {TOL})"
           + ''.join(f'; {n} read as {w}x{h} stretched' for (w, h), n in sizes.items()) + ')')
@@ -1680,6 +1728,9 @@ def main():
     p.add_argument('--windows', default=None,
                    help="NAME:START:END,... (events --record's RECWINDOW lines; END '-': none)")
     p.add_argument('--rates', default=None, help="START:RATE,... (events --record's RECRATE lines)")
+    p.add_argument('--start', type=float, default=1.0,
+                   help="the first sample (s); another than 1.0 only for a recording made before "
+                   "REC_SETTLE was 2 s")
     a = ap.parse_args()
     HOST = a.host
     if a.cmd == 'selftest':
@@ -1687,7 +1738,7 @@ def main():
     if a.cmd == 'recheck':
         return 0 if cmd_recheck(a.file, a.every, a.across,
                                 None if a.windows is None else parse_windows(a.windows),
-                                parse_rates(a.rates)) else 1
+                                parse_rates(a.rates), a.start) else 1
     if a.cmd == 'meters':
         return 0 if cmd_meters(a.secs) else 1
     guard = None

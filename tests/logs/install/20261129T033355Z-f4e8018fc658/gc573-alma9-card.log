@@ -1,0 +1,83 @@
+# install.sh / uninstall.sh with the card, gc573-alma9
+date: 2026-11-29 03:33:55 UTC  ref: f4e8018 (f4e8018fc658)
+vm: AlmaLinux 9.9 (Chartreuse Bobcat), kernel 5.14.0-741.26.1.el9_9.x86_64
+card: 0000:07:00.0
+=== state-prepare
+  alsa-state.service: active 2572
+  holders: 2572 alsactl 
+  taking the card from gc573 (open now by alsactl (pid 2572))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 2572): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  unloaded gc573
+  no gc573 in DKMS
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  dkms:  video:  alsa: 
+  alsa-state.service: active 39526
+RESULT	state-prepare	PASS	nothing installed, gc573 not loaded (the development module released with alsa-state.service stopped and started again); alsa-state.service active 39526
+=== state-install
+  building gc573 0.1 for 5.14.0-741.26.1.el9_9.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/5.14.0-741.26.1.el9_9.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by alsactl (pid 39526))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 39526): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 5.14.0-741.26.1.el9_9.x86_64, x86_64: installed  video: video0  alsa: GC573
+  holders: 58274 alsactl 
+  alsa-state.service: active 58274
+RESULT	state-install	PASS	no override: gc573 has the card, and alsa-state.service's alsactl holds its control node (58274 alsactl )
+=== state-update
+  removing the installed gc573 0.1 from DKMS
+  building gc573 0.1 for 5.14.0-741.26.1.el9_9.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/5.14.0-741.26.1.el9_9.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: gc573
+  note: no driverctl override holds the card, so --this-boot changes nothing: installing as usual
+  taking the card from gc573 (open now by alsactl (pid 58274))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 58274): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 5.14.0-741.26.1.el9_9.x86_64, x86_64: installed  video: video0  alsa: GC573
+  holders: 86846 alsactl 
+  alsa-state.service: active 86846
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	state-update	PASS	install.sh --this-boot (no --yes) while alsa-state.service held the card: stopped, the card taken from the old gc573, which unloaded, and started again (active 58274 -> active 86846); the new one has the card, held again; it streams
+=== state-uninstall
+  taking the card from gc573 (open now by alsactl (pid 86846))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 86846): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  unloaded gc573
+  removing gc573 0.1 from DKMS (all kernels)
+  removed the weak-modules link /lib/modules/5.14.0-741.22.1.el9_9.x86_64/weak-updates/gc573.ko.xz
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  dkms:  video:  alsa: 
+  alsa-state.service: active 87554; left: ''
+RESULT	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound and held by alsa-state.service: stopped, gc573 unloaded, started again (active 86846 -> active 87554), nothing left
+=== state-reinstall
+  building gc573 0.1 for 5.14.0-741.26.1.el9_9.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/5.14.0-741.26.1.el9_9.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by alsactl (pid 87554))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 87554): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 5.14.0-741.26.1.el9_9.x86_64, x86_64: installed  video: video0  alsa: GC573
+  holders: 116088 alsactl 
+  alsa-state.service: active 116088
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	state-reinstall	PASS	install.sh again: gc573 has the card, alsa-state.service's alsactl holds it again (active 116088); it streams
+=== state-cleanup
+  taking the card from gc573 (open now by alsactl (pid 116088))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 116088): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  unloaded gc573
+  removing gc573 0.1 from DKMS (all kernels)
+  removed the weak-modules link /lib/modules/5.14.0-741.22.1.el9_9.x86_64/weak-updates/gc573.ko.xz
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  dkms:  video:  alsa: ; alsa-state.service: active 116795; left: ''
+RESULT	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left, alsa-state.service active (active 116795); the development module next: tools/vmbuild.sh load

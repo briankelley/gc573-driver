@@ -57,7 +57,10 @@
 #   "Freezing ... completed" line, and the unbind finishes;
 # - the module cannot be unloaded, the card cannot be bound again
 #   (ENODEV: no driver matches it), and system sleep is refused (with
-#   /sys/power/pm_test, as far as its freezer stage);
+#   /sys/power/pm_test, as far as its freezer stage); with the PM
+#   notifiers bypassed (exp_pm bit 0), the sleep backstop (gc573-sleep's
+#   prepare) refuses it alone, pm_test at "devices", before any device's
+#   suspend (re-review of 5ec1a5a, R2);
 # - with no driver: with power/control at auto the card stays runtime
 #   active (delta review D9c: the driver keeps a usage count, so its port
 #   cannot suspend under the DMA; control put back after), and its INTx
@@ -76,6 +79,7 @@
 . "$(dirname "$0")/../lib.sh"
 
 param=/sys/module/$GC573_MOD/parameters/exp_stop_fault
+pmparam=/sys/module/$GC573_MOD/parameters/exp_pm
 drv=/sys/bus/pci/drivers/$GC573_MOD
 pdev=/sys/bus/pci/devices/$GC573_BDF
 part=${GC573_TEST_STOP:-streamoff}
@@ -100,6 +104,7 @@ regs=$(gc573_regs_build "$work") || fail "cannot build gc573-regs"
 
 cleanup() {
 	[ -w "$param" ] && echo 0 > "$param"
+	[ -w "$pmparam" ] && echo 0 > "$pmparam"
 	for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
 	wait 2>/dev/null
 	[ -w /sys/power/pm_test ] && echo none > /sys/power/pm_test
@@ -121,9 +126,15 @@ cleanup() {
 	echo 'teardown stop failed: the card keeps bus mastering and gets no driver until reboot'
 	echo 'HDMI: .*failed: -19'
 	echo 'system sleep refused: 1 card\(s\) did not confirm their DMA stopped'
+	# the remove and rescan, and the bind: the card refused by the driver's
+	# record (its "refused" is KMSG_DRV_BAD's)
+	echo "this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start \\(bus mastering off after a bring-up\\): not used; reboot before using the card again"
 	echo 'WARNING: CPU: [0-9]+ PID: [0-9]+ at kernel/dma/debug\.c:[0-9]+ dma_debug_device_change'
 	echo 'DMA-API: Mapped at:'
 } >> "$GC573_KMSG_ALLOW"
+# the backstop's refusal fails gc573-sleep's prepare on purpose: the
+# kernel's known warning after it is allowed there (EL10 6.12; lib.sh)
+kmsg_prepare_fail_step "stop-fault backstop"
 
 # $1: pid, $2: seconds; the process has ended
 ended() {
@@ -189,6 +200,39 @@ dead_checks() {
 	1) echo "system sleep refused: $(cat "$work/sleep.out")" ;;
 	*) echo "(no /sys/power/pm_test or no freeze state: sleep not tried)" ;;
 	esac
+	backstop_check
+}
+
+# The sleep backstop alone (re-review of 5ec1a5a, R2): with the notifiers
+# bypassed (exp_pm bit 0), a sleep as far as the devices' suspend (pm_test
+# "devices") must be refused at gc573-sleep's prepare for the dead card,
+# before any device's suspend. The card reads idle (confirmed_idle): a
+# wrong pass would suspend an idle card, and every other device of the
+# VM; a virtio-gpu without freeze/restore (6.8) comes back dead from that
+# and the VM's poweroff hangs. Then tools/vms/card-idle.sh first, and a
+# forced power-off only on its "safe"
+backstop_check() {
+	local t log st
+	[ -w "$pmparam" ] || fail "no exp_pm parameter"
+	t=$(kmsg_mark "stop-fault backstop")
+	echo 1 > "$pmparam"
+	gc573_sleep_test devices > "$work/sleep-bs.out"
+	st=$?
+	echo 0 > "$pmparam"
+	log=$(kmsg_since "$t")
+	grep -E 'exp_pm|gc573-sleep|suspend debug|PM: (suspend|Some)' <<< "$log" | sed 's/^/  | /'
+	case $st in
+	0) fail "a sleep as far as the devices went through with the card dead and the notifiers bypassed: the backstop let it" ;;
+	1) ;;
+	*) echo "(no pm_test devices level: the backstop not tried)"; return 0 ;;
+	esac
+	grep -qF "$GC573_MOD gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped" <<< "$log" ||
+		fail "the sleep was refused, but not by the backstop for the dead card"
+	grep -qF "$GC573_MOD: system sleep refused" <<< "$log" &&
+		fail "the module's notifier refused the sleep: exp_pm bit 0 did not bypass it"
+	grep -qF 'suspend debug: Waiting' <<< "$log" && fail "the devices' suspend ran"
+	gc573_master_on || fail "bus mastering off after the backstop's refusal"
+	echo "the backstop alone (notifiers bypassed, pm_test devices): refused for the dead card ($(cat "$work/sleep-bs.out"))"
 }
 
 # sleep: the stop is held (its line in the kernel log after $tag), or
@@ -295,7 +339,7 @@ if [ "$part" = streamoff ] || [ "$part" = sleep ]; then
 		sleep 0.1
 	done
 	kmsg_since "$tag" | grep "$GC573_MOD" | sed 's/^/  | /'
-	kmsg_since "$tag" | grep -q 'this card did not confirm its DMA stopped earlier in this boot: not used' ||
+	kmsg_since "$tag" | grep -qF "this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start (bus mastering off after a bring-up): not used" ||
 		fail "the driver did not refuse the new device by its record"
 	[ -e "$pdev" ] || fail "no device after the rescan"
 	gc573_bound && fail "the new device is bound"

@@ -260,6 +260,24 @@ struct gc573_hdmi {
 	u32 fpga_waits;			/* entries still without it after
 					 * GC573_HDMI_FPGA_WARN polls
 					 */
+	/* the lock-time recheck (hdmi-it6805.md 7.8, open question 45) */
+	bool lock_check_due;		/* the next poll's STABLE step runs it */
+	bool lock_checked;		/* run since the entry, the release or the
+					 * FPGA's last invalid measurement
+					 */
+	u32 lock_checks;		/* checks run since load */
+	u32 lock_reentries;		/* checks that ran the entry again */
+	unsigned int lock_reentry_run;	/* re-entries in a row, no check passed */
+	bool lock_gave_up;		/* the entry's give-up: its later checks
+					 * pass (gc573_it_lock_check())
+					 */
+	u32 lock_check_giveups;		/* differences locked on all the same */
+	u32 locks;			/* locks published since load, held
+					 * ones not counted
+					 */
+	/* experiment exp_fpga_invalid's give-up gap (gc573_hdmi_publish()) */
+	bool exp_gap_armed;		/* the value seen, give-ups counted */
+	u32 exp_gap_giveups;		/* lock_check_giveups when armed */
 	/* the measurement self-heal (gc573_hdmi_heal_check()) */
 	unsigned int heal_tries;	/* attempts since a lock or 5 V loss */
 	unsigned long heal_at;		/* jiffies of the last attempt */

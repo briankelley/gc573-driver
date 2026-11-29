@@ -1,0 +1,7 @@
+gc573-mint223	state-prepare	PASS	nothing installed, gc573 not loaded; alsa-state.service: inactive 0 (not in use here: its checks hold trivially); dkms-3.0.11, modprobe_on_install not set
+gc573-mint223	dkms-no-bind	PASS	install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot
+gc573-mint223	state-install	PASS	install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it
+gc573-mint223	state-update	PASS	install.sh --this-boot (no --yes): the card taken from the old gc573, which unloaded; the new one has the card; it streams
+gc573-mint223	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound; gc573 unloaded, nothing left
+gc573-mint223	state-reinstall	PASS	install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card; it streams
+gc573-mint223	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left; the development module next: tools/vmbuild.sh load

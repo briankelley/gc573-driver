@@ -1,0 +1,7 @@
+gc573-fedora45	state-prepare	PASS	nothing installed, gc573 not loaded; alsa-state.service: inactive 0; dkms-3.4.4, modprobe_on_install="true"
+gc573-fedora45	dkms-no-bind	PASS	install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot
+gc573-fedora45	state-install	PASS	install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it, and alsa-state.service's alsactl holds its control node (12372 alsactl )
+gc573-fedora45	state-update	PASS	install.sh --this-boot (no --yes): the card taken from the old gc573, which unloaded, with alsa-state.service stopped and started again (active 12372 -> active 19275); the new one has the card, held again; it streams
+gc573-fedora45	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound and held by alsa-state.service: stopped and started again (active 19275 -> active 19875); gc573 unloaded, nothing left
+gc573-fedora45	state-reinstall	PASS	install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card, alsa-state.service's alsactl holds it again (active 19875); it streams
+gc573-fedora45	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left, alsa-state.service active (active 27209); the development module next: tools/vmbuild.sh load

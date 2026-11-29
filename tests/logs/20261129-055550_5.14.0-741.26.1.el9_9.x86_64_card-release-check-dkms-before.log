@@ -1,0 +1,62 @@
+# negative control: tests/card-release-check.sh (18c48bd's) in gc573-alma9 (5.14.0-741.26.1.el9_9.x86_64) with d1751dc's tools/install.sh (before the DKMS fix): crc-dkms-noload FAIL, the rest PASS; 2026-11-29 05:55 UTC (its end)
+device /dev/full (1:7): open in pid 10 (sleep), O_PATH in pid 12 (python3, fd 3)
+RESULT	crc-d2-export	PASS	install.sh: export LC_ALL=C at line 73, card-release.sh sourced at line 106
+RESULT	crc-d2-export	PASS	uninstall.sh: export LC_ALL=C at line 34, card-release.sh sourced at line 56
+RESULT	crc-dkms-noload	FAIL	install.sh: noload_on at '266', the entry at 'none', dkms install at 'none' (1 of them), taken away at 'none'
+RESULT	crc-d2-catalog	PASS	LANG=C.UTF-8 LANGUAGE=xx, stat -c %F says 'zeichenorientierte Spezialdatei': the holder is found (pid 10)
+RESULT	crc-d8-opath	PASS	holders: pid 10 (open); not pid 12 (O_PATH, fd 3)
+RESULT	crc-vfio-user	PASS	'process 10 (sleep)'
+RESULT	crc-d16-timeout	PASS	holders: status 2 after 2 s
+RESULT	crc-d16-timeout	PASS	vfio: status 2 after 2 s, 'the scan of open files did not finish within 2 s, or failed (a file on a network mount that does not answer?)'
+RESULT	crc-f5-status	PASS	timeout exits 1: status 2, holders ''
+RESULT	crc-f5-status	PASS	timeout exits 125: status 2, holders ''
+RESULT	crc-f5-status	PASS	timeout exits 126: status 2, holders ''
+RESULT	crc-f5-status	PASS	timeout exits 127: status 2, holders ''
+RESULT	crc-f5-status	PASS	find lists no open file: status 2, holders ''
+RESULT	crc-f5-status	PASS	every stat exits 1 after its output (xargs 123): status 0, holders '10 1:7'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='x': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='x': 'GC573_SCAN_TIMEOUT is 'x', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='0': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='0': 'GC573_SCAN_TIMEOUT is '0', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='601': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='601': 'GC573_SCAN_TIMEOUT is '601', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='010': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='010': 'GC573_SCAN_TIMEOUT is '010', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='1.5': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='1.5': 'GC573_SCAN_TIMEOUT is '1.5', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='99999999999999999999': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='99999999999999999999': 'GC573_SCAN_TIMEOUT is '99999999999999999999', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='': status 2, holders ''
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT='': 'GC573_SCAN_TIMEOUT is '', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT=1: status 0, holders '10 1:7'
+RESULT	crc-f5-status	PASS	GC573_SCAN_TIMEOUT=600: status 0, holders '10 1:7'
+RESULT	crc-d5-dead	PASS	listed: status 0, '0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which)'
+RESULT	crc-d5-dead	PASS	driver_override: status 0, '0000:07:00.0: left as it is until reboot (its driver_override is gc573-dead-card): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which)'
+RESULT	crc-d5-dead	PASS	neither: status 1
+RESULT	crc-d5-dead	PASS	nothing: status 1
+RESULT	crc-holders-script	PASS	every card: status 1, '0000:07:00.0: sleep (pid 10): /dev/video0'
+RESULT	crc-holders-script	PASS	the card's BDF: status 1, '0000:07:00.0: sleep (pid 10): /dev/video0'
+RESULT	crc-holders-script	PASS	no holder: status 0, ''
+RESULT	crc-holders-script	PASS	a bad GC573_SCAN_TIMEOUT: status 2, '0000:07:00.0: GC573_SCAN_TIMEOUT is 'x', not a whole number of seconds from 1 to 600, so no scan of open files was made'
+RESULT	crc-holders-script	PASS	no card: status 3, 'no GC573'
+/home/dev/gc573-crc/tests/card-release-check.sh: line 492:   605 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+RESULT	crc-state-service	PASS	the service holds the control node: stopped before the unbind, started after: status 0; stop unbind=[];start unbind=[0000:07:00.0] bind=[];caller trap; alsactl gone
+RESULT	crc-state-service	PASS	alsactl holds nothing of the card: the service not touched: status 0; caller trap; alsactl running
+RESULT	crc-state-service	PASS	alsactl holds the PCM node: a holder, refused, no stop: status 1; caller trap; alsactl running
+RESULT	crc-state-service	PASS	alsactl not the service's MainPID: a holder, refused, no stop: status 1; caller trap; alsactl running
+RESULT	crc-state-service	PASS	the stop fails: refused, no unbind, started again: status 1; stop unbind=[];start unbind=[] bind=[];caller trap; alsactl running
+RESULT	crc-state-service	PASS	alsactl still runs after the stop: refused, no unbind, started again: status 1; stop unbind=[];start unbind=[] bind=[];caller trap; alsactl running
+/home/dev/gc573-crc/tests/card-release-check.sh: line 492:   732 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+RESULT	crc-state-service	PASS	gc573 does not unload (2): started again after the rebind: status 2; stop unbind=[];start unbind=[0000:07:00.0] bind=[0000:07:00.0];caller trap; alsactl gone
+/home/dev/gc573-crc/tests/card-release-check.sh: line 492:  1300 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+RESULT	crc-state-service	PASS	the unbind does not finish (3): started again: status 3; stop unbind=[];start unbind=[] bind=[];caller trap; alsactl gone
+/home/dev/gc573-crc/tests/card-release-check.sh: line 492:  1427 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+RESULT	crc-state-service	PASS	a dead card (4): started again: status 4; stop unbind=[];start unbind=[] bind=[];caller trap; alsactl gone
+/home/dev/gc573-crc/tests/card-release-check.sh: line 492:  1539 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+RESULT	crc-state-service	PASS	the script ends after the stop: the EXIT trap starts it, then the caller's: status 7; stop unbind=[];start unbind=[] bind=[];caller trap; alsactl gone
+/home/dev/gc573-crc/tests/card-release-check.sh: line 492:  1646 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+RESULT	crc-state-service	PASS	a HUP after the stop: the EXIT trap starts it, then the caller's: status 129; stop unbind=[];start unbind=[] bind=[];caller trap; alsactl gone
+RESULT	crc-holders-script	PASS	the system sound service: status 0, '0000:07:00.0: alsactl of alsa-state.service (pid 1751): /dev/snd/controlC0: a system sound service, which install.sh and uninstall.sh stop and start again'
+RESULT	crc-holders-script	PASS	the service's alsactl with the PCM node open: status 1, '0000:07:00.0: alsactl (pid 1751): /dev/snd/pcmC0D0c'
+/home/dev/gc573-crc/tests/card-release-check.sh: line 102:  1751 Killed                  "$tmp/sbin/alsactl" 600 < "$dev"
+exit 1

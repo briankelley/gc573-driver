@@ -1,0 +1,7 @@
+gc573-alma9	state-prepare	PASS	nothing installed, gc573 not loaded; alsa-state.service: active 20129; dkms-3.4.4, modprobe_on_install="true"
+gc573-alma9	dkms-no-bind	PASS	install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot
+gc573-alma9	state-install	PASS	install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it, and alsa-state.service's alsactl holds its control node (20129 alsactl )
+gc573-alma9	state-update	PASS	install.sh --this-boot (no --yes): the card taken from the old gc573, which unloaded, with alsa-state.service stopped and started again (active 20129 -> active 109899); the new one has the card, held again; it streams
+gc573-alma9	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound and held by alsa-state.service: stopped and started again (active 109899 -> active 110605); gc573 unloaded, nothing left
+gc573-alma9	state-reinstall	PASS	install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card, alsa-state.service's alsactl holds it again (active 110605); it streams
+gc573-alma9	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left, alsa-state.service active (active 139605); the development module next: tools/vmbuild.sh load

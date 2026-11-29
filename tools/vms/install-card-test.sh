@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0
 # Test tools/install.sh and tools/uninstall.sh at a git ref in gc573-dev,
-# which holds the card (the matrix VMs have none: install-test.sh). Run on
+# or (--state-only) in the matrix VM that holds the card for its soak
+# (the matrix VMs have none otherwise: install-test.sh). Run on
 # the host; everything it changes is inside gc573-dev, apart from the test
 # pattern on the loopback output (tools/testsrc/show.sh, as tests/live.sh).
 # A persistent driverctl override to vfio-pci plays a host that passes the
@@ -64,17 +65,36 @@
 #                      override unset and the udev rule back
 # Then the holders an unbind would wait for (tools/card-release.sh):
 #   blocker-alsa       install.sh: gc573 has the card; sleep holding its ALSA
-#                      control node: install.sh --yes and uninstall.sh --yes
-#                      refuse, name it, change nothing
+#                      control node (opened as root by the holder itself,
+#                      sh -c 'exec sleep ... < node': no sudo holds it too):
+#                      install.sh --yes and uninstall.sh --yes refuse, name
+#                      it, change nothing
 #   blocker-i2c        "options gc573 i2c_bus1=1" in modprobe.d, install.sh
-#                      (an update): bus 1's i2c-dev node; sleep holding it:
-#                      install.sh --yes and uninstall.sh --yes refuse
+#                      (an update): bus 1's i2c-dev node, root's only; sleep
+#                      holding it, as above: install.sh --yes and
+#                      uninstall.sh --yes refuse
 #   unbind-timeout     the i2c-dev node in flight in a unix socket (no /proc
 #                      fd shows it): uninstall.sh --yes takes the card, the
 #                      unbind does not finish within 10 s, exit 1
 #   pending-refused    install.sh and uninstall.sh refuse at once while that
 #                      unbind waits; once the holder ends it finishes, and
 #                      uninstall.sh leaves nothing; the modprobe.d file goes
+# Then an update from 34066fe (re-review of 5ec1a5a, R-F1-update), whose
+# teardown turned the card's bus mastering off when it let go of the card;
+# no override:
+#   update-control-on  34066fe's install.sh takes the card; power/control
+#                      on; install.sh (the update): the new gc573 finds bus
+#                      mastering off after a bring-up and refuses the card,
+#                      install.sh says why (exit 1), every system sleep is
+#                      refused (pm_test freezer); after a reboot install.sh
+#                      takes the card, 30 frames stream; uninstall.sh --yes
+#                      leaves nothing
+#   update-control-auto  the same with power/control at auto: the PCI
+#                      core's runtime resume at the probe restores the
+#                      command register saved while bus mastering was on,
+#                      so the new gc573 finds it on and takes the card at
+#                      once; 30 frames stream; uninstall.sh --yes leaves
+#                      nothing
 #   dead-refused       install.sh --permanent --yes (the override removed and
 #                      recorded), then exp_stop_fault=4: uninstall.sh --yes
 #                      takes the card, and its teardown counts the stop as
@@ -86,25 +106,63 @@
 #                      override back and leaves nothing
 #   cleanup            driverctl purged, as before the test; reboot (then
 #                      tools/vmbuild.sh load for development)
+# --state-only VM: in VM (a matrix VM the card is attached to, the
+# development module loaded or not, no override): DKMS's own load
+# (framework.conf modprobe_on_install, printed) and, where
+# alsa-state.service is active, the system sound service, whose alsactl
+# keeps the card's ALSA control node open while a driver has the card
+# (tools/card-release.sh; where it is not active, its checks hold):
+#   state-prepare      the development module released (uninstall.sh
+#                      --yes), nothing installed, the service active
+#   dkms-no-bind       install.sh --no-bind: the DKMS install loads no gc573
+#                      ("driver now: none"), the card stays unbound, gc573
+#                      is not loaded, the no-autoload entry stays for boot
+#   state-install      install.sh: driver now: none after the DKMS install;
+#                      install.sh's own probe takes the card, autoload on
+#                      after it; alsactl holds the card
+#   state-update       install.sh --this-boot without --yes (an update; no
+#                      override: installs as usual): the service stopped and
+#                      started again (another main process), the card taken
+#                      from the old gc573, which unloads; the new one has
+#                      it, alsactl holds it again; the input locks and 30
+#                      frames stream
+#   state-uninstall    uninstall.sh without --yes, the card bound and held:
+#                      the service stopped and started again, gc573
+#                      unloaded, nothing left
+#   state-reinstall    install.sh: driver now: none after the DKMS install,
+#                      the card back with gc573, held by alsactl again; it
+#                      streams
+#   state-cleanup      uninstall.sh again: nothing left, the service active
+#                      (then tools/vmbuild.sh load for the soaks)
 # --pw-only: prepare, then (the override unset) the PipeWire and holder
 # steps and cleanup: no reboot before cleanup, about 12 minutes.
 # --dead-only: prepare, dead-refused and cleanup: two reboots, about 5
-# minutes
-# Log: tests/logs/install/<UTC>-<sha>/gc573-dev-card.log (+ summary.tsv)
-# Usage: tools/vms/install-card-test.sh [-r REF] [--pw-only | --dead-only]
+# minutes. --update-only: prepare, the two update steps and cleanup: four
+# reboots
+# Log: tests/logs/install/<UTC>-<sha>/<VM>-card.log (+ summary.tsv)
+# Usage: tools/vms/install-card-test.sh [-r REF] [--pw-only | --dead-only | --update-only | --state-only VM]
 set -uo pipefail
 
-REF=HEAD VM=gc573-dev pw_only=0 dead_only=0
+REF=HEAD VM=gc573-dev pw_only=0 dead_only=0 update_only=0 state_only=0
+OLD=34066fe	# the update steps' older build
 while [ $# -gt 0 ]; do
 	case $1 in
 	-r) REF=$2; shift 2 ;;
 	--pw-only) pw_only=1; shift ;;
 	--dead-only) dead_only=1; shift ;;
-	-h|--help) sed -n '3,94p' "$0"; exit 0 ;;
+	--update-only) update_only=1; shift ;;
+	--state-only) state_only=1; VM=${2:-}; shift 2 || shift ;;
+	-h|--help) sed -n '3,/^# Usage:/p' "$0"; exit 0 ;;
 	*) echo "unknown argument $1" >&2; exit 2 ;;
 	esac
 done
-[ $pw_only = 0 ] || [ $dead_only = 0 ] || { echo "--pw-only and --dead-only exclude each other" >&2; exit 2; }
+[ $((pw_only + dead_only + update_only + state_only)) -le 1 ] ||
+	{ echo "--pw-only, --dead-only, --update-only and --state-only exclude each other" >&2; exit 2; }
+case $state_only:$VM in
+1:gc573-dev | 1:gc573-ref | 1:)
+	echo "--state-only needs a matrix VM that holds the card (not gc573-dev or gc573-ref)" >&2
+	exit 2 ;;
+esac
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$root" rev-parse --short=12 "$REF^{commit}")
 out=$root/tests/logs/install/$(date -u +%Y%m%dT%H%M%SZ)-$sha
@@ -224,6 +282,25 @@ pcm_holders() {
 	vm "c=\$(ls -d /sys/bus/pci/devices/$bdf/sound/card[0-9]* 2>/dev/null | head -1);
 		[ -n \"\$c\" ] && sudo fuser /dev/snd/pcmC\${c##*card}D0c 2>/dev/null | tr -cs '0-9' ' '"
 }
+# A root process holding node $2 open: sleep $1 (a duration no other step
+# uses, to find it by). Root's own sh opens the node and then becomes the
+# sleep (exec), so the holder is that one process. With "sudo sleep <
+# node" the user's shell would open it (i2c-dev nodes are root's only),
+# and sudo would hold it as well
+root_holder() {
+	vm "sudo nohup sh -c 'exec sleep $1 < $2' > /dev/null 2>&1 &"
+}
+holder_pid() {	# that holder's pid once it runs (up to 5 s), or nothing
+	vm "for i in \$(seq 25); do pgrep -x -f 'sleep $1' && exit 0; sleep 0.2; done"
+}
+# A system sleep as far as the freezer stage (pm_test): went, refused, or
+# untried without pm_test
+sleep_try() {
+	vm "p=/sys/power; [ -e \$p/pm_test ] || { echo untried; exit 0; }
+		echo freezer | sudo tee \$p/pm_test > /dev/null
+		if echo freeze | sudo tee \$p/state > /dev/null 2>&1; then echo went; else echo refused; fi
+		echo none | sudo tee \$p/pm_test > /dev/null"
+}
 wait_running() {	# up to 10 s for the card's PCM to run
 	local st=closed
 	for _ in $(seq 20); do
@@ -242,6 +319,133 @@ bdf=$(vm "lspci -D -d 1461:0054 | cut -d' ' -f1")
 echo "card: $bdf"
 [ -n "$bdf" ] || { echo "no card in $VM"; exit 2; }
 
+if [ $state_only = 1 ]; then
+SVC=alsa-state.service
+# the system sound service: active or not, and its main process
+svc() { vm "systemctl is-active $SVC; systemctl show -p MainPID --value $SVC" | paste -sd ' '; }
+wait_state_hold() {	# up to 15 s for alsactl to open the card's control node
+	local h
+	for _ in $(seq 30); do
+		h=$(holders)
+		has alsactl "$h" && break
+		sleep 0.5
+	done
+	echo "$h"
+}
+# Where the service runs (svc_on=1): active again after a step, with another
+# main process when the step had to stop it ($1 before, $2 after, $3
+# stopped 1/0); alsactl holding the card ($1 holders); the release's lines
+# about it ($1 the output). Where it does not, each holds
+svc_ok() {
+	[ "$svc_on" = 1 ] || return 0
+	[ "${2%% *}" = active ] || return 1
+	[ "$3" = 0 ] || [ "${2#* }" != "${1#* }" ]
+}
+held() { [ "$svc_on" = 0 ] || has alsactl "$1"; }
+svc_lines() {
+	[ "$svc_on" = 0 ] ||
+		{ has "stopping $SVC, which has the card's control node open" "$1" && has "started $SVC again" "$1"; }
+}
+echo "=== state-prepare"
+a0=$(svc); echo "  $SVC: $a0"
+svc_on=0
+vm "systemctl cat $SVC > /dev/null 2>&1 && [ -e /etc/alsa/state-daemon.conf ]" && svc_on=1
+mo=$(vm "grep -h '^[[:space:]]*modprobe_on_install' /etc/dkms/framework.conf /etc/dkms/framework.conf.d/*.conf 2>/dev/null | tail -1")
+dv=$(vm "dkms --version 2>/dev/null | head -1")
+echo "  dkms: ${dv:-?}, framework.conf: ${mo:-modprobe_on_install not set}"
+vm "sudo rmmod gc573 2>/dev/null; true"
+h=$(holders); echo "  holders: $h"
+git -C "$root" archive --prefix=gc573/ "$REF" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-install && mkdir -p ~/gc573-install && tar -x -C ~/gc573-install'
+o=$(vm "$U --yes" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+a1=$(svc); echo "  $SVC: $a1"
+if [ $rc = 0 ] && has 'loaded: no' "$s" && has 'state:  dkms:  video' "$s" && { [ "${a0%% *}" != active ] || svc_ok "$a0" "$a1" 0; }; then
+	res state-prepare PASS "nothing installed, gc573 not loaded; $SVC: $a1$([ $svc_on = 1 ] || echo ' (not in use here: its checks hold trivially)'); ${dv:-dkms ?}, ${mo:-modprobe_on_install not set}"
+else
+	res state-prepare FAIL "exit $rc; $SVC '$a1'; $s"
+fi
+
+echo "=== dkms-no-bind"
+o=$(vm "$I --no-bind" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is left alone (--no-bind), now and at boot' "$o" &&
+	has 'driver:  override' "$s" && has 'loaded: no noload: yes' "$s"; then
+	res dkms-no-bind PASS "install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot"
+else
+	res dkms-no-bind FAIL "exit $rc; $s"
+fi
+
+echo "=== state-install"
+o=$(vm "$I" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+h=$(wait_state_hold); echo "  holders: $h"
+a1=$(svc); echo "  $SVC: $a1"
+if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is up' "$o" && has 'loads by itself from now on' "$o" &&
+	has 'driver: gc573' "$s" && has 'noload: no' "$s" && held "$h" && svc_ok "$a1" "$a1" 0; then
+	res state-install PASS "install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it$([ $svc_on = 0 ] || echo ", and $SVC's alsactl holds its control node ($h)")"
+else
+	res state-install FAIL "exit $rc; holders '$h'; $SVC '$a1'; $s"
+fi
+
+echo "=== state-update"
+# the release names the processes that hold the card ("taking the card
+# from gc573 (open now by ...)") and says nothing where none does (a
+# server with no sound service: gc573-ubuntu2604)
+h0=$h
+o=$(vm "$I --this-boot" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+h=$(wait_state_hold); echo "  holders: $h"
+a2=$(svc); echo "  $SVC: $a2"
+if [ $rc = 0 ] && { [ -z "${h0// /}" ] || has 'taking the card from gc573 (open now by' "$o"; } && svc_lines "$o" &&
+	has 'reloading gc573' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
+	svc_ok "$a1" "$a2" 1 && stream_check; then
+	res state-update PASS "install.sh --this-boot (no --yes): the card taken from the old gc573$([ -n "${h0// /}" ] || echo " (no process held it)"), which unloaded$([ $svc_on = 0 ] || echo ", with $SVC stopped and started again ($a1 -> $a2)"); the new one has the card$([ $svc_on = 0 ] || echo ", held again"); it streams"
+else
+	res state-update FAIL "exit $rc; holders '$h'; $SVC '$a1' -> '$a2'; $s"
+fi
+
+echo "=== state-uninstall"
+o=$(vm "$U" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+left=$(not_left)
+a3=$(svc); echo "  $SVC: $a3; left: '$left'"
+if [ $rc = 0 ] && svc_lines "$o" && has 'unloaded gc573' "$o" && has 'loaded: no' "$s" && [ -z "$left" ] &&
+	svc_ok "$a2" "$a3" 1; then
+	res state-uninstall PASS "uninstall.sh (no --yes) with the card bound$([ $svc_on = 0 ] || echo " and held by $SVC: stopped and started again ($a2 -> $a3)"); gc573 unloaded, nothing left"
+else
+	res state-uninstall FAIL "exit $rc; $SVC '$a2' -> '$a3'; left '$left'; $s"
+fi
+
+echo "=== state-reinstall"
+o=$(vm "$I" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+h=$(wait_state_hold); echo "  holders: $h"
+a4=$(svc); echo "  $SVC: $a4"
+if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
+	svc_ok "$a3" "$a4" 0 && stream_check; then
+	res state-reinstall PASS "install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card$([ $svc_on = 0 ] || echo ", $SVC's alsactl holds it again ($a4)"); it streams"
+else
+	res state-reinstall FAIL "exit $rc; holders '$h'; $SVC '$a4'; $s"
+fi
+
+echo "=== state-cleanup"
+o=$(vm "$U" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+vm "rm -rf ~/gc573-install"
+s=$(state); left=$(not_left)
+a5=$(svc); echo "  $s; $SVC: $a5; left: '$left'"
+if [ $rc = 0 ] && svc_lines "$o" && has 'loaded: no' "$s" && [ -z "$left" ] && svc_ok "$a4" "$a5" 1; then
+	res state-cleanup PASS "uninstall.sh (no --yes) again: nothing left$([ $svc_on = 0 ] || echo ", $SVC active ($a5)"); the development module next: tools/vmbuild.sh load"
+else
+	res state-cleanup FAIL "exit $rc; $SVC '$a5'; left '$left'; $s"
+fi
+else
 echo "=== prepare"
 vm "pkill -x obs; sleep 2; sudo rmmod gc573 2>/dev/null; true"
 git -C "$root" archive --prefix=gc573/ "$REF" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-install && mkdir -p ~/gc573-install && tar -x -C ~/gc573-install'
@@ -257,7 +461,7 @@ fi
 
 if [ $dead_only = 1 ]; then
 	:
-elif [ $pw_only = 0 ]; then
+elif [ $pw_only = 0 ] && [ $update_only = 0 ]; then
 echo "=== install-notty"
 o=$(vm "$I" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
@@ -415,7 +619,7 @@ else
 	vm "sudo driverctl --noprobe unset-override $bdf" 2>&1 | sed 's/^/  /'
 fi
 
-if [ $dead_only = 0 ]; then
+if [ $dead_only = 0 ] && [ $update_only = 0 ]; then
 echo "=== pw-install"
 pw_rule off
 o=$(vm "$I" 2>&1); rc=$?
@@ -575,16 +779,16 @@ echo "=== blocker-alsa"
 o=$(vm "$I" 2>&1); rc0=$?
 echo "$o" | sed 's/^/  /'
 ctl=/dev/snd/controlC$(vm "c=\$(ls -d /sys/bus/pci/devices/$bdf/sound/card[0-9]* | head -1); echo \${c##*card}")
-sp=$(vm "sudo nohup sleep 600 < $ctl > /dev/null 2>&1 & echo \$!")
-sleep 1
+root_holder 601 "$ctl"
+sp=$(holder_pid 601)
 h=$(holders); echo "  holders: $h"
 o=$(vm "$I --yes" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 o2=$(vm "$U --yes" 2>&1); rc2=$?
 echo "$o2" | sed 's/^/  /'
 s2=$(state); echo "  $s2"
-vm "sudo pkill -x -f 'sleep 600'"
-if [ $rc0 = 0 ] && has "$sp sleep" "$h" && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
+vm "sudo pkill -x -f 'sleep 601'"
+if [ $rc0 = 0 ] && [ -n "$sp" ] && has "$sp sleep" "$h" && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
 	[ $rc2 = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o2" && has 'nothing was changed' "$o2" &&
 	has 'driver: gc573' "$s2" && has 'dkms: gc573/' "$s2"; then
 	res blocker-alsa PASS "sleep (pid $sp) with $ctl open: install.sh --yes and uninstall.sh --yes exit 1, name it, the card stays with gc573"
@@ -598,20 +802,21 @@ o=$(vm "$I" 2>&1); rc0=$?
 echo "$o" | sed 's/^/  /'
 i2c=$(vm "for a in /sys/bus/pci/devices/$bdf/i2c-*; do [ \"\$(cat \$a/name)\" = 'gc573 $bdf bus 1' ] && echo /dev/\${a##*/}; done")
 echo "  bus 1: ${i2c:-none}"
-sp=$(vm "sudo nohup sleep 600 < ${i2c:-/nonexistent} > /dev/null 2>&1 & echo \$!")
-sleep 1
+root_holder 602 "${i2c:-/nonexistent}"
+sp=$(holder_pid 602)
+h=$(holders); echo "  holders: $h"
 o=$(vm "$I --yes" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 o2=$(vm "$U --yes" 2>&1); rc2=$?
 echo "$o2" | sed 's/^/  /'
 s2=$(state); echo "  $s2"
-vm "sudo pkill -x -f 'sleep 600'"
-if [ $rc0 = 0 ] && [ -n "$i2c" ] && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
+vm "sudo pkill -x -f 'sleep 602'"
+if [ $rc0 = 0 ] && [ -n "$i2c" ] && [ -n "$sp" ] && [ $rc = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o" &&
 	[ $rc2 = 1 ] && has "open in sleep (pid $sp): an unbind would wait" "$o2" &&
 	has 'driver: gc573' "$s2" && has 'dkms: gc573/' "$s2"; then
 	res blocker-i2c PASS "i2c_bus1=1: sleep (pid $sp) with $i2c open: install.sh --yes and uninstall.sh --yes exit 1, name it, the card stays with gc573"
 else
-	res blocker-i2c FAIL "exit $rc0/$rc/$rc2; bus 1 '${i2c:-none}'; $s2"
+	res blocker-i2c FAIL "exit $rc0/$rc/$rc2; bus 1 '${i2c:-none}'; holders '$h'; $s2"
 fi
 
 echo "=== unbind-timeout"
@@ -663,7 +868,74 @@ else
 fi
 fi
 
-if [ $pw_only = 0 ]; then
+if [ $pw_only = 0 ] && [ $dead_only = 0 ]; then
+# No override (as after pending-refused; --update-only unset prepare's).
+# Each step starts from a fresh boot, as an update on a desktop does: an
+# enable a newer gc573 left behind would keep 34066fe's teardown from
+# turning bus mastering off
+git -C "$root" archive --prefix=gc573/ "$OLD" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-old && mkdir -p ~/gc573-old && tar -x -C ~/gc573-old'
+IO="cd ~/gc573-old/gc573 && sudo bash tools/install.sh"
+pc=/sys/bus/pci/devices/$bdf/power/control
+ctl0=$(vm "cat $pc")
+
+echo "=== update-control-on"
+reboot_vm
+o0=$(vm "$IO" 2>&1); rc0=$?
+echo "$o0" | sed 's/^/  /'
+s0=$(state); echo "  $s0"
+vm "echo on | sudo tee $pc > /dev/null"
+o1=$(vm "$I" 2>&1); rc1=$?
+echo "$o1" | sed 's/^/  /'
+entry=$(vm "sudo dmesg | grep -F 'gc573 $bdf: probe entry:' | head -1")
+echo "  $entry"
+dead=$(vm "cat /sys/module/gc573/parameters/dead_cards 2>/dev/null" | tr '\n' ' ')
+sl=$(sleep_try)
+echo "  dead_cards: $dead; system sleep (pm_test freezer): $sl"
+reboot_vm
+o2=$(vm "$I" 2>&1); rc2=$?
+echo "$o2" | sed 's/^/  /'
+s2=$(state); echo "  $s2"
+stream_check; sc=$?
+o3=$(vm "$U --yes" 2>&1); rc3=$?
+echo "$o3" | sed 's/^/  /'
+left=$(not_left); echo "  left: '$left'"
+if [ $rc0 = 0 ] && has 'driver: gc573' "$s0" && [ $rc1 = 1 ] &&
+	has 'bus mastering off, RESET .*: dead until reboot, nothing written: bus mastering off after a bring-up' "$entry" &&
+	has 'found its bus mastering turned off after a bring-up' "$o1" &&
+	has 'That happens once after an update from an older gc573' "$o1" && has "$bdf" "$dead" && [ "$sl" = refused ] &&
+	[ $rc2 = 0 ] && has 'driver: gc573' "$s2" && [ $sc = 0 ] && [ $rc3 = 0 ] && [ -z "$left" ]; then
+	res update-control-on PASS "$OLD's gc573 had the card, power/control on: the update's probe found bus mastering off after a bring-up and refused the card, install.sh said why (exit 1), system sleep refused; after a reboot install.sh took the card, 30 frames streamed; uninstall --yes left nothing"
+else
+	res update-control-on FAIL "exit $rc0/$rc1/$rc2/$rc3; entry '$entry'; dead_cards '$dead'; sleep $sl; stream $sc; left '$left'; $s0 / $s2"
+fi
+
+echo "=== update-control-auto"
+reboot_vm
+o0=$(vm "$IO" 2>&1); rc0=$?
+echo "$o0" | sed 's/^/  /'
+s0=$(state); echo "  $s0"
+vm "echo auto | sudo tee $pc > /dev/null"
+o1=$(vm "$I" 2>&1); rc1=$?
+echo "$o1" | sed 's/^/  /'
+entry=$(vm "sudo dmesg | grep -F 'gc573 $bdf: probe entry:' | head -1")
+echo "  $entry"
+s1=$(state); echo "  $s1"
+stream_check; sc=$?
+o3=$(vm "$U --yes" 2>&1); rc3=$?
+echo "$o3" | sed 's/^/  /'
+left=$(not_left); echo "  left: '$left'"
+vm "echo $ctl0 | sudo tee $pc > /dev/null"
+if [ $rc0 = 0 ] && has 'driver: gc573' "$s0" && [ $rc1 = 0 ] &&
+	has 'probe entry: bus mastering on, .*: the engines are stopped and checked' "$entry" &&
+	has 'the card is up' "$o1" && has 'driver: gc573' "$s1" && [ $sc = 0 ] && [ $rc3 = 0 ] && [ -z "$left" ]; then
+	res update-control-auto PASS "$OLD's gc573 had the card, power/control auto: the update's probe found bus mastering on (the command register the PCI core saved and restored) and took the card at once, 30 frames streamed; uninstall --yes left nothing"
+else
+	res update-control-auto FAIL "exit $rc0/$rc1/$rc3; entry '$entry'; stream $sc; left '$left'; $s0 / $s1"
+fi
+vm "rm -rf ~/gc573-old"
+fi
+
+if [ $pw_only = 0 ] && [ $update_only = 0 ]; then
 echo "=== dead-refused"
 # the card dead by a test parameter: the teardown's stop, confirmed, counted
 # as failed (exp_stop_fault bit 2, as tests/cases/22-stop-fault.sh
@@ -713,6 +985,7 @@ if has 'override: (null) persisted:  loaded: no noload: no state:  dkms' "$s" &&
 	res cleanup PASS "no override, driverctl purged, rebooted"
 else
 	res cleanup FAIL "$s"
+fi
 fi
 } 2>&1 | tee "$log"
 grep -P '^RESULT\t' "$log" | sed "s/^RESULT\t/$VM\t/" > "$out/summary.tsv"

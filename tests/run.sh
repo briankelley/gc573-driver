@@ -38,6 +38,25 @@
 # A case whose header has the line "# gc573-run: named; REASON" runs only
 # when named (29-intx: bare metal only); the default suite lists it as
 # SKIP with REASON.
+#
+# alsa-state.service (alsa-utils' state daemon; it runs where
+# /etc/alsa/state-daemon.conf exists, as on AlmaLinux 9) keeps every
+# card's ALSA control node open from the moment the card appears, and with
+# it a reference to the module: no case could unload gc573 (rmmod: in
+# use). The suite owns the card, so the service is stopped for the run
+# (its ExecStop stores the mixer state) and started again at the run's
+# end, as tools/card-release.sh does around install.sh's and
+# uninstall.sh's unbind.
+#
+# So does a desktop's PipeWire (WirePlumber's ALSA monitor), unless a udev
+# rule keeps it off the card: ACP_IGNORE (PipeWire) and PULSE_IGNORE
+# (PulseAudio) on the card's sound devices, which gc573-dev has in
+# /etc/udev/rules.d (tools/devvm/user-data.in). Where no such rule exists
+# and WirePlumber runs (gc573-mint223, a desktop as a user has it), the run
+# puts the same rule in /run/udev/rules.d, which a reboot clears, has udev
+# look at the sound devices again and restarts WirePlumber for each user
+# who runs it, so that it lets go of the card; at the end the rule goes,
+# and WirePlumber is restarted again.
 set -uo pipefail
 
 # shellcheck source=tests/lib.sh
@@ -153,49 +172,6 @@ dma_entries() {
 	awk -v d="$GC573_BDF" '$2 == d' "$DMA_DBG/dump" | wc -l
 }
 
-# A kernel warning's report, from "cut here" to "end trace", is one block.
-# When its "WARNING:" line matches a line of the case's allow list that
-# itself names "WARNING:", the whole block is allowed (its message, call
-# trace and registers); otherwise each of its lines is checked as usual.
-# Prints the log with the lines of allowed blocks prefixed "A ", every
-# other line "N ". $1: the case's allow list
-warn_blocks() {
-	awk -v allow="$1" '
-		BEGIN {
-			while ((getline p < allow) > 0)
-				if (p ~ /WARNING:/)
-					pat[++np] = p
-		}
-		function allowed(s,  i) {
-			for (i = 1; i <= np; i++)
-				if (s ~ pat[i])
-					return 1
-			return 0
-		}
-		function flush(ok,  i) {
-			for (i = 1; i <= nb; i++)
-				print (ok ? "A " : "N ") blk[i]
-			nb = 0
-			inb = 0
-			okb = 0
-		}
-		index($0, "------------[ cut here ]------------") {
-			if (inb)
-				flush(0)
-			inb = 1
-		}
-		inb {
-			blk[++nb] = $0
-			if ($0 ~ /WARNING: CPU: /)
-				okb = allowed($0)
-			if (index($0, "---[ end trace "))
-				flush(okb)
-			next
-		}
-		{ print "N " $0 }
-		END { if (inb) flush(0) }'
-}
-
 # DMA-API errors in lines $1 (dma-debug's err_printk: "DMA-API: DRIVER
 # DEVICE: ..."; a PCI device's name)
 dma_error_lines() {
@@ -301,6 +277,58 @@ if [ -n "$dead" ]; then
 	echo "run.sh: $GC573_MOD left card(s) ${dead% } dead until reboot (a stop the card did not confirm): reboot first (in a VM: tools/vms/card-idle.sh first)" >&2
 	exit 2
 fi
+STATE_UNIT=alsa-state.service
+state_stopped=0
+state_start() {
+	[ "$state_stopped" = 1 ] || return 0
+	state_stopped=0
+	systemctl start "$STATE_UNIT" || echo "run.sh: could not start $STATE_UNIT again: systemctl start $STATE_UNIT" >&2
+}
+PW_RULE=90-gc573-pulse-ignore.rules
+pw_ruled=0
+# the users who run WirePlumber, by name
+pw_users() {
+	local u
+	for u in $(ps -o uid= -C wireplumber 2> /dev/null | sort -u); do
+		getent passwd "$u" | cut -d: -f1
+	done
+}
+# udev's sound devices again, then WirePlumber restarted for each user
+pw_rescan() {
+	local u
+	udevadm control --reload && udevadm trigger -s sound -c change && udevadm settle
+	for u in $(pw_users); do
+		systemctl --user -M "$u@" restart wireplumber ||
+			echo "run.sh: could not restart wireplumber for $u: systemctl --user -M $u@ restart wireplumber" >&2
+	done
+}
+pw_unrule() {
+	[ "$pw_ruled" = 1 ] || return 0
+	pw_ruled=0
+	rm -f "/run/udev/rules.d/$PW_RULE"
+	pw_rescan
+}
+run_end() {
+	state_start
+	pw_unrule
+}
+trap run_end EXIT
+if systemctl is-active -q "$STATE_UNIT" 2> /dev/null; then
+	state_stopped=1
+	if ! systemctl stop "$STATE_UNIT"; then
+		echo "run.sh: could not stop $STATE_UNIT, whose alsactl keeps the card's control node and the module" >&2
+		exit 2
+	fi
+	echo "$STATE_UNIT stopped for the run (its alsactl would keep the card's control node open, and the module loaded): started again at the end"
+fi
+users=$(pw_users | tr '\n' ' ')
+if [ -n "$users" ] && [ ! -e "/etc/udev/rules.d/$PW_RULE" ] && [ ! -e "/run/udev/rules.d/$PW_RULE" ]; then
+	pw_ruled=1
+	mkdir -p /run/udev/rules.d
+	echo 'SUBSYSTEM=="sound", ATTRS{vendor}=="0x1461", ATTRS{device}=="0x0054", ENV{PULSE_IGNORE}="1", ENV{ACP_IGNORE}="1"' > "/run/udev/rules.d/$PW_RULE"
+	pw_rescan
+	echo "PipeWire kept off the card for the run (WirePlumber of ${users% } would keep the card's control node open, and the module loaded): /run/udev/rules.d/$PW_RULE, as gc573-dev's /etc/udev/rules.d one, and WirePlumber restarted; the rule goes again at the end"
+fi
 if gc573_loaded; then
 	echo "$GC573_MOD already loaded: unloading"
 	gc573_unload || exit 2
@@ -356,6 +384,7 @@ done
 
 dead_by=""
 lockdep_off_in=""
+known_in=""
 for c in "$@"; do
 	name=$(basename "$c" .sh)
 	echo
@@ -376,9 +405,15 @@ for c in "$@"; do
 	de0=$(dma_errors)
 	ld0=$(lockdep_state)
 	start=$(date +%s)
-	# a case lists the kernel messages it provokes on purpose (regexes)
+	# a case lists the kernel messages it provokes on purpose (regexes),
+	# and its steps that make a device's prepare fail on purpose
+	# (kmsg_prepare_fail_step)
 	GC573_KMSG_ALLOW=$(mktemp)
-	export GC573_KMSG_ALLOW GC573_KLOG_FILE
+	GC573_KMSG_PREPARE_FAIL=$(mktemp)
+	# a count of DMA stops left above 0, at each unload and after the case
+	# (gc573_stops_check, review R3)
+	GC573_STOPS_FILE=$(mktemp)
+	export GC573_KMSG_ALLOW GC573_KMSG_PREPARE_FAIL GC573_KLOG_FILE GC573_STOPS_FILE
 	bash "$c" 2>&1 | sed 's/^/  /'
 	rc=${PIPESTATUS[0]}
 	secs=$(($(date +%s) - start))
@@ -386,6 +421,7 @@ for c in "$@"; do
 	if [ -n "$dead" ]; then
 		dead_by=$name
 		echo "  the case left card(s) ${dead% } dead until reboot: $GC573_MOD stays loaded, and the cases after it SKIP"
+		gc573_stops_check "after the case" | sed 's/^/  /'
 	elif gc573_loaded; then
 		echo "  case left $GC573_MOD loaded: unloading"
 		gc573_unload
@@ -398,21 +434,19 @@ for c in "$@"; do
 	klog_print
 	v=$(echo "$klog" | sed -n 's/.*: FPGA version \([0-9a-f]*\)$/\1/p' | sort -u | tr '\n' ' ')
 	fw="$fw $v"
-	# the kernel warnings the case allows, whole; then line by line
-	marked=$(warn_blocks "$GC573_KMSG_ALLOW" <<< "$klog")
-	wexp=$(sed -n 's/^A //p' <<< "$marked")
-	bad=$(sed -n 's/^N //p' <<< "$marked" | grep -E "$KMSG_BAD|$KMSG_DRV_BAD")
-	expected=$(grep -E "$KMSG_BAD|$KMSG_DRV_BAD" <<< "$wexp" | sed 's/^/(allowed warning) /')
-	if [ -n "$bad" ] && [ -s "$GC573_KMSG_ALLOW" ]; then
-		expected=$(printf '%s\n%s' "$expected" "$(echo "$bad" | grep -Ef "$GC573_KMSG_ALLOW")" | sed '/^$/d')
-		bad=$(echo "$bad" | grep -vEf "$GC573_KMSG_ALLOW")
-	fi
+	# the kernel warnings the case allows, whole, and the kernel's known
+	# warning in the steps it names; then line by line (lib.sh)
+	kmsg_judge "$klog" "$GC573_KMSG_ALLOW" "$GC573_KMSG_PREPARE_FAIL"
 	if [ -n "$expected" ]; then
 		echo "$expected" | head -n 200 | sed 's/^/  expected: /'
 		n=$(grep -c . <<< "$expected")
 		[ "$n" -le 200 ] || echo "  expected: ... and $((n - 200)) more"
 	fi
-	rm -f "$GC573_KMSG_ALLOW"
+	if [ -n "$known" ]; then
+		echo "$known" | sed 's/^/  INFO kernel-known /'
+		known_in+=" $name"
+	fi
+	rm -f "$GC573_KMSG_ALLOW" "$GC573_KMSG_PREPARE_FAIL"
 	if [ -n "$bad" ]; then
 		echo "  -- bad kernel messages"
 		echo "$bad" | sed 's/^/  ! /'
@@ -440,6 +474,11 @@ for c in "$@"; do
 		echo "  -- kernel log INCOMPLETE: $klog_incomplete; the check covered only what is above"
 		rc=$T_FAIL
 	fi
+	if [ -s "$GC573_STOPS_FILE" ]; then
+		sed 's/^/  -- /' "$GC573_STOPS_FILE"
+		rc=$T_FAIL
+	fi
+	rm -f "$GC573_STOPS_FILE"
 	case $rc in
 	"$T_PASS") result "$name" PASS "(${secs}s)" ;;
 	"$T_SKIP") result "$name" SKIP "(${secs}s)" ;;
@@ -510,5 +549,7 @@ echo "input:   ${GC573_INPUT:-none}"
 printf '%s\n' "${results[@]}"
 [ -z "$dead_by" ] ||
 	echo "NOTE: $dead_by left the card dead until reboot: reboot before the next run (in a VM: tools/vms/card-idle.sh first)"
+[ -z "$known_in" ] ||
+	echo "NOTE:$known_in: the kernel's known PM-core warning after a device prepare refused on purpose, allowed in those steps (upstream 35e4a69b2003f with 12ffc3b1513e; a8d51efb5929 drops it): see INFO kernel-known"
 echo "SUMMARY pass=$npass fail=$nfail skip=$nskip"
 [ "$nfail" = 0 ]

@@ -58,6 +58,9 @@ trap cleanup EXIT
 	echo 'teardown stop failed: the card does not answer'
 	echo 'the probe failed before the engines were stopped: the card keeps bus mastering and gets no driver until reboot'
 	echo 'the card does not answer at the probe.s start: the card keeps bus mastering and gets no driver until reboot'
+	# the bind after it: the card refused by the driver's record (its
+	# "refused" is KMSG_DRV_BAD's)
+	echo "this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start \\(bus mastering off after a bring-up\\): not used; reboot before using the card again"
 	echo 'system sleep refused: 1 card\(s\) did not confirm their DMA stopped'
 	echo 'WARNING: CPU: [0-9]+ PID: [0-9]+ at kernel/dma/debug\.c:[0-9]+ dma_debug_device_change'
 	echo 'DMA-API: Mapped at:'

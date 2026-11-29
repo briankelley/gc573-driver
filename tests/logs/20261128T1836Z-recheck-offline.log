@@ -1,0 +1,35 @@
+# tests/live-lib-check.sh offline (host, no device touched): the lock-time recheck's tests
+date:  2026-11-28 18:36 UTC
+tree:  9040076 (the IT6805 experiments) + the tests commit (tests/live.sh, tests/live-lib-check.sh)
+why:   spec/hdmi-it6805.md 7.8, open question 45. New here: live-drvsoak-mode and live-drvsoak-cta
+       (the exact CTA relock; negative control: the 24 h host soak's 17:43:27Z lock on the stale
+       record, 1650x745 at 73693834 Hz, 59.95 Hz, within rate_is of 59.94), live-drvsoak-relock's
+       stale and good cases, live-q45-reentry (the Q45 judge and its five ways to fail),
+       live-lr-control (the no-spurious control) and live-poison-locks (the poison step's lock lines)
+
+PASS live-no-lib-source (0 lines source tests/lib.sh)
+PASS live-own-kmsg-mark (kmsg_mark after the patterns: 1)
+PASS live-kmsg-patterns (KMSG_BAD 411 characters, KMSG_DRV_BAD 'gc573 [^ ]+: .*(error|timeout|not ready|...')
+PASS live-put-imports (14 files put; not put: none)
+PASS live-av-results-dead (a checker's traceback alone: R x-check FAIL (the checker gave no RESULT line: ModuleNotFoundError: No module named 'scrub'))
+PASS live-av-results-empty (no output, and output without RESULT: empty R x-check FAIL (the checker gave no RESULT line: no output);info R x-check FAIL (the checker gave no RESULT line: INFO no result here);)
+PASS live-av-results-ok (a RESULT line: 0 x-check results)
+PASS live-remnant-runs (  frames: seq 0-0 sig=00000000000000aa (1, the first at ts_ms 5.000);  frames: seq 1-2 sig=00000000000000bb (2, the first at ts_ms 21.700);  driver: stats: irqs 10 frames 3 skipped 1;size 1280 720;)
+PASS live-remnant-kept (  kept: seq 0 at 16.7 ms after STREAMON, 4516.7 ms after the lock, sig=00000000000000aa /w;  kept: seq 1 at 33.4 ms after STREAMON, 4533.4 ms after the lock, sig=00000000000000bb /w;AV r720 RESULT a-content PASS (vm: python3 /w/remnant-frames.py /w/remnant-a.YUYV 1920 108;R r0-a-content FAIL (gc573-cap kept no frame);)
+PASS live-remnant-order (runs 0 16.7 4516.7 black;1 33.4 4533.4 expected; order1 OK black expected;INFO black start: 1 frames (seq 0-0), the pattern from seq 1, 33.4 ms after STREAMON, 4533.4 ms after the lock; order2 OK expected; order3 BAD black expected black; order4 BAD other expected; order5 BAD black expected, not every change kept;INFO black start: 5 frames (seq 0-4), the pattern from seq 5, 2 ms after STREAMON, - ms after the lock; )
+PASS live-soak-samples (samples, RESULT cpu lines, RESULT driver-counters lines: s0 1 1;s3 1 1;s8 1 1;)
+PASS live-drvsoak-obssoak (budgets: res-* 12 s, else 20 s; obs-events.py WAIT_SELF 12, TIMEOUT 20; rotation sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default; obssoak's sleep,rate-59.94,edid-same,rate-60,res-720p,edid-new,sleep,res-1080p,edid-default)
+PASS live-drvsoak-mode (60 1920x1080@60.00 2200x1125 16 148500000 0;5994 1920x1080@59.94 2200x1125 16 148500000 1;720 1280x720@60.00 1650x750 4 74250000 0;720r 1280x720@59.94 1650x750 4 74250000 1;1743 1280x720@59.95 1650x745 0 73693834 0;cea 1280x720@59.94 1650x750 4 74250000 1;none [];)
+PASS live-drvsoak-cta (60 ok;5994 ok;720r ok;720 ok;cea ok;stale no;rate no;noflag no;novic no;size no;empty no;)
+PASS live-drvsoak-relock (intime PASS (locked in 1920x1080@59.94 339 ms after the step and held 1 s; budget 2 s);late FAIL (locked in 1920x1080@59.94 2532 ms after the step and held 1 s; budget 2 s);never FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done meanwhil;othermode FAIL (no lock in 1920x1080@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done mean;reslate FAIL (locked in 1280x720@60 1521 ms after the step and held 1 s; budget 1 s);flap PASS (locked in 1920x1080@59.94 1064 ms after the step and held 1 s; budget 2 s);stale FAIL (no lock in 1280x720@59.94 that held 1 s within 3 s of the step, budget 2 s, nothing done meanwhile;good PASS (locked in 1280x720@59.94 309 ms after the step and held 1 s; budget 2 s);)
+PASS live-drvsoak-capture (the made-up capture: 11 PASS, 0 FAIL of capture, live-av.py's 9 and counters; R ds1-syn-exact PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 1197 ;R ds1-syn-avsync PASS (20 flashes over 0.3 min: offset +30.042 ms (std 0.000, min +30.042, max +30.042), drift -0.0000 m;)
+PASS live-drvsoak-gap (one frame lost: R ds1-gap-video FAIL (1196 frames, 1 sequence gaps, interval 16.667 ms, 1 off by more than half a period, 1 by;R ds1-gap-exact FAIL (the driver: 1 sequence gaps, 1 frame intervals over 1.5 periods, 0 under half a period, ;)
+PASS live-drvsoak-noresult (R ds1-dead-check FAIL (the checker gave no RESULT line: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmp.ouca8SDcjH/ds.raw';R ds1-nores-capture FAIL (20 s of 1920x1080@60, exit 1: PARAMS pcm=made-up rate=48000 channels=2 period=480 buffer=9600 );)
+PASS live-drvsoak-stops (R zero-stops PASS (debugfs gc573/stops 0);R one-stops FAIL (debugfs gc573/stops 1 after 5 s: every system sleep is refused;R later-stops PASS (debugfs gc573/stops 0 after 600 ms);R none-stops FAIL (debugfs gc573/stops could not be read);)
+PASS live-drvsoak-counters (R same-counters PASS (audio: periods +800 pauses +0 filled +0 starts +0 stops +0 stop_sett;R late-counters FAIL (audio: periods +800 pauses +0 filled +0 starts +0 stops +0 stop_sett;R restart-counters FAIL (audio: periods +800 pauses +0 filled +0 starts +0 stops +0 stop_s;R unread-counters FAIL (audio: none read; late unreadable; order unreadable; bad_done unre;)
+PASS live-drvsoak-xstream (cok-stream PASS; cok-restart PASS; c1ev-stream FAIL; c1ev-restart PASS; r1ev-stream PASS; r1ev-restart PASS; cerr-stream FAIL; cerr-restart PASS; cdma-stream FAIL; cdma-restart PASS; eok-stream PASS; eok-restart PASS; ecarry-stream FAIL; ecarry-restart PASS; eshort-stream FAIL; eshort-restart PASS; nok-stream PASS; nok-restart PASS; nevent-stream FAIL; nevent-restart PASS; dead-stream FAIL; dead-restart FAIL; rivl-stream PASS; rivl-restart FAIL; rsize-stream PASS; rsize-restart FAIL; )
+PASS live-drvsoak-memory (flat 0;grow 1;few 1;)
+PASS live-q45-reentry (q45 rc=0 expect=1 INFO x-q45 ;dropped rc=1 expect=0 R x-reentry FAIL (a lock-time re-entry outside the Q45 case: the sig;early rc=1 expect=0 R x-reentry FAIL (a lock-time re-entry outside the Q45 case: a re-entr;two rc=1 expect=0 R x-reentry FAIL (a lock-time re-entry outside the Q45 case: 2 re-entrie;rate rc=1 expect=0 R x-reentry FAIL (a lock-time re-entry outside the Q45 case: the change;norelock rc=1 expect=0 R x-reentry FAIL (a lock-time re-entry outside the Q45 case: no rel;zero rc=0 expect=0 ;nocounters rc=0 expect=0 ;)
+PASS live-lr-control (own rc=0 0;none rc=0 0;extra rc=1 1;gone rc=1 1;reload rc=0 0;reloadre rc=1 1;totals 18 2 5;)
+PASS live-poison-locks (good 0;stale 1;hd 1;none 0;)
+FAILS 0

@@ -1,0 +1,40 @@
+# GC573 live-input suite (PC loopback)
+date:    2026-11-28 21:01:55 UTC
+vm:      gc573-dev, kernel 6.8.0-151-generic
+fatal: not a git repository (or any of the parent directories): .git
+rev:     
+source:  host brian-intel DVI-D-0, NVIDIA GeForce GT 710, 470.256.02
+steps:   poison
+module:  srcversion 2632B0052661C684B03642E loaded, 2632B0052661C684B03642E in ~/gc573-fb-held, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+INFO the loaded gc573 has no lock-time recheck counters (debugfs hdmi lock_checks, lock_reentries): the no-spurious control does not apply
+
+## poison
+RESULT poison-held-start          PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4826 ms after the default's set)
+  | [  352.070036] gc573 0000:07:00.0: IT6805: experiment exp_record_poison: the record's VTotal 750 -> 745, vfp and vsync 0
+RESULT poison-held-mode           PASS (QUERY_DV_TIMINGS through the outage and after it: 115 samples 1280x720@59.94's CTA timings, 0 without a lock; now 1280x720@59.94 1650x750 4 74250000 1)
+RESULT poison-held-record         FAIL (the record: 1280x720 1650x750 HDMI at the lock, 1280x720 1650x745 HDMI poisoned in the outage, 1280x720 1650x745 HDMI after it; lock-time checks in the outage: none)
+RESULT poison-held-recheck        FAIL (lock-time checks +?, re-entries +?: one re-entry from the check, at least one check; debugfs hdmi lock_checks/lock_reentries missing: no lock-time recheck)
+
+## card holders
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+
+## test source
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+
+## kernel log
+  kernel log: 24 driver lines
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+
+## summary
+RESULT poison-held-start          PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4826 ms after the default's set)
+RESULT poison-held-mode           PASS (QUERY_DV_TIMINGS through the outage and after it: 115 samples 1280x720@59.94's CTA timings, 0 without a lock; now 1280x720@59.94 1650x750 4 74250000 1)
+RESULT poison-held-record         FAIL (the record: 1280x720 1650x750 HDMI at the lock, 1280x720 1650x745 HDMI poisoned in the outage, 1280x720 1650x745 HDMI after it; lock-time checks in the outage: none)
+RESULT poison-held-recheck        FAIL (lock-time checks +?, re-entries +?: one re-entry from the check, at least one check; debugfs hdmi lock_checks/lock_reentries missing: no lock-time recheck)
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+SUMMARY pass=6 fail=2 skip=1

@@ -55,6 +55,29 @@ static const u8 gc573_it_id[4] = { 0x54, 0x49, 0x05, 0x68 };
 #define GC573_IT_AUDIO_COUNT	2
 #define GC573_IT_AUDIO_POLL	4
 
+/*
+ * Driver policy, the lock-time recheck (gc573_it_lock_check()): stable
+ * entries run again in a row for differences found at the lock, before
+ * the next difference locks on the latest entry, which then holds for
+ * that entry
+ */
+#define GC573_IT_LOCK_REENTRIES	2
+
+/*
+ * Experiments, tests of the lock-time recheck (hdmi-it6805.md 7.8, open
+ * question 45). Both change the driver's record of the stable entry
+ * (struct gc573_it_mode) only, never what the chip was programmed with.
+ */
+static unsigned int exp_entry_poison;
+module_param(exp_entry_poison, uint, 0644);
+MODULE_PARM_DESC(exp_entry_poison,
+		 "Experiment, a test of the lock-time recheck (hdmi-it6805.md 7.8, open question 45): the next this-many stable entries record their measurement as the stale entry of the 24 h host soak did (VTotal 5 lines short, vsync and vfp 0, DVI, no AVI); the chip is programmed as measured. Counts down per entry. Default 0");
+
+static bool exp_record_poison;
+module_param(exp_record_poison, bool, 0644);
+MODULE_PARM_DESC(exp_record_poison,
+		 "Experiment, a test of the lock-time recheck: at the next poll in STABLE the current entry's record gets VTotal 5 lines short and vsync and vfp 0 (its HDMI mode and AVI as they are, so the published input does not change), once; the parameter then reads 0. Default 0");
+
 /* ---- X steps of the init (section 3) ---- */
 
 /* 3.3: wait for both ports' calibration flags, with RD's retry rule */
@@ -411,8 +434,12 @@ static int gc573_it_wait_sync(struct gc573_hdmi *h)
 {
 	struct gc573_it6805 *it = &h->it;
 
-	if (it->state == GC573_IT_STABLE)
+	if (it->state == GC573_IT_STABLE) {
 		it->losses++;
+		/* a loss ends a run of lock-time re-entries, and a give-up */
+		h->lock_reentry_run = 0;
+		h->lock_gave_up = false;
+	}
 	it->state = GC573_IT_WAIT_SYNC;
 	it->released = false;
 	it->recheck = false;
@@ -426,8 +453,11 @@ static int gc573_it_5v(struct gc573_hdmi *h, bool on)
 	int ret = 0;
 
 	if (!on) {
-		if (it->state == GC573_IT_STABLE)
+		if (it->state == GC573_IT_STABLE) {
 			it->losses++;
+			h->lock_reentry_run = 0;
+			h->lock_gave_up = false;
+		}
 		gc573_hdmi_hpd(h, false);
 		ret = gc573_seq_run(h, &gc573_seq_it_unplug, 0);
 		if (!ret)
@@ -501,12 +531,37 @@ int gc573_it6805_restart(struct gc573_hdmi *h)
 	return ret ?: gc573_it_audio_off(h);
 }
 
+/*
+ * The experiments' change to the record (exp_entry_poison: ENTRY, as the
+ * stale entry measured the transition; exp_record_poison: the timing
+ * fields only)
+ */
+static void gc573_it_poison(struct gc573_hdmi *h, bool entry)
+{
+	struct gc573_it_mode *m = &h->it.mode;
+	u16 vt = m->vtotal;
+
+	if (m->vtotal >= m->vactive + 5)
+		m->vtotal -= 5;
+	m->vfp = 0;
+	m->vsync = 0;
+	if (entry) {
+		m->hdmi = false;
+		memset(m->avi, 0, sizeof(m->avi));
+	}
+	dev_info(&h->gc->pdev->dev,
+		 "IT6805: experiment %s: the record's VTotal %u -> %u, vfp and vsync 0%s\n",
+		 entry ? "exp_entry_poison" : "exp_record_poison", vt, m->vtotal,
+		 entry ? ", DVI, no AVI" : "");
+}
+
 /* 7.6 */
 static int gc573_it_entry(struct gc573_hdmi *h)
 {
 	struct gc573_it6805 *it = &h->it;
 	struct device *dev = &h->gc->pdev->dev;
 	struct gc573_it_mode *m = &it->mode;
+	unsigned int poison;
 	int ret;
 
 	memset(m, 0, sizeof(*m));
@@ -514,6 +569,11 @@ static int gc573_it_entry(struct gc573_hdmi *h)
 	ret = gc573_seq_run(h, &gc573_seq_it_lock, 0);
 	if (ret)
 		return ret;
+	poison = READ_ONCE(exp_entry_poison);
+	if (poison) {
+		WRITE_ONCE(exp_entry_poison, poison - 1);
+		gc573_it_poison(h, true);
+	}
 
 	it->state = GC573_IT_STABLE;
 	it->entries++;
@@ -524,6 +584,13 @@ static int gc573_it_entry(struct gc573_hdmi *h)
 	it->audio = GC573_AUD_WAIT_READY;
 	it->audio_count = GC573_IT_AUDIO_COUNT;
 	h->lock_polls = 0;
+	/*
+	 * no lock on this entry before the lock-time recheck, and an earlier
+	 * entry's give-up does not hold for it
+	 */
+	h->lock_check_due = false;
+	h->lock_checked = false;
+	h->lock_gave_up = false;
 
 	dev_info_ratelimited(dev,
 			     "IT6805: stable: %ux%u%s total %ux%u, %u kHz, %s, AVI %*ph, %s%s\n",
@@ -564,6 +631,90 @@ static int gc573_it_release(struct gc573_hdmi *h)
 		it->releases++;
 	}
 	return ret;
+}
+
+/*
+ * The lock-time recheck (hdmi-it6805.md 7.8 driver rule, open question 45):
+ * before a lock is published after a stable entry, after the AV-mute
+ * release or after a poll without a valid FPGA measurement under the
+ * entry, read 7.8's timing fields (HTotal, HActive, VTotal, VActive,
+ * interlace) and the HDMI mode (0:13 bit 1, read in this poll) against
+ * the entry's. A source can stop its video timing and keep its TMDS
+ * clock: no loss is reported, and an entry made meanwhile measured the
+ * transition (1650x745, no vsync, DVI), which the next lock used. On a
+ * difference *CHANGED asks the caller to run the entry again, at most
+ * GC573_IT_LOCK_REENTRIES times in a row without a passing check: at the
+ * next difference the lock is published with the latest entry (a give-up,
+ * warned once with both values). A source whose registers never read as
+ * its entry measured must still lock. A passing check, a give-up and a
+ * loss from STABLE end the run; the check's own re-entry does not. The
+ * give-up sticks to the entry it locked on: a later check of that entry,
+ * as after an FPGA gap before or after the lock is published, passes
+ * with no re-entry, count or warning, so that a gap neither starts the
+ * run again before the lock nor drops a held lock. A new entry (the 7.8
+ * recheck's too) or a loss from STABLE ends it, and the next entry gets
+ * a run of its own. Bus held.
+ */
+static int gc573_it_lock_check(struct gc573_hdmi *h, bool *changed)
+{
+	struct device *dev = &h->gc->pdev->dev;
+	struct gc573_it_mode *m = &h->it.mode;
+	u16 ht, ha, vt, va;
+	u8 r[0xa6 - 0x98];
+	bool il, hdmi;
+	unsigned int i;
+	int ret = 0;
+
+	*changed = false;
+	for (i = 0; i < sizeof(r) && !ret; i++)
+		ret = gc573_chip_rd(h, IT, 0, 0x98 + i, &r[i]);
+	if (ret)
+		return ret;
+	ht = r[0x9b - 0x98] + 256 * (r[0x9c - 0x98] & 0x3f);
+	ha = r[0x9d - 0x98] + 256 * (r[0x9e - 0x98] & 0x3f);
+	vt = r[0xa2 - 0x98] + 256 * (r[0xa3 - 0x98] & 0x3f);
+	va = r[0xa4 - 0x98] + 256 * (r[0xa5 - 0x98] & 0x3f);
+	il = r[0] & BIT(1);
+	hdmi = h->it.r13 & BIT(1);
+	h->lock_checks++;
+	/*
+	 * Interlaced: whether 0:a2/a3 holds a field's total or the frame's is
+	 * untraced (L), and a total that alternates by field would differ at
+	 * every check; VTotal within one line there (the FPGA's height check
+	 * leaves interlaced inputs out too). A stale entry's VTotal 5 lines
+	 * short still differs.
+	 */
+	if (ht == m->htotal && ha == m->hactive &&
+	    (m->interlaced ? vt + 1 >= m->vtotal && vt <= m->vtotal + 1 :
+			     vt == m->vtotal) &&
+	    va == m->vactive && il == m->interlaced && hdmi == m->hdmi) {
+		h->lock_reentry_run = 0;
+		return 0;
+	}
+	/* the entry's give-up holds */
+	if (h->lock_gave_up)
+		return 0;
+	if (h->lock_reentry_run < GC573_IT_LOCK_REENTRIES) {
+		h->lock_reentry_run++;
+		h->lock_reentries++;
+		dev_info_ratelimited(dev,
+				     "IT6805: at the lock: the input reads %ux%u%s total %ux%u %s, the entry measured %ux%u%s total %ux%u %s: stable entry again\n",
+				     ha, va, il ? "i" : "p", ht, vt, hdmi ? "HDMI" : "DVI",
+				     m->hactive, m->vactive, m->interlaced ? "i" : "p",
+				     m->htotal, m->vtotal, m->hdmi ? "HDMI" : "DVI");
+		*changed = true;
+		return 0;
+	}
+	h->lock_reentry_run = 0;
+	h->lock_gave_up = true;
+	h->lock_check_giveups++;
+	dev_warn_ratelimited(dev,
+			     "IT6805: at the lock: the input reads %ux%u%s total %ux%u %s, the entry measured %ux%u%s total %ux%u %s, after %u entries again: locked on the entry\n",
+			     ha, va, il ? "i" : "p", ht, vt, hdmi ? "HDMI" : "DVI",
+			     m->hactive, m->vactive, m->interlaced ? "i" : "p",
+			     m->htotal, m->vtotal, m->hdmi ? "HDMI" : "DVI",
+			     GC573_IT_LOCK_REENTRIES);
+	return 0;
 }
 
 /* 7.8: has the input changed under a STABLE entry? */
@@ -842,6 +993,10 @@ int gc573_it6805_poll(struct gc573_hdmi *h)
 	case GC573_IT_STABLE:
 		if (entered)
 			break;
+		if (READ_ONCE(exp_record_poison)) {
+			WRITE_ONCE(exp_record_poison, false);
+			gc573_it_poison(h, false);
+		}
 		if (it->recheck) {
 			it->recheck = false;
 			ret = gc573_it_recheck(h, &changed);
@@ -851,6 +1006,17 @@ int gc573_it6805_poll(struct gc573_hdmi *h)
 				ret = gc573_it_entry(h);
 				break;
 			}
+		}
+		/* asked for by the last publish (gc573_hdmi_publish()) */
+		if (!ret && h->lock_check_due) {
+			h->lock_check_due = false;
+			ret = gc573_it_lock_check(h, &changed);
+			if (!ret && changed) {
+				ret = gc573_it_entry(h);
+				break;
+			}
+			if (!ret)
+				h->lock_checked = true;
 		}
 		if (!ret)
 			ret = gc573_chip_rd(h, IT, 0, 0x4f, &it->r4f);

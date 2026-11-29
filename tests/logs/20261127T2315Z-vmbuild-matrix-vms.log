@@ -1,0 +1,59 @@
+# tools/vmbuild.sh with VM= a matrix VM: the expected dead_block from
+# tools/vms/matrix-build.sh's DEAD_BLOCK table under that VM's name; card-less
+# (build only: sync, W=1, modinfo dead_block). 2026-11-27, host-side runs.
+## VM=gc573-mint223 tools/vmbuild.sh  (running 6.14.0-37-generic, its default)
+== build (gc573-mint223, 6.14.0-37-generic)
+make -C /lib/modules/6.14.0-37-generic/build M=/home/dev/gc573-driver CC=x86_64-linux-gnu-gcc-13 modules
+  CC [M]  src/gc573_core.o
+  CC [M]  src/gc573_i2c.o
+  CC [M]  src/gc573_vb2.o
+  CC [M]  src/gc573_video.o
+  CC [M]  src/gc573_chip.o
+  CC [M]  src/gc573_seq.o
+  CC [M]  src/gc573_it6805.o
+  CC [M]  src/gc573_splitter.o
+  CC [M]  src/gc573_hdmi.o
+  CC [M]  src/gc573_audio.o
+  LD [M]  gc573.o
+  MODPOST Module.symvers
+  CC [M]  gc573.mod.o
+  CC [M]  .module-common.o
+  LD [M]  gc573.ko
+  BTF [M] gc573.ko
+Skipping BTF generation for gc573.ko due to unavailability of vmlinux
+dead_block: match_driver
+rc 0
+## VM=gc573-ubuntu2604 tools/vmbuild.sh  (running 7.0.0-44-generic, its default)
+== build (gc573-ubuntu2604, 7.0.0-44-generic)
+make -C /lib/modules/7.0.0-44-generic/build M=/home/dev/gc573-driver CC=x86_64-linux-gnu-gcc modules
+  CC [M]  src/gc573_core.o
+  CC [M]  src/gc573_i2c.o
+  CC [M]  src/gc573_vb2.o
+  CC [M]  src/gc573_video.o
+  CC [M]  src/gc573_chip.o
+  CC [M]  src/gc573_seq.o
+  CC [M]  src/gc573_it6805.o
+  CC [M]  src/gc573_splitter.o
+  CC [M]  src/gc573_hdmi.o
+  CC [M]  src/gc573_audio.o
+  LD [M]  gc573.o
+  MODPOST Module.symvers
+  CC [M]  gc573.mod.o
+  CC [M]  .module-common.o
+  LD [M]  gc573.ko
+  BTF [M] gc573.ko
+Skipping BTF generation for gc573.ko due to unavailability of vmlinux
+dead_block: generic
+rc 0
+## offline: the lookup vmbuild.sh does (awk over matrix-build.sh), every DEAD_BLOCK row under its own VM, then two that must find nothing (vmbuild.sh then dies)
+lookup gc573-alma9 5.14.0-741.26.1.el9_9.x86_64 -> match_driver
+lookup gc573-alma10 6.12.0-264.20.1.el10_3.x86_64 -> generic,pci_dev
+lookup gc573-mint223 6.14.0-37-generic -> match_driver
+lookup gc573-mint223 6.17.0-14-generic -> pci_dev
+lookup gc573-ubuntu2604 6.18.65-061865-generic -> generic
+lookup gc573-ubuntu2604 7.0.0-43-generic -> generic
+lookup gc573-ubuntu2604 7.0.0-44-generic -> generic
+lookup gc573-fedora45 7.3.4-300.fc45.x86_64 -> generic
+lookup gc573-mint223 7.0.0-44-generic -> (none: vmbuild.sh dies)
+lookup gc573-alma9 5.14.0-999.el9.x86_64 -> (none: vmbuild.sh dies)
+(6.8.* is match_driver before any lookup, as before: the gc573-dev kernels)

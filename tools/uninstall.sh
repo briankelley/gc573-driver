@@ -10,7 +10,10 @@
 #   without --yes it only prints the command.
 # First gc573 lets go of the card and is unloaded. The sound server
 # (PipeWire, PulseAudio), which keeps the card's ALSA control node open on
-# a desktop, lets go by itself; any other program with the card open (OBS,
+# a desktop, lets go by itself; alsa-state.service (alsa-utils' daemon),
+# whose alsactl keeps that node open too, is stopped while the card is
+# taken (it stores the mixer state) and started again, whatever the
+# outcome; any other program with the card open (OBS,
 # a capture) is named and nothing is changed, unless --yes: then it loses
 # the card. PipeWire streaming the card's audio (OBS's PulseAudio or
 # PipeWire source, pw-record) is named like any other program. A program

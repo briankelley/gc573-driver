@@ -1,0 +1,19 @@
+# 281faa4 tools/install.sh --no-bind in gc573-alma9 (5.14.0-741.26.1.el9_9.x86_64), dkms dkms-3.4.4-1.el9.noarch, /etc/dkms/framework.conf: modprobe_on_install="true"; before: gc573 not loaded, card driver: , no-autoload entry: none, 2026-11-29 03:47:07 UTC
+building gc573 0.1 for 5.14.0-741.26.1.el9_9.x86_64 with DKMS (this takes a minute)
+installed: /lib/modules/5.14.0-741.26.1.el9_9.x86_64/extra/gc573.ko.xz
+card: 0000:07:00.0, driver now: gc573
+the card is left alone (--no-bind). gc573 loads by itself at the next boot, or now with: sudo modprobe gc573
+exit 0
+after: gc573 loaded, card driver: gc573, no-autoload entry: none
+2026-11-29T03:47:28+0000 gc573-alma9 kernel: gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000001, GPIO 0x0001f850, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+2026-11-29T03:47:29+0000 gc573-alma9 kernel: gc573 0000:07:00.0: video device video0
+--- cleanup: 281faa4 tools/uninstall.sh (no --yes); alsa-state.service active, holders of the control node: /dev/snd/controlC0: 2305
+taking the card from gc573 (open now by alsactl (pid 2305))
+stopping alsa-state.service, which has the card's control node open (alsactl, pid 2305): it stores the mixer state and quits, and starts again once the card has been taken
+started alsa-state.service again
+unloaded gc573
+removing gc573 0.1 from DKMS (all kernels)
+removed the weak-modules link /lib/modules/5.14.0-741.22.1.el9_9.x86_64/weak-updates/gc573.ko.xz
+done
+exit 0
+after: gc573 not loaded, dkms: , alsa-state.service active

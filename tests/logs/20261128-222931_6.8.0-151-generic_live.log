@@ -1,0 +1,1485 @@
+# GC573 live-input suite (PC loopback)
+date:    2026-11-28 22:29:31 UTC
+vm:      gc573-dev, kernel 6.8.0-151-generic
+rev:     6b096f776581
+source:  host brian-intel DVI-D-0, NVIDIA GeForce GT 710, 470.256.02
+steps:   bringup lock relock fpgawait fpgaheal poison capture modes change blip loss colour colorimetry audio exact avsync audioloss obs obsav obschange obsws obsevents avchange unload reload compliance
+module:  srcversion 8E59191AD65F4FA74B5ED52 loaded, 8E59191AD65F4FA74B5ED52 in ~/gc573-driver, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+
+## bringup
+  [  124.734686] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  [  124.836711] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  [  124.837417] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  [  124.937112] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  [  125.079520] gc573 0000:07:00.0: video device video0
+  [  125.090356] gc573 0000:07:00.0: HDMI: 5 V, no signal
+RESULT bringup-connected          PASS (DVI-D-0 connected)
+  driver: 00ffffffffffff0031d83057000000000124010380a05a780eee91a3544c99260f505420000001010101010101010101010101010101023a801871382d40582c450040846300001e000000fd00173d0f440f000a202020202020000000fc004743353733204c696e75780a2000000010000000000000000000000000000001e4020324f14c101f22212004130203111201230904078301000067030c0010000021e200ca00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ba
+  host:   00ffffffffffff0031d83057000000000124010380a05a780eee91a3544c99260f505420000001010101010101010101010101010101023a801871382d40582c450040846300001e000000fd00173d0f440f000a202020202020000000fc004743353733204c696e75780a2000000010000000000000000000000000000001e4020324f14c101f22212004130203111201230904078301000067030c0010000021e200ca00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ba
+RESULT bringup-edid-host          PASS (256 bytes on the host, 256 from G_EDID)
+RESULT bringup-edid-decode        PASS (EDID conformity: PASS)
+  INFO bringup-recheck lock-time checks +0, re-entries +0 (0 the step's own)
+
+## lock
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2200
+  	Total height: 1125
+  	Frame format: progressive
+  	Polarities: +vsync +hsync
+  	Pixelclock: 148500000 Hz (60.00 frames per second)
+  	Horizontal frontporch: 88
+  	Horizontal sync: 44
+  	Horizontal backporch: 148
+  	Vertical frontporch: 4
+  	Vertical sync: 5
+  	Vertical backporch: 36
+  	Standards: CTA-861, DMT
+  	CTA-861 VIC: 16
+  	Flags: framerate can be reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+RESULT lock-1080p60               PASS (2577 ms from output on, at most 4000)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2200
+  	Total height: 1125
+  	Frame format: progressive
+  	Polarities: +vsync +hsync
+  	Pixelclock: 148500000 Hz (60.00 frames per second)
+  	Horizontal frontporch: 88
+  	Horizontal sync: 44
+  	Horizontal backporch: 148
+  	Vertical frontporch: 4
+  	Vertical sync: 5
+  	Vertical backporch: 36
+  	Standards: CTA-861, DMT
+  	CTA-861 VIC: 16
+  	Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+RESULT lock-1080p59.94            PASS (2951 ms from the mode switch, at most 4000)
+RESULT lock-power-present         PASS (power_present: 1)
+RESULT lock-event-mode-change     PASS (135.936149: event 0, pending 0: source_change: pad/input=0 changes: 1 )
+RESULT lock-event-loss            PASS (140.228543: event 0, pending 0: source_change: pad/input=0 changes: 1 )
+RESULT lock-event-lock            PASS (144.252488: event 0, pending 0: source_change: pad/input=0 changes: 1 )
+  Video input : 0 (HDMI: ok)
+  ioctl: VIDIOC_ENUMINPUT
+  	Input       : 0
+  	Name        : HDMI
+  	Type        : 0x00000002 (Camera)
+  	Audioset    : 0x00000000
+  	Tuner       : 0x00000000
+  	Standard    : 0x0000000000000000 ()
+  	Status      : 0x00000000 (ok)
+  	Capabilities: 0x00000002 (DV timings)
+  INFO lock-recheck lock-time checks +5, re-entries +0 (0 the step's own)
+
+## relock
+  ms from the switch to the new rate: 3004 2922 2903 2972 3013 2899 2945 2943 2949 2877 2907 2992 2938 2921 2974 2926 2976 2976 3003 2913 2892 2938 2945 2999 2937 2943 2934 2963 2958 2922 2975 2987 2924 2927 2963 2979 2911 2944 2917 2945 2944 3009 2893 2920 2909 2868 2897 3107 3114 2938
+RESULT relock                     PASS (50 of 50 switches locked within 4000 ms, slowest 3114 ms; fpga_rejects 119 level_changes 2 )
+  INFO relock-recheck lock-time checks +50, re-entries +0 (0 the step's own)
+
+## fpgawait
+  | [  296.617426] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  input: power 1 signal 1 locked 0 period 0x0 fpga 0x1 0x780 0x438 colour 0 vic 0 full_range 0 enc 0 dvi 0 dual 0 ddr 0
+RESULT fpgawait-no-lock           PASS (the FPGA measurement held not valid for good: locked 0 period 0x0, QUERY_DV_TIMINGS no lock, 0 lock lines: )
+RESULT fpgawait-warning           PASS (the warning once: 1; fpga_waits 0 -> 1)
+  | [  298.045162] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196dab (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+RESULT fpgawait-lock              PASS (the measurement valid again: locked after 190 ms; 1 lock lines: frame period 0x196dab (60.006 Hz))
+  | [  302.595328] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196dab (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+RESULT fpgawait-late              PASS (the measurement valid 30 polls after the stable entry: locked 2330 ms after the output came on; 1 lock lines: frame period 0x196dab (60.006 Hz))
+  INFO fpgawait-recheck lock-time checks +2, re-entries +0 (0 the step's own)
+
+## fpgaheal
+  fpga_heal Y; the ELD of the card's port: /proc/asound/card1/eld#0.0
+  | [  310.328677] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  | [  313.115906] gc573 0000:07:00.0: HDMI: self-heal 1 of 3, receiver restart: input stable for 90 polls, no valid FPGA measurement (1004 0x1 1008 0x780 100c 0x438 1010 0x0)
+  | [  314.746349] gc573 0000:07:00.0: HDMI: FPGA measurement valid after self-heal 1
+  | [  314.746367] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196dad (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+RESULT fpgaheal-fixed             PASS (locked 6916 ms after the output came on; attempts: self-heal 1 of 3, receiver restart; 1 lock lines: frame period 0x196dad (60.006 Hz); heals, fixes, give-ups +1 1 0; HPD drops the source saw: 0; 5 V held (rx 5v 1 input: power 1 ); second handle: 68 rounds, max ms QUERY_DV_TIMINGS 10, G_FMT 9, G_EDID 37; failed G_FMT 0, G_EDID 0; locked in 9)
+  | [  320.696058] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  | [  323.477950] gc573 0000:07:00.0: HDMI: self-heal 1 of 3, receiver restart: input stable for 90 polls, no valid FPGA measurement (1004 0x1 1008 0x780 100c 0x438 1010 0x0)
+  | [  326.000861] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  | [  343.513866] gc573 0000:07:00.0: HDMI: self-heal 2 of 3, hot-plug: input stable for 355 polls, no valid FPGA measurement (1004 0x1 1008 0x780 100c 0x438 1010 0x0)
+  | [  347.699245] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  | [  423.525869] gc573 0000:07:00.0: HDMI: self-heal 3 of 3, hot-plug: input stable for 1402 polls, no valid FPGA measurement (1004 0x1 1008 0x780 100c 0x438 1010 0x0)
+  | [  427.807729] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  | [  430.600227] gc573 0000:07:00.0: HDMI: self-heal gave up after 3 attempts: input stable, still no valid FPGA measurement (1004 0x1 1008 0x780 100c 0x438 1010 0x0); none until a lock or a 5 V loss
+  the splitter's 5 V and the published power (UTC):
+  5v | 22:32:46.827 rx 5v 1 input: power 1 
+RESULT fpgaheal-never             PASS (attempts: self-heal 1 of 3, receiver restart; self-heal 2 of 3, hot-plug; self-heal 3 of 3, hot-plug; at s 323.477950 343.513866 423.525869 430.600227 (kernel clock); 1 warnings, nothing in the 30 s after; 0 lock lines; heals, fixes, give-ups +3 0 1; HPD drops the source saw: 2; 5 V held (rx 5v 1 input: power 1 ), 0 no-5-V lines; second handle: 1167 rounds, max ms QUERY_DV_TIMINGS 11, G_FMT 10, G_EDID 475; failed G_FMT 0, G_EDID 0; locked in 0)
+RESULT fpgaheal-never-lock        PASS (the measurement valid again: locked after 189 ms, 1 lock lines: frame period 0x196dab (60.006 Hz); heals, fixes, give-ups +3 0 1 since the case began)
+  | [  467.388746] gc573 0000:07:00.0: HDMI: input stable for 40 polls, but the FPGA has no valid measurement of it (1004 0x1 1008 0x780 100c 0x438 1010 0x0): not locked until it has
+  | [  473.393298] gc573 0000:07:00.0: HDMI: self-heal 1 of 3, receiver restart: input stable for 148 polls, no valid FPGA measurement (1004 0x1 1008 0x780 100c 0x438 1010 0x0)
+  | [  475.040922] gc573 0000:07:00.0: HDMI: FPGA measurement valid after self-heal 1
+  | [  475.040945] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196dac (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+RESULT fpgaheal-off               PASS (off for 8 s: no lock, 0 attempts; on: locked after 1667 ms, attempts: self-heal 1 of 3, receiver restart; heals, fixes, give-ups +1 1 0; HPD drops the source saw: 0; 5 V held (rx 5v 1 input: power 1 ); second handle: 89 rounds, max ms QUERY_DV_TIMINGS 9, G_FMT 9, G_EDID 12; failed G_FMT 0, G_EDID 0; locked in 9)
+  INFO fpgaheal-recheck lock-time checks +7, re-entries +0 (0 the step's own)
+
+## poison
+RESULT poison-first-start         PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4289 ms after the default's set)
+  | [  487.682962] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [  487.682967] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 73682 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [  487.903850] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [  487.944673] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x750, 73682 kHz, HDMI, AVI 00 28 88 04 00, single pixel
+  | [  489.269199] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d1 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+RESULT poison-first-mode          PASS (the poisoned entry made (exp_entry_poison now 0); 1280x720@59.94's CTA timings from 2823 ms after the output came on, QUERY_DV_TIMINGS 1280x720@59.94 1650x750 4 74250000 1; 1 lock lines, 0 not the CTA clock; entries 67 -> 69)
+RESULT poison-first-recheck       PASS (lock-time checks +3, re-entries +1: one re-entry from the check, at least one check; debugfs hdmi lock_checks/lock_reentries 69 1)
+RESULT poison-outage-start        PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4420 ms after the default's set)
+  | [  501.291621] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [  501.291627] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 74414 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [  504.724343] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [  504.767854] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x750, 74414 kHz, HDMI, AVI 00 28 88 04 00, single pixel
+  | [  508.247971] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d1 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+RESULT poison-outage-mode         PASS (the poisoned entry made (exp_entry_poison now 0); 1280x720@59.94's CTA timings from 8240 ms after the output came on, QUERY_DV_TIMINGS 1280x720@59.94 1650x750 4 74250000 1; 1 lock lines, 0 not the CTA clock; entries 70 -> 72)
+RESULT poison-outage-recheck      PASS (lock-time checks +2, re-entries +1: one re-entry from the check, at least one check; debugfs hdmi lock_checks/lock_reentries 72 2)
+RESULT poison-held-start          PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4492 ms after the default's set)
+  | [  520.138115] gc573 0000:07:00.0: IT6805: experiment exp_record_poison: the record's VTotal 750 -> 745, vfp and vsync 0
+  | [  522.544985] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 HDMI: stable entry again
+  | [  522.587786] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x750, 73955 kHz, HDMI, AVI 00 28 88 04 00, single pixel
+  | [  522.587815] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  523.898594] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d1 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+RESULT poison-held-mode           PASS (QUERY_DV_TIMINGS through the outage and after it: 95 samples 1280x720@59.94's CTA timings, 20 without a lock; now 1280x720@59.94 1650x750 4 74250000 1)
+RESULT poison-held-record         PASS (the record: 1280x720 1650x750 HDMI at the lock, 1280x720 1650x745 HDMI poisoned in the outage, 1280x720 1650x750 HDMI after it; lock-time checks in the outage: 0 0)
+RESULT poison-held-recheck        PASS (lock-time checks +3, re-entries +1: one re-entry from the check, at least one check; debugfs hdmi lock_checks/lock_reentries 76 3)
+RESULT poison-persistent-start    PASS (a fresh entry first: the EDID with another serial and back, then 1280x720@59.94's CTA timings held from 4631 ms after the default's set)
+  | [  540.970752] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [  540.970757] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 73955 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [  541.190141] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [  541.233218] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [  541.233224] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 73955 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [  541.346284] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [  541.389540] gc573 0000:07:00.0: IT6805: experiment exp_entry_poison: the record's VTotal 750 -> 745, vfp and vsync 0, DVI, no AVI
+  | [  541.389546] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x745, 74138 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [  541.502256] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI, after 2 entries again: locked on the entry
+  | [  541.613001] gc573 0000:07:00.0: IT6805: at the lock: the input reads 1280x720p total 1650x750 HDMI, the entry measured 1280x720p total 1650x745 DVI: stable entry again
+  | [  541.659686] gc573 0000:07:00.0: IT6805: stable: 1280x720p total 1650x750, 73955 kHz, HDMI, AVI 00 28 88 04 00, single pixel
+  | [  542.978608] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d1 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+RESULT poison-persistent-giveup   FAIL (three poisoned entries: lock-time re-entries +3, give-ups 0 -> 1, the warning logged; a lock 2561 ms after the output came on on the record: QUERY_DV_TIMINGS 1280x720@59.94 1650x750 4 74250000 1 (1650x745 expected); exp_entry_poison now 0)
+RESULT poison-persistent-clean    PASS (a clean entry after it: 1280x720@59.94's CTA timings from 2618 ms after the output came on)
+  INFO poison-recheck lock-time checks +21, re-entries +6 (6 the step's own)
+
+## capture
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.495 max=16.789 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.543 max=16.806 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.466 max=16.842 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.548 max=16.781 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.515 max=16.818 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.533 max=16.825 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT cap-1080p60-timings        PASS (1920x1080 at 60.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 60)
+RESULT cap-1080p60-interval       PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.495 max 16.789
+RESULT cap-1080p60-YUYV           PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p60-YUYV-cadence   PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.495 max 16.789)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.543 max 16.806
+RESULT cap-1080p60-UYVY           PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p60-UYVY-cadence   PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.543 max 16.806)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.466 max 16.842
+RESULT cap-1080p60-NV12           PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p60-NV12-cadence   PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.466 max 16.842)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.548 max 16.781
+RESULT cap-1080p60-YV12           PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p60-YV12-cadence   PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.548 max 16.781)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.515 max 16.818
+RESULT cap-1080p60-BGR3           PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p60-BGR3-cadence   PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.515 max 16.818)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.533 max 16.825
+RESULT cap-1080p60-XR24           PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p60-XR24-cadence   PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.533 max 16.825)
+RESULT cap-1080p60-first-frame    PASS (skipped 1 in 6 of 6 streams)
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x296 vic=16 fps=59.9401 tpf=1001/60000 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.572 max=16.796 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.555 max=16.807 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.517 max=16.852 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.505 max=16.864 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.521 max=16.833 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=600 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.555 max=16.780 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT cap-1080p59.94-timings     PASS (1920x1080 at 59.9401 Hz in the DV timings, delivered at 59.9401 Hz; expected 1920x1080 at 59.94)
+RESULT cap-1080p59.94-interval    PASS (G_PARM 1001/60000, nominal 1001/60000)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.572 max 16.796
+RESULT cap-1080p59.94-YUYV        PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p59.94-YUYV-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.572 max 16.796)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.555 max 16.807
+RESULT cap-1080p59.94-UYVY        PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p59.94-UYVY-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.555 max 16.807)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.517 max 16.852
+RESULT cap-1080p59.94-NV12        PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p59.94-NV12-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.517 max 16.852)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.505 max 16.864
+RESULT cap-1080p59.94-YV12        PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p59.94-YV12-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.505 max 16.864)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.521 max 16.833
+RESULT cap-1080p59.94-BGR3        PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p59.94-BGR3-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.521 max 16.833)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 600 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.555 max 16.780
+RESULT cap-1080p59.94-XR24        PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 600 gaps 0 err 0 distinct 1)
+RESULT cap-1080p59.94-XR24-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.555 max 16.780)
+RESULT cap-1080p59.94-first-frame PASS (skipped 1 in 6 of 6 streams)
+  INFO capture-recheck lock-time checks +1, re-entries +0 (0 the step's own)
+
+## modes
+== 1920x1080 @ 59.94
+RESULT mode-1920x1080@59.94-lock  PASS (locked 16 ms after show.sh; the FPGA's measurement not yet valid for 0 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2200
+  	Total height: 1125
+  	Pixelclock: 148500000 Hz (60.00 frames per second)
+  	Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+  last lock line: [  622.510888] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock x 1000/1001, frame period 0x197441 (59.946 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x296 vic=16 fps=59.9401 tpf=1001/60000 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.618 max=16.752 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.580 max=16.762 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.528 max=16.832 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.558 max=16.784 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.559 max=16.787 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.572 max=16.769 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT mode-1920x1080@59.94-timings PASS (1920x1080 at 59.9401 Hz in the DV timings, delivered at 59.9401 Hz; expected 1920x1080 at 59.94)
+RESULT mode-1920x1080@59.94-interval PASS (G_PARM 1001/60000, nominal 1001/60000)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.618 max 16.752
+RESULT mode-1920x1080@59.94-YUYV  PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@59.94-YUYV-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.618 max 16.752)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.580 max 16.762
+RESULT mode-1920x1080@59.94-UYVY  PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@59.94-UYVY-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.580 max 16.762)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.528 max 16.832
+RESULT mode-1920x1080@59.94-NV12  PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@59.94-NV12-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.528 max 16.832)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.558 max 16.784
+RESULT mode-1920x1080@59.94-YV12  PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@59.94-YV12-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.558 max 16.784)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.559 max 16.787
+RESULT mode-1920x1080@59.94-BGR3  PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@59.94-BGR3-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.559 max 16.787)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.572 max 16.769
+RESULT mode-1920x1080@59.94-XR24  PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@59.94-XR24-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.572 max 16.769)
+RESULT mode-1920x1080@59.94-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1920x1080 @ 50.00
+RESULT mode-1920x1080@50.00-lock  PASS (locked 1965 ms after show.sh; the FPGA's measurement not yet valid for 3 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2640
+  	Total height: 1125
+  	Pixelclock: 148500000 Hz (50.00 frames per second)
+  	Flags: CE-video, has CTA-861 VIC
+  last lock line: [  708.632155] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x1e839b (50.005 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x90 vic=31 fps=60.0000 tpf=1/60 h=528/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.552 max=16.772 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.560 max=16.748 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.558 max=16.766 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.526 max=16.799 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.561 max=16.773 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.585 max=16.744 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT mode-1920x1080@50.00-timings PASS (1920x1080 at 50.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 50.00)
+RESULT mode-1920x1080@50.00-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.552 max 16.772
+RESULT mode-1920x1080@50.00-YUYV  PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@50.00-YUYV-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.552 max 16.772)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.560 max 16.748
+RESULT mode-1920x1080@50.00-UYVY  PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@50.00-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.560 max 16.748)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.558 max 16.766
+RESULT mode-1920x1080@50.00-NV12  PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@50.00-NV12-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.558 max 16.766)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.526 max 16.799
+RESULT mode-1920x1080@50.00-YV12  PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@50.00-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.526 max 16.799)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.561 max 16.773
+RESULT mode-1920x1080@50.00-BGR3  PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@50.00-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.561 max 16.773)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.585 max 16.744
+RESULT mode-1920x1080@50.00-XR24  PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@50.00-XR24-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.585 max 16.744)
+RESULT mode-1920x1080@50.00-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1920x1080 @ 29.97
+RESULT mode-1920x1080@29.97-lock  PASS (locked 1734 ms after show.sh; the FPGA's measurement not yet valid for 5 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2200
+  	Total height: 1125
+  	Pixelclock: 74250000 Hz (30.00 frames per second)
+  	Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+  last lock line: [  729.163240] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 74250000 Hz pixel clock x 1000/1001, frame period 0x32e7a2 (29.975 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+  LOCK after_ms=0 1920x1080p pixelclock=74250000 flags=0x296 vic=34 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.560 max=16.764 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.547 max=16.797 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.598 max=16.785 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.558 max=16.747 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.598 max=16.731 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.578 max=16.741 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT mode-1920x1080@29.97-timings PASS (1920x1080 at 29.9700 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 29.97)
+RESULT mode-1920x1080@29.97-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.560 max 16.764
+RESULT mode-1920x1080@29.97-YUYV  PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@29.97-YUYV-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.560 max 16.764)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.547 max 16.797
+RESULT mode-1920x1080@29.97-UYVY  PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@29.97-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.547 max 16.797)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.598 max 16.785
+RESULT mode-1920x1080@29.97-NV12  PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@29.97-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.598 max 16.785)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.558 max 16.747
+RESULT mode-1920x1080@29.97-YV12  PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@29.97-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.558 max 16.747)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.598 max 16.731
+RESULT mode-1920x1080@29.97-BGR3  PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@29.97-BGR3-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.598 max 16.731)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.578 max 16.741
+RESULT mode-1920x1080@29.97-XR24  PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@29.97-XR24-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.578 max 16.741)
+RESULT mode-1920x1080@29.97-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1920x1080 @ 25.00
+RESULT mode-1920x1080@25.00-lock  PASS (locked 1505 ms after show.sh; the FPGA's measurement not yet valid for 5 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2640
+  	Total height: 1125
+  	Pixelclock: 74250000 Hz (25.00 frames per second)
+  	Flags: CE-video, has CTA-861 VIC
+  last lock line: [  749.891958] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 74250000 Hz pixel clock, frame period 0x3d0735 (25.002 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+  LOCK after_ms=0 1920x1080p pixelclock=74250000 flags=0x90 vic=33 fps=60.0000 tpf=1/60 h=528/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.460 max=16.836 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.544 max=16.779 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.560 max=16.771 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.525 max=16.795 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.524 max=16.769 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.514 max=16.812 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT mode-1920x1080@25.00-timings PASS (1920x1080 at 25.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 25.00)
+RESULT mode-1920x1080@25.00-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.460 max 16.836
+RESULT mode-1920x1080@25.00-YUYV  PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@25.00-YUYV-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.460 max 16.836)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.544 max 16.779
+RESULT mode-1920x1080@25.00-UYVY  PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@25.00-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.544 max 16.779)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.560 max 16.771
+RESULT mode-1920x1080@25.00-NV12  PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@25.00-NV12-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.560 max 16.771)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.525 max 16.795
+RESULT mode-1920x1080@25.00-YV12  PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@25.00-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.525 max 16.795)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.524 max 16.769
+RESULT mode-1920x1080@25.00-BGR3  PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@25.00-BGR3-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.524 max 16.769)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.514 max 16.812
+RESULT mode-1920x1080@25.00-XR24  PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@25.00-XR24-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.514 max 16.812)
+RESULT mode-1920x1080@25.00-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1920x1080 @ 23.98
+RESULT mode-1920x1080@23.98-lock  PASS (locked 1355 ms after show.sh; the FPGA's measurement not yet valid for 6 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2750
+  	Total height: 1125
+  	Pixelclock: 74250000 Hz (24.00 frames per second)
+  	Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+  last lock line: [  770.717464] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 74250000 Hz pixel clock x 1000/1001, frame period 0x3fa18b (23.980 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+  LOCK after_ms=0 1920x1080p pixelclock=74250000 flags=0x296 vic=32 fps=60.0000 tpf=1/60 h=638/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.566 max=16.762 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.602 max=16.743 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.543 max=16.791 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.573 max=16.758 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.560 max=16.800 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.574 max=16.759 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT mode-1920x1080@23.98-timings PASS (1920x1080 at 23.9760 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 23.98)
+RESULT mode-1920x1080@23.98-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.566 max 16.762
+RESULT mode-1920x1080@23.98-YUYV  PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@23.98-YUYV-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.566 max 16.762)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.602 max 16.743
+RESULT mode-1920x1080@23.98-UYVY  PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@23.98-UYVY-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.602 max 16.743)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.543 max 16.791
+RESULT mode-1920x1080@23.98-NV12  PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@23.98-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.543 max 16.791)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.573 max 16.758
+RESULT mode-1920x1080@23.98-YV12  PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@23.98-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.573 max 16.758)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.560 max 16.800
+RESULT mode-1920x1080@23.98-BGR3  PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@23.98-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.560 max 16.800)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.574 max 16.759
+RESULT mode-1920x1080@23.98-XR24  PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@23.98-XR24-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.574 max 16.759)
+RESULT mode-1920x1080@23.98-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1280x720 @ 59.94
+RESULT mode-1280x720@59.94-lock   PASS (locked 1783 ms after show.sh; the FPGA's measurement not yet valid for 3 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1280
+  	Active height: 720
+  	Total width: 1650
+  	Total height: 750
+  	Pixelclock: 74250000 Hz (60.00 frames per second)
+  	Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+  last lock line: [  791.593538] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock x 1000/1001, frame period 0x1973d1 (59.950 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+  LOCK after_ms=0 1280x720p pixelclock=74250000 flags=0x296 vic=4 fps=59.9401 tpf=1001/60000 h=110/40/220 v=5/5/20 pol=0x3
+  RESULT capture fmt=YUYV 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.550 max=16.870 ch0_bytes=1843200 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+  RESULT capture fmt=UYVY 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.591 max=16.785 ch0_bytes=1843200 ch0_top_word=eb80eb80(6.3%) distinct_frames=1
+  RESULT capture fmt=NV12 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.574 max=16.778 ch0_bytes=921600 ch0_top_word=10101010(6.2%) ch1_bytes=460800 ch1_top_word=80808080(54.8%) distinct_frames=1
+  RESULT capture fmt=YV12 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.622 max=16.742 ch0_bytes=921600 ch0_top_word=10101010(6.2%) ch1_bytes=230400 ch1_top_word=80808080(57.1%) ch2_bytes=230400 ch2_top_word=80808080(57.2%) distinct_frames=1
+  RESULT capture fmt=BGR3 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.511 max=16.849 ch0_bytes=2764800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.549 max=16.785 ch0_bytes=3686400 ch0_top_word=00ffffff(16.4%) distinct_frames=1
+RESULT mode-1280x720@59.94-timings PASS (1280x720 at 59.9401 Hz in the DV timings, delivered at 59.9401 Hz; expected 1280x720 at 59.94)
+RESULT mode-1280x720@59.94-interval PASS (G_PARM 1001/60000, nominal 1001/60000)
+    INFO compare YUYV Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=355096 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=355096 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 355096 of 460800 (flat windows)
+    RESULT compare fmt=YUYV 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.550 max 16.870
+RESULT mode-1280x720@59.94-YUYV   PASS (fmt=YUYV 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@59.94-YUYV-cadence PASS (mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.550 max 16.870)
+    INFO compare UYVY Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=355096 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=355096 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 355096 of 460800 (flat windows)
+    RESULT compare fmt=UYVY 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.591 max 16.785
+RESULT mode-1280x720@59.94-UYVY   PASS (fmt=UYVY 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@59.94-UYVY-cadence PASS (mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.591 max 16.785)
+    INFO compare NV12 Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=175988 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=175988 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 175988 of 230400 (flat windows)
+    RESULT compare fmt=NV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.574 max 16.778
+RESULT mode-1280x720@59.94-NV12   PASS (fmt=NV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@59.94-NV12-cadence PASS (mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.574 max 16.778)
+    INFO compare YV12 Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=175988 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=175988 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 175988 of 230400 (flat windows)
+    RESULT compare fmt=YV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.622 max 16.742
+RESULT mode-1280x720@59.94-YV12   PASS (fmt=YV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@59.94-YV12-cadence PASS (mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.622 max 16.742)
+    INFO compare BGR3 R n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604832,1:316768
+    INFO compare BGR3 G n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604768,1:316832
+    INFO compare BGR3 B n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604736,1:316864
+    RESULT compare fmt=BGR3 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.511 max 16.849
+RESULT mode-1280x720@59.94-BGR3   PASS (fmt=BGR3 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@59.94-BGR3-cadence PASS (mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.511 max 16.849)
+    INFO compare XR24 R n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604832,1:316768
+    INFO compare XR24 G n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604768,1:316832
+    INFO compare XR24 B n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604736,1:316864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.549 max 16.785
+RESULT mode-1280x720@59.94-XR24   PASS (fmt=XR24 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@59.94-XR24-cadence PASS (mean 16.6820 ms, expected 16.6833, -0.0079 %, min 16.549 max 16.785)
+RESULT mode-1280x720@59.94-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1280x720 @ 50.00
+RESULT mode-1280x720@50.00-lock   PASS (locked 1871 ms after show.sh; the FPGA's measurement not yet valid for 3 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1280
+  	Active height: 720
+  	Total width: 1980
+  	Total height: 750
+  	Pixelclock: 74250000 Hz (50.00 frames per second)
+  	Flags: CE-video, has CTA-861 VIC
+  last lock line: [  813.647783] gc573 0000:07:00.0: HDMI: locked: 1280x720p, 74250000 Hz pixel clock, frame period 0x1e839a (50.005 Hz), RGB, full range; FPGA 1004 0x3 1008 0x500 100c 0x2d0
+  LOCK after_ms=0 1280x720p pixelclock=74250000 flags=0x90 vic=19 fps=60.0000 tpf=1/60 h=440/40/220 v=5/5/20 pol=0x3
+  RESULT capture fmt=YUYV 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.597 max=16.797 ch0_bytes=1843200 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+  RESULT capture fmt=UYVY 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.605 max=16.763 ch0_bytes=1843200 ch0_top_word=eb80eb80(6.3%) distinct_frames=1
+  RESULT capture fmt=NV12 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.608 max=16.726 ch0_bytes=921600 ch0_top_word=10101010(6.2%) ch1_bytes=460800 ch1_top_word=80808080(54.8%) distinct_frames=1
+  RESULT capture fmt=YV12 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.503 max=16.824 ch0_bytes=921600 ch0_top_word=10101010(6.2%) ch1_bytes=230400 ch1_top_word=80808080(57.1%) ch2_bytes=230400 ch2_top_word=80808080(57.2%) distinct_frames=1
+  RESULT capture fmt=BGR3 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.547 max=16.769 ch0_bytes=2764800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1280x720 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.512 max=16.768 ch0_bytes=3686400 ch0_top_word=00ffffff(16.4%) distinct_frames=1
+RESULT mode-1280x720@50.00-timings PASS (1280x720 at 50.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1280x720 at 50.00)
+RESULT mode-1280x720@50.00-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=355096 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=355096 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 355096 of 460800 (flat windows)
+    RESULT compare fmt=YUYV 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.597 max 16.797
+RESULT mode-1280x720@50.00-YUYV   PASS (fmt=YUYV 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@50.00-YUYV-cadence PASS (mean 16.6670 ms, expected 16.6667, +0.0020 %, min 16.597 max 16.797)
+    INFO compare UYVY Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=355096 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=355096 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 355096 of 460800 (flat windows)
+    RESULT compare fmt=UYVY 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.605 max 16.763
+RESULT mode-1280x720@50.00-UYVY   PASS (fmt=UYVY 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@50.00-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.605 max 16.763)
+    INFO compare NV12 Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=175988 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=175988 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 175988 of 230400 (flat windows)
+    RESULT compare fmt=NV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.608 max 16.726
+RESULT mode-1280x720@50.00-NV12   PASS (fmt=NV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@50.00-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.608 max 16.726)
+    INFO compare YV12 Y n=921600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=175988 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=175988 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 175988 of 230400 (flat windows)
+    RESULT compare fmt=YV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.503 max 16.824
+RESULT mode-1280x720@50.00-YV12   PASS (fmt=YV12 1280x720 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@50.00-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.503 max 16.824)
+    INFO compare BGR3 R n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604832,1:316768
+    INFO compare BGR3 G n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604768,1:316832
+    INFO compare BGR3 B n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604736,1:316864
+    RESULT compare fmt=BGR3 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.547 max 16.769
+RESULT mode-1280x720@50.00-BGR3   PASS (fmt=BGR3 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@50.00-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.547 max 16.769)
+    INFO compare XR24 R n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604832,1:316768
+    INFO compare XR24 G n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604768,1:316832
+    INFO compare XR24 B n=921600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:604736,1:316864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.512 max 16.768
+RESULT mode-1280x720@50.00-XR24   PASS (fmt=XR24 1280x720 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1280x720@50.00-XR24-cadence PASS (mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.512 max 16.768)
+RESULT mode-1280x720@50.00-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 720x576 @ 50.00
+RESULT mode-720x576@50.00-lock    PASS (locked 1811 ms after show.sh; the FPGA's measurement not yet valid for 3 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 720
+  	Active height: 576
+  	Total width: 864
+  	Total height: 625
+  	Pixelclock: 27000000 Hz (50.00 frames per second)
+  	Flags: CE-video, has picture aspect, has CTA-861 VIC
+  last lock line: [  833.685288] gc573 0000:07:00.0: HDMI: locked: 720x576p, 27000000 Hz pixel clock, frame period 0x1e839c (50.005 Hz), RGB, full range; FPGA 1004 0x3 1008 0x2d0 100c 0x240
+  LOCK after_ms=0 720x576p pixelclock=27000000 flags=0xd0 vic=17 fps=60.0000 tpf=1/60 h=12/64/68 v=5/5/39 pol=0
+  RESULT capture fmt=YUYV 720x576 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.593 max=16.762 ch0_bytes=829440 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+  RESULT capture fmt=UYVY 720x576 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.587 max=16.746 ch0_bytes=829440 ch0_top_word=eb80eb80(6.3%) distinct_frames=1
+  RESULT capture fmt=NV12 720x576 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.606 max=16.721 ch0_bytes=414720 ch0_top_word=ebebebeb(6.4%) ch1_bytes=207360 ch1_top_word=80808080(54.5%) distinct_frames=1
+  SKIP capture fmt=YV12: not offered at 720x576
+  RESULT capture fmt=BGR3 720x576 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.594 max=16.761 ch0_bytes=1244160 ch0_top_word=ffffffff(6.1%) distinct_frames=1
+  RESULT capture fmt=XR24 720x576 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.625 max=16.710 ch0_bytes=1658880 ch0_top_word=00ffffff(16.3%) distinct_frames=1
+RESULT mode-720x576@50.00-timings PASS (720x576 at 50.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 720x576 at 50.00)
+RESULT mode-720x576@50.00-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=414720 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare YUYV Cb n=156448 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=156448 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 156448 of 207360 (flat windows)
+    RESULT compare fmt=YUYV 720x576 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.593 max 16.762
+RESULT mode-720x576@50.00-YUYV    PASS (fmt=YUYV 720x576 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x576@50.00-YUYV-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.593 max 16.762)
+    INFO compare UYVY Y n=414720 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare UYVY Cb n=156448 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=156448 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 156448 of 207360 (flat windows)
+    RESULT compare fmt=UYVY 720x576 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.587 max 16.746
+RESULT mode-720x576@50.00-UYVY    PASS (fmt=UYVY 720x576 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x576@50.00-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.587 max 16.746)
+    INFO compare NV12 Y n=414720 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare NV12 Cb n=77698 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=77698 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 77698 of 103680 (flat windows)
+    RESULT compare fmt=NV12 720x576 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.606 max 16.721
+RESULT mode-720x576@50.00-NV12    PASS (fmt=NV12 720x576 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x576@50.00-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.606 max 16.721)
+RESULT mode-720x576@50.00-YV12    SKIP (not offered at 720x576)
+    INFO compare BGR3 R n=414720 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:272259,1:142461
+    INFO compare BGR3 G n=414720 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:272195,1:142525
+    INFO compare BGR3 B n=414720 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:272163,1:142557
+    RESULT compare fmt=BGR3 720x576 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.594 max 16.761
+RESULT mode-720x576@50.00-BGR3    PASS (fmt=BGR3 720x576 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x576@50.00-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.594 max 16.761)
+    INFO compare XR24 R n=414720 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:272259,1:142461
+    INFO compare XR24 G n=414720 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:272195,1:142525
+    INFO compare XR24 B n=414720 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:272163,1:142557
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 720x576 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.625 max 16.710
+RESULT mode-720x576@50.00-XR24    PASS (fmt=XR24 720x576 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x576@50.00-XR24-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.625 max 16.710)
+RESULT mode-720x576@50.00-first-frame PASS (skipped 1 in 5 of 5 streams)
+== 720x480 @ 59.94
+RESULT mode-720x480@59.94-lock    PASS (locked 1245 ms after show.sh; the FPGA's measurement not yet valid for 2 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 720
+  	Active height: 480
+  	Total width: 858
+  	Total height: 525
+  	Pixelclock: 27000000 Hz (59.94 frames per second)
+  	Flags: CE-video, has picture aspect, has CTA-861 VIC
+  last lock line: [  850.928417] gc573 0000:07:00.0: HDMI: locked: 720x480p, 27000000 Hz pixel clock, frame period 0x19742e (59.946 Hz), RGB, full range; FPGA 1004 0x3 1008 0x2d0 100c 0x1e0
+  LOCK after_ms=0 720x480p pixelclock=27000000 flags=0xd0 vic=2 fps=59.9401 tpf=1001/60000 h=16/62/60 v=9/6/30 pol=0
+  RESULT capture fmt=YUYV 720x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.513 max=16.837 ch0_bytes=691200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 720x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.613 max=16.783 ch0_bytes=691200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 720x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.568 max=16.757 ch0_bytes=345600 ch0_top_word=ebebebeb(6.5%) ch1_bytes=172800 ch1_top_word=80808080(54.9%) distinct_frames=1
+  SKIP capture fmt=YV12: not offered at 720x480
+  RESULT capture fmt=BGR3 720x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.634 max=16.750 ch0_bytes=1036800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 720x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.581 max=16.779 ch0_bytes=1382400 ch0_top_word=00ffffff(16.3%) distinct_frames=1
+RESULT mode-720x480@59.94-timings PASS (720x480 at 59.9401 Hz in the DV timings, delivered at 59.9401 Hz; expected 720x480 at 59.94)
+RESULT mode-720x480@59.94-interval PASS (G_PARM 1001/60000, nominal 1001/60000)
+    INFO compare YUYV Y n=345600 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare YUYV Cb n=130304 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=130304 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 130304 of 172800 (flat windows)
+    RESULT compare fmt=YUYV 720x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.513 max 16.837
+RESULT mode-720x480@59.94-YUYV    PASS (fmt=YUYV 720x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x480@59.94-YUYV-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.513 max 16.837)
+    INFO compare UYVY Y n=345600 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare UYVY Cb n=130304 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=130304 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 130304 of 172800 (flat windows)
+    RESULT compare fmt=UYVY 720x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.613 max 16.783
+RESULT mode-720x480@59.94-UYVY    PASS (fmt=UYVY 720x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x480@59.94-UYVY-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.613 max 16.783)
+    INFO compare NV12 Y n=345600 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare NV12 Cb n=64284 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=64284 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 64284 of 86400 (flat windows)
+    RESULT compare fmt=NV12 720x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.568 max 16.757
+RESULT mode-720x480@59.94-NV12    PASS (fmt=NV12 720x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x480@59.94-NV12-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.568 max 16.757)
+RESULT mode-720x480@59.94-YV12    SKIP (not offered at 720x480)
+    INFO compare BGR3 R n=345600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:226832,1:118768
+    INFO compare BGR3 G n=345600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:226768,1:118832
+    INFO compare BGR3 B n=345600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:226736,1:118864
+    RESULT compare fmt=BGR3 720x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.634 max 16.750
+RESULT mode-720x480@59.94-BGR3    PASS (fmt=BGR3 720x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x480@59.94-BGR3-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.634 max 16.750)
+    INFO compare XR24 R n=345600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:226832,1:118768
+    INFO compare XR24 G n=345600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:226768,1:118832
+    INFO compare XR24 B n=345600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:226736,1:118864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 720x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.581 max 16.779
+RESULT mode-720x480@59.94-XR24    PASS (fmt=XR24 720x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-720x480@59.94-XR24-cadence PASS (mean 16.6830 ms, expected 16.6833, -0.0019 %, min 16.581 max 16.779)
+RESULT mode-720x480@59.94-first-frame PASS (skipped 1 in 5 of 5 streams)
+== 640x480 @ 59.94
+RESULT mode-640x480@59.94-lock    PASS (locked 1838 ms after show.sh; the FPGA's measurement not yet valid for 2 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 640
+  	Active height: 480
+  	Total width: 800
+  	Total height: 525
+  	Pixelclock: 25175000 Hz (59.94 frames per second)
+  	Flags: has CTA-861 VIC
+  last lock line: [  870.414022] gc573 0000:07:00.0: HDMI: locked: 640x480p, 25175000 Hz pixel clock, frame period 0x197424 (59.947 Hz), RGB, full range; FPGA 1004 0x3 1008 0x280 100c 0x1e0
+  LOCK after_ms=0 640x480p pixelclock=25175000 flags=0x80 vic=1 fps=59.9405 tpf=84/5035 h=16/96/48 v=10/2/33 pol=0
+  RESULT capture fmt=YUYV 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.582 max=16.809 ch0_bytes=614400 ch0_top_word=80108010(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.618 max=16.738 ch0_bytes=614400 ch0_top_word=10801080(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.616 max=16.743 ch0_bytes=307200 ch0_top_word=ebebebeb(6.2%) ch1_bytes=153600 ch1_top_word=80808080(55.1%) distinct_frames=1
+  RESULT capture fmt=YV12 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.617 max=16.759 ch0_bytes=307200 ch0_top_word=ebebebeb(6.2%) ch1_bytes=76800 ch1_top_word=80808080(57.5%) ch2_bytes=76800 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.624 max=16.741 ch0_bytes=921600 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.683 min=16.589 max=16.779 ch0_bytes=1228800 ch0_top_word=00ffffff(16.1%) distinct_frames=1
+RESULT mode-640x480@59.94-timings PASS (640x480 at 59.9405 Hz in the DV timings, delivered at 59.9405 Hz; expected 640x480 at 59.94)
+RESULT mode-640x480@59.94-interval PASS (G_PARM 84/5035, nominal 84/5035)
+    INFO compare YUYV Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare YUYV Cb n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 114392 of 153600 (flat windows)
+    RESULT compare fmt=YUYV 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6832, -0.0013 %, min 16.582 max 16.809
+RESULT mode-640x480@59.94-YUYV    PASS (fmt=YUYV 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.94-YUYV-cadence PASS (mean 16.6830 ms, expected 16.6832, -0.0013 %, min 16.582 max 16.809)
+    INFO compare UYVY Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare UYVY Cb n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 114392 of 153600 (flat windows)
+    RESULT compare fmt=UYVY 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6832, -0.0013 %, min 16.618 max 16.738
+RESULT mode-640x480@59.94-UYVY    PASS (fmt=UYVY 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.94-UYVY-cadence PASS (mean 16.6830 ms, expected 16.6832, -0.0013 %, min 16.618 max 16.738)
+    INFO compare NV12 Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare NV12 Cb n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 56436 of 76800 (flat windows)
+    RESULT compare fmt=NV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6832, -0.0073 %, min 16.616 max 16.743
+RESULT mode-640x480@59.94-NV12    PASS (fmt=NV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.94-NV12-cadence PASS (mean 16.6820 ms, expected 16.6832, -0.0073 %, min 16.616 max 16.743)
+    INFO compare YV12 Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare YV12 Cb n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 56436 of 76800 (flat windows)
+    RESULT compare fmt=YV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6832, -0.0073 %, min 16.617 max 16.759
+RESULT mode-640x480@59.94-YV12    PASS (fmt=YV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.94-YV12-cadence PASS (mean 16.6820 ms, expected 16.6832, -0.0073 %, min 16.617 max 16.759)
+    INFO compare BGR3 R n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201632,1:105568
+    INFO compare BGR3 G n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201568,1:105632
+    INFO compare BGR3 B n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201536,1:105664
+    RESULT compare fmt=BGR3 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6820 ms, expected 16.6832, -0.0073 %, min 16.624 max 16.741
+RESULT mode-640x480@59.94-BGR3    PASS (fmt=BGR3 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.94-BGR3-cadence PASS (mean 16.6820 ms, expected 16.6832, -0.0073 %, min 16.624 max 16.741)
+    INFO compare XR24 R n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201632,1:105568
+    INFO compare XR24 G n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201568,1:105632
+    INFO compare XR24 B n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201536,1:105664
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6830 ms, expected 16.6832, -0.0013 %, min 16.589 max 16.779
+RESULT mode-640x480@59.94-XR24    PASS (fmt=XR24 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.94-XR24-cadence PASS (mean 16.6830 ms, expected 16.6832, -0.0013 %, min 16.589 max 16.779)
+RESULT mode-640x480@59.94-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 640x480 @ 59.93
+RESULT mode-640x480@59.93-lock    PASS (locked 2045 ms after show.sh; the FPGA's measurement not yet valid for 2 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 640
+  	Active height: 480
+  	Total width: 800
+  	Total height: 525
+  	Pixelclock: 25175000 Hz (59.94 frames per second)
+  	Flags: has CTA-861 VIC
+  last lock line: [  890.458388] gc573 0000:07:00.0: HDMI: locked: 640x480p, 25175000 Hz pixel clock, frame period 0x19756e (59.935 Hz), RGB, full range; FPGA 1004 0x3 1008 0x280 100c 0x1e0
+  LOCK after_ms=0 640x480p pixelclock=25175000 flags=0x80 vic=1 fps=59.9405 tpf=84/5035 h=16/96/48 v=10/2/33 pol=0
+  RESULT capture fmt=YUYV 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.686 min=16.616 max=16.766 ch0_bytes=614400 ch0_top_word=80108010(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.686 min=16.614 max=16.736 ch0_bytes=614400 ch0_top_word=10801080(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.686 min=16.644 max=16.742 ch0_bytes=307200 ch0_top_word=ebebebeb(6.2%) ch1_bytes=153600 ch1_top_word=80808080(55.1%) distinct_frames=1
+  RESULT capture fmt=YV12 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.686 min=16.587 max=16.813 ch0_bytes=307200 ch0_top_word=ebebebeb(6.2%) ch1_bytes=76800 ch1_top_word=80808080(57.5%) ch2_bytes=76800 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.686 min=16.630 max=16.790 ch0_bytes=921600 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 640x480 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.686 min=16.630 max=16.798 ch0_bytes=1228800 ch0_top_word=00ffffff(16.1%) distinct_frames=1
+RESULT mode-640x480@59.93-timings PASS (640x480 at 59.9405 Hz in the DV timings, delivered at 59.9405 Hz; expected 640x480 at 59.93)
+RESULT mode-640x480@59.93-interval PASS (G_PARM 84/5035, nominal 84/5035)
+    INFO compare YUYV Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare YUYV Cb n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 114392 of 153600 (flat windows)
+    RESULT compare fmt=YUYV 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.616 max 16.766
+RESULT mode-640x480@59.93-YUYV    PASS (fmt=YUYV 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.93-YUYV-cadence PASS (mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.616 max 16.766)
+    INFO compare UYVY Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare UYVY Cb n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=114392 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 114392 of 153600 (flat windows)
+    RESULT compare fmt=UYVY 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.614 max 16.736
+RESULT mode-640x480@59.93-UYVY    PASS (fmt=UYVY 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.93-UYVY-cadence PASS (mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.614 max 16.736)
+    INFO compare NV12 Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare NV12 Cb n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 56436 of 76800 (flat windows)
+    RESULT compare fmt=NV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.644 max 16.742
+RESULT mode-640x480@59.93-NV12    PASS (fmt=NV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.93-NV12-cadence PASS (mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.644 max 16.742)
+    INFO compare YV12 Y n=307200 min=-1 max=1 max_abs=0.83 out_of_limit=0
+    INFO compare YV12 Cb n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=56436 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 56436 of 76800 (flat windows)
+    RESULT compare fmt=YV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.587 max 16.813
+RESULT mode-640x480@59.93-YV12    PASS (fmt=YV12 640x480 enc=601 max_err_Y=0.83 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.93-YV12-cadence PASS (mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.587 max 16.813)
+    INFO compare BGR3 R n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201632,1:105568
+    INFO compare BGR3 G n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201568,1:105632
+    INFO compare BGR3 B n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201536,1:105664
+    RESULT compare fmt=BGR3 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.630 max 16.790
+RESULT mode-640x480@59.93-BGR3    PASS (fmt=BGR3 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.93-BGR3-cadence PASS (mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.630 max 16.790)
+    INFO compare XR24 R n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201632,1:105568
+    INFO compare XR24 G n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201568,1:105632
+    INFO compare XR24 B n=307200 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:201536,1:105664
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.630 max 16.798
+RESULT mode-640x480@59.93-XR24    PASS (fmt=XR24 640x480 enc=601 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-640x480@59.93-XR24-cadence PASS (mean 16.6860 ms, expected 16.6832, +0.0167 %, min 16.630 max 16.798)
+RESULT mode-640x480@59.93-first-frame PASS (skipped 1 in 6 of 6 streams)
+== 1920x1080 @ 60.00
+RESULT mode-1920x1080@60.00-lock  PASS (locked 1756 ms after show.sh; the FPGA's measurement not yet valid for 2 polls of the stable input, the warning at 40: fpga_waits 9 -> 9)
+  	Active width: 1920
+  	Active height: 1080
+  	Total width: 2200
+  	Total height: 1125
+  	Pixelclock: 148500000 Hz (60.00 frames per second)
+  	Flags: framerate can be reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+  last lock line: [  910.514358] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196dac (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.545 max=16.746 ch0_bytes=4147200 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.592 max=16.727 ch0_bytes=4147200 ch0_top_word=eb80eb80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.558 max=16.771 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.606 max=16.706 ch0_bytes=2073600 ch0_top_word=ebebebeb(6.2%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.562 max=16.736 ch0_bytes=6220800 ch0_top_word=ffffffff(6.2%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.553 max=16.765 ch0_bytes=8294400 ch0_top_word=00ffffff(16.2%) distinct_frames=1
+RESULT mode-1920x1080@60.00-timings PASS (1920x1080 at 60.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 60)
+RESULT mode-1920x1080@60.00-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.545 max 16.746
+RESULT mode-1920x1080@60.00-YUYV  PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@60.00-YUYV-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.545 max 16.746)
+    INFO compare UYVY Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.592 max 16.727
+RESULT mode-1920x1080@60.00-UYVY  PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@60.00-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.592 max 16.727)
+    INFO compare NV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.558 max 16.771
+RESULT mode-1920x1080@60.00-NV12  PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@60.00-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.558 max 16.771)
+    INFO compare YV12 Y n=2073600 min=-1 max=1 max_abs=0.92 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=0 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.606 max 16.706
+RESULT mode-1920x1080@60.00-YV12  PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@60.00-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.606 max 16.706)
+    INFO compare BGR3 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare BGR3 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare BGR3 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.562 max 16.736
+RESULT mode-1920x1080@60.00-BGR3  PASS (fmt=BGR3 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@60.00-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.562 max 16.736)
+    INFO compare XR24 R n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360832,1:712768
+    INFO compare XR24 G n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360768,1:712832
+    INFO compare XR24 B n=2073600 min=0 max=1 max_abs=1.00 out_of_limit=0 hist=0:1360736,1:712864
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00 out_of_limit=0
+    frames 120 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.553 max 16.765
+RESULT mode-1920x1080@60.00-XR24  PASS (fmt=XR24 1920x1080 enc=709 max_err_R=1.00 max_err_G=1.00 max_err_B=1.00; frames 120 gaps 0 err 0 distinct 1)
+RESULT mode-1920x1080@60.00-XR24-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.553 max 16.765)
+RESULT mode-1920x1080@60.00-first-frame PASS (skipped 1 in 6 of 6 streams)
+  INFO modes-recheck lock-time checks +11, re-entries +0 (0 the step's own)
+
+## change
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4527 ms, 249 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 7103 ms, 358 frames
+  INFO change: DQBUF Input/output error at 8110 ms, 358 frames, last frame at 6997 ms
+    | stream: running 0 live 0 input_restarts 1 input_stops 1 input_holds 1 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 360 frames 358 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 2 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=358 event_ms=4527 events=2 last_event_ms=7103 frames_after_event=109 frames_after_last_event=0 last_frame_ms=6997 dqbuf_error_ms=8110 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  LOCK after_ms=0 1280x720p pixelclock=74250000 flags=0x296 vic=4 fps=59.9401 tpf=1001/60000 h=110/40/220 v=5/5/20 pol=0x3
+    | stream: running 1 live 1 input_restarts 1 input_stops 1 input_holds 1 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1280x720 sizeimage 1843200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 61 frames 60 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0
+  RESULT capture fmt=YUYV 1280x720 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.559 max=16.775 frames_not_overwritten=0 ch0_bytes=1843200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.3%) distinct_frames=1
+RESULT change-1080p60-to-720p60   PASS (error: fmt=YUYV 1920x1080 frames=358 event_ms=4527 events=2 last_event_ms=7103 frames_after_event=109 frames_after_last_event=0 last_frame_ms=6997 dqbuf_error_ms=8110 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0; restart: fmt=YUYV 1280x720 frames=60)
+RESULT change-1080p60-to-720p60-restart-intervals PASS (the restart at the lock: intervals min=16.559 max=16.775 ms, the input's 16.683 ms, within 10 %)
+  INFO change: streaming YUYV 1280x720, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4554 ms, 253 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 7134 ms, 360 frames
+  INFO change: DQBUF Input/output error at 8157 ms, 360 frames, last frame at 7024 ms
+    | stream: running 0 live 0 input_restarts 2 input_stops 2 input_holds 2 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1280x720 sizeimage 1843200 exp_slot_mode 0 next_arm 2 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 362 frames 360 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 2 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1280x720 frames=360 event_ms=4554 events=2 last_event_ms=7134 frames_after_event=107 frames_after_last_event=0 last_frame_ms=7024 dqbuf_error_ms=8157 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+    | stream: running 1 live 1 input_restarts 2 input_stops 2 input_holds 2 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 61 frames 60 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0
+  RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.576 max=16.755 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT change-720p60-to-1080p60   PASS (error: fmt=YUYV 1280x720 frames=360 event_ms=4554 events=2 last_event_ms=7134 frames_after_event=107 frames_after_last_event=0 last_frame_ms=7024 dqbuf_error_ms=8157 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0; restart: fmt=YUYV 1920x1080 frames=60)
+RESULT change-720p60-to-1080p60-restart-intervals PASS (the restart at the lock: intervals min=16.576 max=16.755 ms, the input's 16.667 ms, within 10 %)
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4482 ms, 247 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 7127 ms, 355 frames
+    | stream: running 1 live 1 input_restarts 4 input_stops 2 input_holds 2 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 655 frames 652 skipped 3 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 2 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=652 event_ms=4482 events=2 last_event_ms=7127 frames_after_event=405 frames_after_last_event=297 last_frame_ms=12134 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x296 vic=16 fps=59.9401 tpf=1001/60000 h=88/44/148 v=4/5/36 pol=0x3
+    | stream: running 1 live 1 input_restarts 4 input_stops 2 input_holds 2 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 61 frames 60 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0
+  RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.682 min=16.565 max=16.802 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80eb80eb(6.2%) distinct_frames=1
+RESULT change-1080p60-to-p59.94   PASS (continue: fmt=YUYV 1920x1080 frames=652 event_ms=4482 events=2 last_event_ms=7127 frames_after_event=405 frames_after_last_event=297 last_frame_ms=12134 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0; restart: fmt=YUYV 1920x1080 frames=60)
+RESULT change-1080p60-to-p59.94-restart-intervals PASS (the restart at the lock: intervals min=16.565 max=16.802 ms, the input's 16.683 ms, within 10 %)
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4537 ms, 250 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 7108 ms, 359 frames
+  INFO change: DQBUF Input/output error at 8154 ms, 359 frames, last frame at 7003 ms
+    | stream: running 0 live 0 input_restarts 5 input_stops 3 input_holds 3 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 361 frames 359 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 2 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=359 event_ms=4537 events=2 last_event_ms=7108 frames_after_event=109 frames_after_last_event=0 last_frame_ms=7003 dqbuf_error_ms=8154 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+  INFO change: holding the buffers 6.0 s
+RESULT change-to-720p-held        PASS (error: fmt=YUYV 1920x1080 frames=359 event_ms=4537 events=2 last_event_ms=7108 frames_after_event=109 frames_after_last_event=0 last_frame_ms=7003 dqbuf_error_ms=8154 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT change-adopted             PASS (capture without setting timings: RESULT capture fmt=YUYV 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.681 min=16.601 max=16.782 ch0_bytes=1843200 ch0_top_word=80eb80eb(6.3%) distinct_frames=1 )
+  INFO change-recheck lock-time checks +6, re-entries +0 (0 the step's own)
+
+## blip
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4403 ms, 243 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 6975 ms, 349 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 7219 ms, 349 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 9903 ms, 460 frames
+    | stream: running 1 live 1 input_restarts 8 input_stops 3 input_holds 4 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 761 frames 757 skipped 4 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 3 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=757 event_ms=4403 events=4 last_event_ms=9903 frames_after_event=514 frames_after_last_event=297 last_frame_ms=14908 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+RESULT blip-continue              PASS (continue: fmt=YUYV 1920x1080 frames=757 event_ms=4403 events=4 last_event_ms=9903 frames_after_event=514 frames_after_last_event=297 last_frame_ms=14908 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT blip-other-lock            PASS (the driver locked at 1280x720 before the mode went back: timings: 1280x720p pixelclock 74250000 flags 0x296 vic 4 h 110/40/220 v 5/5/20 pol 0x3)
+RESULT blip-held                  PASS (a hold and no stop: before input_restarts 5 input_stops 3 input_holds 3; after input_restarts 8 input_stops 3 input_holds 4)
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4527 ms, 251 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 7089 ms, 357 frames
+  INFO change: DQBUF Input/output error at 8113 ms, 357 frames, last frame at 6980 ms
+    | stream: running 0 live 0 input_restarts 9 input_stops 4 input_holds 5 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 1 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 359 frames 357 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 2 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=357 event_ms=4527 events=2 last_event_ms=7089 frames_after_event=106 frames_after_last_event=0 last_frame_ms=6980 dqbuf_error_ms=8113 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+RESULT blip-stays                 PASS (error: fmt=YUYV 1920x1080 frames=357 event_ms=4527 events=2 last_event_ms=7089 frames_after_event=106 frames_after_last_event=0 last_frame_ms=6980 dqbuf_error_ms=8113 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT blip-hold-ms               PASS (DQBUF error 1024 ms after the last SOURCE_CHANGE, the lock at 720p; hold 0.9-1.6 s)
+  INFO blip-recheck lock-time checks +4, re-entries +0 (0 the step's own)
+
+## loss
+  colorimetry locked: YUYV sRGB/sRGB/Rec. 709/Limited Range
+  colorimetry locked: UYVY sRGB/sRGB/Rec. 709/Limited Range
+  colorimetry locked: NV12 sRGB/sRGB/Rec. 709/Limited Range
+  colorimetry locked: YV12 sRGB/sRGB/Rec. 709/Limited Range
+  colorimetry locked: BGR3 sRGB/sRGB/Rec. 709/Full Range
+  colorimetry locked: XR24 sRGB/sRGB/Rec. 709/Full Range
+  colorimetry locked: G_FMT:YUYV sRGB/sRGB/Rec. 709/Limited Range
+RESULT loss-idle-event            PASS (1016.708724: event 0, pending 0: source_change: pad/input=0 changes: 1 )
+  query while off: VIDIOC_QUERY_DV_TIMINGS: failed: Link has been severed
+	Active width: 0
+	Active height: 0
+RESULT loss-idle-query            PASS (VIDIOC_QUERY_DV_TIMINGS: failed: Link has been severed)
+RESULT loss-idle-colorimetry      PASS (TRY_FMT and G_FMT while unlocked: as while locked)
+  input:	Status      : 0x00000002 (no signal)
+  RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.506 max=16.794 ch0_bytes=4147200 ch0_top_word=80108010(100.0%) distinct_frames=1
+  unlocked frame:  10 80 10 80 10 80 10 80 10 80 10 80 10 80 10 80
+  unlocked frame: *
+RESULT loss-unlocked-stream       PASS (ch0_top_word=80108010(100.0%))
+RESULT loss-idle-return           PASS (1022.227304: event 0, pending 0: source_change: pad/input=0 changes: 1 )
+RESULT loss-idle-relock           PASS (28 ms)
+RESULT loss-relock-colorimetry    PASS (TRY_FMT and G_FMT after the relock: as before)
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4399 ms, 242 frames
+    | stream: running 1 live 0 input_restarts 10 input_stops 4 input_holds 5 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 505 frames 503 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=503 event_ms=4399 events=1 last_event_ms=4399 frames_after_event=261 frames_after_last_event=261 last_frame_ms=9402 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+RESULT loss-streaming             PASS (continue: fmt=YUYV 1920x1080 frames=503 event_ms=4399 events=1 last_event_ms=4399 frames_after_event=261 frames_after_last_event=261 last_frame_ms=9402 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT loss-streaming-black       PASS (last frame: 100.00 % limited-range black)
+RESULT loss-streaming-colorimetry PASS (G_FMT while the YUYV stream ran unlocked: sRGB/sRGB/Rec. 709/Limited Range; while locked: sRGB/sRGB/Rec. 709/Limited Range)
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 6706 ms, 384 frames
+    | stream: running 1 live 1 input_restarts 11 input_stops 4 input_holds 5 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 683 frames 681 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=681 event_ms=6706 events=1 last_event_ms=6706 frames_after_event=297 frames_after_last_event=297 last_frame_ms=11711 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+RESULT loss-return-streaming      PASS (continue: fmt=YUYV 1920x1080 frames=681 event_ms=6706 events=1 last_event_ms=6706 frames_after_event=297 frames_after_last_event=297 last_frame_ms=11711 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT loss-return-pattern        PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0 )
+  INFO change: streaming YUYV 1920x1080, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4442 ms, 244 frames
+  INFO change: SOURCE_CHANGE (changes 0x1) at 11002 ms, 588 frames
+    | stream: running 1 live 1 input_restarts 13 input_stops 4 input_holds 5 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 1308 frames 1305 skipped 3 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 2 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 1920x1080 frames=1305 event_ms=4442 events=2 last_event_ms=11002 frames_after_event=1061 frames_after_last_event=717 last_frame_ms=23008 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+RESULT loss-off-on-streaming      PASS (continue: fmt=YUYV 1920x1080 frames=1305 event_ms=4442 events=2 last_event_ms=11002 frames_after_event=1061 frames_after_last_event=717 last_frame_ms=23008 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT loss-off-on-pattern        PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=0.92 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0 )
+  INFO loss-recheck lock-time checks +3, re-entries +0 (0 the step's own)
+
+## colour
+  it6805: mode 1920x1080p total 2200x1125 hfp 88 hs 44 vfp 4 vs 5 pol ++ rep 1 pclk 147911 kHz HDMI dc 0 avi 00 00 28 84 10 00 bus single SDR
+  splitter: avi 0d 02 b3 00 28 84 10 00 00 00 00 00 00 00 00 00 00 00 rx timing 98 08 80 07 2c 58 00 65 04 38 04 05 04 00 94 60
+  input: power 1 signal 1 locked 1 period 0x196dac fpga 0x3 0x780 0x438 colour 0 vic 16 full_range 0 enc 0 dvi 0 dual 0 ddr 0
+RESULT colour-rgb-limited-avi     PASS (splitter AVI PB1 00 PB3 84 PB5 00: colour 0 full_range 0; published: colour 0 full_range 0)
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.585 max=16.737 ch0_bytes=4147200 ch0_top_word=80eb80ea(3.1%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.585 max=16.739 ch0_bytes=4147200 ch0_top_word=eb80ea80(3.1%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.603 max=16.725 ch0_bytes=2073600 ch0_top_word=11101011(4.4%) ch1_bytes=1036800 ch1_top_word=80808080(55.0%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.547 max=16.780 ch0_bytes=2073600 ch0_top_word=11101011(4.4%) ch1_bytes=518400 ch1_top_word=80808080(57.6%) ch2_bytes=518400 ch2_top_word=80808080(57.5%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.595 max=16.742 ch0_bytes=6220800 ch0_top_word=eaeaeaea(1.0%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.614 max=16.735 ch0_bytes=8294400 ch0_top_word=00eaeaea(8.1%) distinct_frames=1
+RESULT colour-rgb-limited-timings PASS (1920x1080 at 60.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 60)
+RESULT colour-rgb-limited-interval PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-2 max=1 max_abs=1.60 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.585 max 16.737
+RESULT colour-rgb-limited-YUYV    PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-rgb-limited-YUYV-cadence PASS (mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.585 max 16.737)
+    INFO compare UYVY Y n=2073600 min=-2 max=1 max_abs=1.60 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.585 max 16.739
+RESULT colour-rgb-limited-UYVY    PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-rgb-limited-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.585 max 16.739)
+    INFO compare NV12 Y n=2073600 min=-2 max=1 max_abs=1.60 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.603 max 16.725
+RESULT colour-rgb-limited-NV12    PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-rgb-limited-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.603 max 16.725)
+    INFO compare YV12 Y n=2073600 min=-2 max=1 max_abs=1.60 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=1 max_abs=1.00 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.547 max 16.780
+RESULT colour-rgb-limited-YV12    PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=1.60 max_err_Cb=1.00 max_err_Cr=1.00; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-rgb-limited-YV12-cadence PASS (mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.547 max 16.780)
+    INFO compare BGR3 R n=2073600 min=-21 max=17 max_abs=21.00 out_of_limit=2034720 hist=-21:349952,-20:349952,-19:38880,-18:64800,-17:25920,-16:12960,-15:12960,-14:12960,-13:12960,-11:12960,-10:12960,-9:12960,-8:12960,-6:12960,-5:12960,-4:12960,-3:38880,-2:38880,-1:12960,1:38880,2:38880,3:12960,4:12960,6:12960,7:12960,8:12960,9:12960,11:12960,12:12960,13:64800,14:64800,15:25920,16:349888,17:323968
+    INFO compare BGR3 G n=2073600 min=-21 max=17 max_abs=21.00 out_of_limit=2060640 hist=-21:349888,-20:349888,-19:12960,-18:38880,-17:25920,-16:12960,-15:12960,-14:12960,-13:12960,-11:12960,-10:12960,-9:12960,-8:12960,-6:38880,-5:38880,-4:12960,-3:64800,-2:64800,-1:12960,1:12960,2:12960,3:12960,4:12960,6:12960,7:12960,8:12960,9:12960,11:12960,12:12960,13:64800,14:64800,15:25920,16:349952,17:324032
+    INFO compare BGR3 B n=2073600 min=-21 max=17 max_abs=21.00 out_of_limit=2060640 hist=-21:349856,-20:349856,-19:38880,-18:64800,-17:25920,-16:12960,-15:12960,-14:12960,-13:38880,-12:25920,-11:12960,-10:12960,-9:12960,-8:12960,-6:12960,-5:12960,-4:12960,-3:38880,-2:38880,-1:12960,1:12960,2:12960,3:12960,4:12960,6:12960,7:12960,8:12960,9:12960,11:12960,12:12960,13:64800,14:64800,15:25920,16:349984,17:324064
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=21.00 max_err_G=21.00 max_err_B=21.00 out_of_limit=6156000
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.595 max 16.742
+RESULT colour-rgb-limited-BGR3    FAIL (fmt=BGR3 1920x1080 enc=709 max_err_R=21.00 max_err_G=21.00 max_err_B=21.00 out_of_limit=6156000; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-rgb-limited-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.595 max 16.742)
+    INFO compare XR24 R n=2073600 min=-21 max=17 max_abs=21.00 out_of_limit=2034720 hist=-21:349952,-20:349952,-19:38880,-18:64800,-17:25920,-16:12960,-15:12960,-14:12960,-13:12960,-11:12960,-10:12960,-9:12960,-8:12960,-6:12960,-5:12960,-4:12960,-3:38880,-2:38880,-1:12960,1:38880,2:38880,3:12960,4:12960,6:12960,7:12960,8:12960,9:12960,11:12960,12:12960,13:64800,14:64800,15:25920,16:349888,17:323968
+    INFO compare XR24 G n=2073600 min=-21 max=17 max_abs=21.00 out_of_limit=2060640 hist=-21:349888,-20:349888,-19:12960,-18:38880,-17:25920,-16:12960,-15:12960,-14:12960,-13:12960,-11:12960,-10:12960,-9:12960,-8:12960,-6:38880,-5:38880,-4:12960,-3:64800,-2:64800,-1:12960,1:12960,2:12960,3:12960,4:12960,6:12960,7:12960,8:12960,9:12960,11:12960,12:12960,13:64800,14:64800,15:25920,16:349952,17:324032
+    INFO compare XR24 B n=2073600 min=-21 max=17 max_abs=21.00 out_of_limit=2060640 hist=-21:349856,-20:349856,-19:38880,-18:64800,-17:25920,-16:12960,-15:12960,-14:12960,-13:38880,-12:25920,-11:12960,-10:12960,-9:12960,-8:12960,-6:12960,-5:12960,-4:12960,-3:38880,-2:38880,-1:12960,1:12960,2:12960,3:12960,4:12960,6:12960,7:12960,8:12960,9:12960,11:12960,12:12960,13:64800,14:64800,15:25920,16:349984,17:324064
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=21.00 max_err_G=21.00 max_err_B=21.00 out_of_limit=6156000
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.614 max 16.735
+RESULT colour-rgb-limited-XR24    FAIL (fmt=XR24 1920x1080 enc=709 max_err_R=21.00 max_err_G=21.00 max_err_B=21.00 out_of_limit=6156000; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-rgb-limited-XR24-cadence PASS (mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.614 max 16.735)
+RESULT colour-rgb-limited-first-frame PASS (skipped 1 in 6 of 6 streams)
+RESULT colour-rgb-limited-note    SKIP (report only, not gating)
+  it6805: mode 1920x1080p total 2200x1125 hfp 88 hs 44 vfp 4 vs 5 pol ++ rep 1 pclk 147911 kHz HDMI dc 0 avi 00 40 a8 84 10 00 bus single SDR
+  splitter: avi 0d 02 f3 40 a8 84 10 00 00 00 00 00 00 00 00 00 00 00 rx timing 98 08 80 07 2c 58 00 65 04 38 04 05 04 00 94 60
+  input: power 1 signal 1 locked 1 period 0x196dac fpga 0x3 0x780 0x438 colour 2 vic 16 full_range 0 enc 0 dvi 0 dual 0 ddr 0
+RESULT colour-ycbcr444-avi        PASS (splitter AVI PB1 40 PB3 84 PB5 00: colour 2 full_range 0; published: colour 2 full_range 0)
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.415 max=16.917 ch0_bytes=4147200 ch0_top_word=80ea80ea(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.574 max=16.754 ch0_bytes=4147200 ch0_top_word=ea80ea80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.575 max=16.747 ch0_bytes=2073600 ch0_top_word=eaeaeaea(6.2%) ch1_bytes=1036800 ch1_top_word=80808181(48.8%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.573 max=16.824 ch0_bytes=2073600 ch0_top_word=eaeaeaea(6.2%) ch1_bytes=518400 ch1_top_word=80818081(51.3%) ch2_bytes=518400 ch2_top_word=80818081(51.2%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.600 max=16.723 ch0_bytes=6220800 ch0_top_word=fdfdfdfd(1.0%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.516 max=16.800 ch0_bytes=8294400 ch0_top_word=00fdfdfd(8.1%) distinct_frames=1
+RESULT colour-ycbcr444-timings    PASS (1920x1080 at 60.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 60)
+RESULT colour-ycbcr444-interval   PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.415 max 16.917
+RESULT colour-ycbcr444-YUYV       PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr444-YUYV-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.415 max 16.917)
+    INFO compare UYVY Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.574 max 16.754
+RESULT colour-ycbcr444-UYVY       PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr444-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.574 max 16.754)
+    INFO compare NV12 Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.575 max 16.747
+RESULT colour-ycbcr444-NV12       PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr444-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.575 max 16.747)
+    INFO compare YV12 Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.573 max 16.824
+RESULT colour-ycbcr444-YV12       PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr444-YV12-cadence PASS (mean 16.6650 ms, expected 16.6667, -0.0100 %, min 16.573 max 16.824)
+    INFO compare BGR3 R n=2073600 min=-3 max=3 max_abs=3.00 out_of_limit=1101568 hist=-3:77856,-2:388736,-1:246240,0:725760,1:246272,2:220320,3:168416
+    INFO compare BGR3 G n=2073600 min=-2 max=0 max_abs=2.00 out_of_limit=1308896 hist=-2:375776,-1:933120,0:764704
+    INFO compare BGR3 B n=2073600 min=-4 max=3 max_abs=4.00 out_of_limit=1308960 hist=-4:77760,-3:155520,-2:285056,-1:220320,0:699840,1:64800,2:337056,3:233248
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.600 max 16.723
+RESULT colour-ycbcr444-BGR3       FAIL (fmt=BGR3 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr444-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.600 max 16.723)
+    INFO compare XR24 R n=2073600 min=-3 max=3 max_abs=3.00 out_of_limit=1101568 hist=-3:77856,-2:388736,-1:246240,0:725760,1:246272,2:220320,3:168416
+    INFO compare XR24 G n=2073600 min=-2 max=0 max_abs=2.00 out_of_limit=1308896 hist=-2:375776,-1:933120,0:764704
+    INFO compare XR24 B n=2073600 min=-4 max=3 max_abs=4.00 out_of_limit=1308960 hist=-4:77760,-3:155520,-2:285056,-1:220320,0:699840,1:64800,2:337056,3:233248
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.516 max 16.800
+RESULT colour-ycbcr444-XR24       FAIL (fmt=XR24 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr444-XR24-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.516 max 16.800)
+RESULT colour-ycbcr444-first-frame PASS (skipped 1 in 6 of 6 streams)
+RESULT colour-ycbcr444-note       SKIP (report only, not gating)
+  it6805: mode 1920x1080p total 2200x1125 hfp 88 hs 44 vfp 4 vs 5 pol ++ rep 1 pclk 147911 kHz HDMI dc 0 avi 00 40 a8 84 10 00 bus single SDR
+  splitter: avi 0d 02 f3 40 a8 84 10 00 00 00 00 00 00 00 00 00 00 00 rx timing 98 08 80 07 2c 58 00 65 04 38 04 05 04 00 94 60
+  input: power 1 signal 1 locked 1 period 0x196dac fpga 0x3 0x780 0x438 colour 2 vic 16 full_range 0 enc 0 dvi 0 dual 0 ddr 0
+RESULT colour-ycbcr422-avi        PASS (splitter AVI PB1 40 PB3 84 PB5 00: colour 2 full_range 0; published: colour 2 full_range 0)
+  LOCK after_ms=0 1920x1080p pixelclock=148500000 flags=0x292 vic=16 fps=60.0000 tpf=1/60 h=88/44/148 v=4/5/36 pol=0x3
+  RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.596 max=16.742 ch0_bytes=4147200 ch0_top_word=80ea80ea(6.2%) distinct_frames=1
+  RESULT capture fmt=UYVY 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.620 max=16.751 ch0_bytes=4147200 ch0_top_word=ea80ea80(6.2%) distinct_frames=1
+  RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.614 max=16.713 ch0_bytes=2073600 ch0_top_word=eaeaeaea(6.2%) ch1_bytes=1036800 ch1_top_word=80808181(48.8%) distinct_frames=1
+  RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.595 max=16.758 ch0_bytes=2073600 ch0_top_word=eaeaeaea(6.2%) ch1_bytes=518400 ch1_top_word=80818081(51.3%) ch2_bytes=518400 ch2_top_word=80818081(51.2%) distinct_frames=1
+  RESULT capture fmt=BGR3 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.597 max=16.738 ch0_bytes=6220800 ch0_top_word=fdfdfdfd(1.0%) distinct_frames=1
+  RESULT capture fmt=XR24 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.572 max=16.784 ch0_bytes=8294400 ch0_top_word=00fdfdfd(8.1%) distinct_frames=1
+RESULT colour-ycbcr422-timings    PASS (1920x1080 at 60.0000 Hz in the DV timings, delivered at 60.0000 Hz; expected 1920x1080 at 60)
+RESULT colour-ycbcr422-interval   PASS (G_PARM 1/60, nominal 1/60)
+    INFO compare YUYV Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare YUYV Cb n=809112 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare YUYV Cr n=809112 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare YUYV chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=YUYV 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.596 max 16.742
+RESULT colour-ycbcr422-YUYV       PASS (fmt=YUYV 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr422-YUYV-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.596 max 16.742)
+    INFO compare UYVY Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare UYVY Cb n=809112 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare UYVY Cr n=809112 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare UYVY chroma sites compared 809112 of 1036800 (flat windows)
+    RESULT compare fmt=UYVY 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.620 max 16.751
+RESULT colour-ycbcr422-UYVY       PASS (fmt=UYVY 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr422-UYVY-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.620 max 16.751)
+    INFO compare NV12 Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare NV12 Cb n=402196 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare NV12 Cr n=402196 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare NV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=NV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.614 max 16.713
+RESULT colour-ycbcr422-NV12       PASS (fmt=NV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr422-NV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.614 max 16.713)
+    INFO compare YV12 Y n=2073600 min=-2 max=1 max_abs=1.44 out_of_limit=0
+    INFO compare YV12 Cb n=402196 min=-2 max=2 max_abs=2.00 out_of_limit=0
+    INFO compare YV12 Cr n=402196 min=-1 max=2 max_abs=1.19 out_of_limit=0
+    INFO compare YV12 chroma sites compared 402196 of 518400 (flat windows)
+    RESULT compare fmt=YV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19 out_of_limit=0
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.595 max 16.758
+RESULT colour-ycbcr422-YV12       PASS (fmt=YV12 1920x1080 enc=709 max_err_Y=1.44 max_err_Cb=2.00 max_err_Cr=1.19; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr422-YV12-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.595 max 16.758)
+    INFO compare BGR3 R n=2073600 min=-3 max=3 max_abs=3.00 out_of_limit=1101568 hist=-3:77856,-2:388736,-1:246240,0:725760,1:246272,2:220320,3:168416
+    INFO compare BGR3 G n=2073600 min=-2 max=0 max_abs=2.00 out_of_limit=1308896 hist=-2:375776,-1:933120,0:764704
+    INFO compare BGR3 B n=2073600 min=-4 max=3 max_abs=4.00 out_of_limit=1308960 hist=-4:77760,-3:155520,-2:285056,-1:220320,0:699840,1:64800,2:337056,3:233248
+    RESULT compare fmt=BGR3 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.597 max 16.738
+RESULT colour-ycbcr422-BGR3       FAIL (fmt=BGR3 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr422-BGR3-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.597 max 16.738)
+    INFO compare XR24 R n=2073600 min=-3 max=3 max_abs=3.00 out_of_limit=1101568 hist=-3:77856,-2:388736,-1:246240,0:725760,1:246272,2:220320,3:168416
+    INFO compare XR24 G n=2073600 min=-2 max=0 max_abs=2.00 out_of_limit=1308896 hist=-2:375776,-1:933120,0:764704
+    INFO compare XR24 B n=2073600 min=-4 max=3 max_abs=4.00 out_of_limit=1308960 hist=-4:77760,-3:155520,-2:285056,-1:220320,0:699840,1:64800,2:337056,3:233248
+    INFO compare XR24 X min=0 max=0
+    RESULT compare fmt=XR24 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424
+    frames 60 gaps 0 err 0 distinct 1; mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.572 max 16.784
+RESULT colour-ycbcr422-XR24       FAIL (fmt=XR24 1920x1080 enc=709 max_err_R=3.00 max_err_G=2.00 max_err_B=4.00 out_of_limit=3719424; frames 60 gaps 0 err 0 distinct 1)
+RESULT colour-ycbcr422-XR24-cadence PASS (mean 16.6660 ms, expected 16.6667, -0.0040 %, min 16.572 max 16.784)
+RESULT colour-ycbcr422-first-frame PASS (skipped 1 in 6 of 6 streams)
+RESULT colour-ycbcr422-note       SKIP (report only, not gating)
+  INFO colour-recheck lock-time checks +3, re-entries +0 (0 the step's own)
+
+## colorimetry
+  colour settings before: DVI-D-0 0/0/0/0/2/0; HDMI-0 0/0/0/0/0/1; 
+  RGB full range (sent 0/0): YUYV sRGB/sRGB/Rec. 709/Limited Range
+  RGB full range (sent 0/0): UYVY sRGB/sRGB/Rec. 709/Limited Range
+  RGB full range (sent 0/0): NV12 sRGB/sRGB/Rec. 709/Limited Range
+  RGB full range (sent 0/0): YV12 sRGB/sRGB/Rec. 709/Limited Range
+  RGB full range (sent 0/0): BGR3 sRGB/sRGB/Rec. 709/Full Range
+  RGB full range (sent 0/0): XR24 sRGB/sRGB/Rec. 709/Full Range
+  RGB full range (sent 0/0): G_FMT:YUYV sRGB/sRGB/Rec. 709/Limited Range
+RESULT colorimetry-rgb-full       PASS (YUYV sRGB/sRGB/Rec. 709/Limited Range; XR24 sRGB/sRGB/Rec. 709/Full Range)
+  YCbCr 4:4:4 limited range (sent 2/1): YUYV Rec. 709/Rec. 709/Rec. 709/Limited Range
+  YCbCr 4:4:4 limited range (sent 2/1): UYVY Rec. 709/Rec. 709/Rec. 709/Limited Range
+  YCbCr 4:4:4 limited range (sent 2/1): NV12 Rec. 709/Rec. 709/Rec. 709/Limited Range
+  YCbCr 4:4:4 limited range (sent 2/1): YV12 Rec. 709/Rec. 709/Rec. 709/Limited Range
+  YCbCr 4:4:4 limited range (sent 2/1): BGR3 Rec. 709/Rec. 709/Rec. 709/Full Range
+  YCbCr 4:4:4 limited range (sent 2/1): XR24 Rec. 709/Rec. 709/Rec. 709/Full Range
+  YCbCr 4:4:4 limited range (sent 2/1): G_FMT:YUYV Rec. 709/Rec. 709/Rec. 709/Limited Range
+RESULT colorimetry-ycbcr444       PASS (at the lock: YUYV Rec. 709/Rec. 709/Rec. 709/Limited Range; XR24 Rec. 709/Rec. 709/Rec. 709/Full Range)
+  RGB limited range (sent 0/1): YUYV sRGB/sRGB/Rec. 709/Limited Range
+  RGB limited range (sent 0/1): UYVY sRGB/sRGB/Rec. 709/Limited Range
+  RGB limited range (sent 0/1): NV12 sRGB/sRGB/Rec. 709/Limited Range
+  RGB limited range (sent 0/1): YV12 sRGB/sRGB/Rec. 709/Limited Range
+  RGB limited range (sent 0/1): BGR3 sRGB/sRGB/Rec. 709/Limited Range
+  RGB limited range (sent 0/1): XR24 sRGB/sRGB/Rec. 709/Limited Range
+  RGB limited range (sent 0/1): G_FMT:YUYV sRGB/sRGB/Rec. 709/Limited Range
+RESULT colorimetry-rgb-limited    PASS (at the lock: XR24 sRGB/sRGB/Rec. 709/Limited Range; YUYV sRGB/sRGB/Rec. 709/Limited Range)
+RESULT colorimetry-loss           PASS (TRY_FMT and G_FMT while unlocked: as in RGB limited range)
+RESULT colorimetry-relock         PASS (sent 0/1; after the relock: as in RGB limited range)
+RESULT colorimetry-rgb-full-again PASS (sent 0/0: as at the start)
+  720x480 RGB full range: YUYV sRGB/sRGB/ITU-R 601/Limited Range
+  720x480 RGB full range: UYVY sRGB/sRGB/ITU-R 601/Limited Range
+  720x480 RGB full range: NV12 sRGB/sRGB/ITU-R 601/Limited Range
+  720x480 RGB full range: YV12 -
+  720x480 RGB full range: BGR3 sRGB/sRGB/ITU-R 601/Full Range
+  720x480 RGB full range: XR24 sRGB/sRGB/ITU-R 601/Full Range
+  720x480 RGB full range: G_FMT:YUYV sRGB/sRGB/ITU-R 601/Limited Range
+RESULT colorimetry-601            PASS (YUYV sRGB/sRGB/ITU-R 601/Limited Range)
+  INFO change: streaming YUYV 720x480, buffer 3 held back, tails 0 bytes
+  INFO change: SOURCE_CHANGE (changes 0x1) at 4380 ms, 242 frames
+    | stream: running 1 live 0 input_restarts 14 input_stops 4 input_holds 5 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 720x480 sizeimage 691200 exp_slot_mode 0 next_arm 3 ch_ctrl written: ch1 0x0 ch2 0x0
+    | stats: irqs 504 frames 502 skipped 2 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+  RESULT change fmt=YUYV 720x480 frames=502 event_ms=4380 events=1 last_event_ms=4380 frames_after_event=260 frames_after_last_event=260 last_frame_ms=9396 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0
+RESULT colorimetry-601-loss       PASS (continue: fmt=YUYV 720x480 frames=502 event_ms=4380 events=1 last_event_ms=4380 frames_after_event=260 frames_after_last_event=260 last_frame_ms=9396 dqbuf_error_ms=-1 held_blocks_changed=0 held_tail_words_changed=0 tails_changed=0)
+RESULT colorimetry-601-gfmt       PASS (G_FMT while the YUYV stream ran unlocked: sRGB/sRGB/ITU-R 601/Limited Range; while locked: sRGB/sRGB/ITU-R 601/Limited Range)
+RESULT colorimetry-601-black      PASS (last frame: 100.00 % limited-range black)
+  colour settings after: DVI-D-0 0/0/0/0/2/0; HDMI-0 0/0/0/0/0/1; 
+RESULT colorimetry-settings       PASS (before: DVI-D-0 0/0/0/0/2/0; HDMI-0 0/0/0/0/0/1;  after: DVI-D-0 0/0/0/0/2/0; HDMI-0 0/0/0/0/0/1; : the other outputs as they were, DVI-D-0 at RGB full range, dithering off)
+  INFO colorimetry-recheck lock-time checks +7, re-entries +0 (0 the step's own)
+
+## audio
+  it6805: state STABLE power NORMAL audio ON armed 0 sync 1 debounce 0 wait 0 released 1 polls 17064 entries 114 losses 97 releases 113 restarts 3
+  it6805: audio errors 0 events 0 (audio logic reset skipped)
+RESULT audio-capture              PASS (RESULT audio frames=480480 secs=10.000 rate=48001.839 xruns=0 restarts=0)
+RESULT audio-duration             PASS (10.0 s, 480480 frames, minimum 0 s)
+RESULT audio-xruns                PASS (0 overruns)
+RESULT audio-rate                 PASS (48001.839 Hz against CLOCK_MONOTONIC, +38.3 ppm)
+RESULT audio-gaps                 PASS (per-second medians move <= 0.05 ms from one second to the next; within 0.06 ms of one line over the run; single reads within 0.22 ms of it; 1001 reads)
+RESULT audio-bursts               PASS (10 in 10.0 s)
+RESULT audio-channels             PASS (left 999.8 Hz, right 2000.2 Hz over 10 bursts, worst 0.02 % off, other tone <= -84.2 dB, 0 bad)
+  state idle, last period samples, it6805 audio on
+  regs: DMA_RUN 0x00000000 AUDIO_DONE 0x00000000 AUDIO_SAMPLE_PERIOD 0x00000823 (48000 Hz)
+  periods 1001 silent 0 filled 0 pauses 0 starts 1 restarts 0 stops 1 stop_missing 0 stop_settled 0
+  order 0 bad_done 0 stale 0 late 0 interval_us 9737..10289
+  INFO audio-recheck lock-time checks +0, re-entries +0 (0 the step's own)
+
+## exact
+  RESULT video      PASS (3597 frames, 0 sequence gaps, interval 16.665 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO counter   3597 frames, 8 unreadable; steps from one frame to the next (step: count) 0: 5, 1: 3570, 2: 5; 5 repeated, 5 source frames never captured
+  INFO flashes   every 60 frames, 60 between the first and last frame: 60 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  RESULT exact      PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3597 frames at 60.00248 Hz)
+  INFO source    5 frames shown twice, 5 skipped, 8 torn, between frames at regular intervals; net +0 frames over 59.9 s (source frames advanced 3596, captured 3596); the clocks predict -0.15 (source 60.00000 Hz (the system clock) = 60.00000 Hz, capture 60.00248 Hz, a crossing every 404 s); 1 clusters (at most 2, events within 48.4 s as one): 2.1-59.2 s: 5 repeat, 5 skip, 8 tear; explained by the clocks
+RESULT exact-counter-1080p60      PASS (60 s: the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3597 frames at 60.00248 Hz; the source: 5 frames shown twice, 5 skipped, 8 torn, net +0 (the clocks: -0.15): explained by the clocks)
+  RESULT video      PASS (3597 frames, 0 sequence gaps, interval 16.667 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO counter   3597 frames, 4 unreadable; steps from one frame to the next (step: count) 0: 17, 1: 3554, 2: 17; 17 repeated, 17 source frames never captured
+  INFO flashes   every 60 frames, 60 between the first and last frame: 60 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  RESULT exact      PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3597 frames at 60.00252 Hz)
+  INFO source    17 frames shown twice, 17 skipped, 4 torn, between frames at regular intervals; net +0 frames over 59.9 s (source frames advanced 3596, captured 3596); the clocks predict +0.00 (source 60.00000 Hz x 48002.077/48000 (the HDMI audio clock) = 60.00260 Hz, capture 60.00252 Hz, a crossing every 12655 s); 1 clusters (at most 2, events within 59.9 s as one): 7.3-58.2 s: 17 repeat, 17 skip, 4 tear; explained by the clocks
+    raw offsets: mean +27.25 ms, min +5.61, max +38.99, std 8.23; frames from the most common (count): -1: 1, +0: 40, +1: 19
+  RESULT avsync     PASS (60 flashes over 1.0 min: offset +22.252 ms (std 0.053, min +22.025, max +22.334), drift +0.0182 ms/min = +0.018 ms over the run, residual <= 0.222 ms)
+RESULT exact-pattern-1080p60      PASS (60 s: the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3597 frames at 60.00252 Hz; the source: 17 frames shown twice, 17 skipped, 4 torn, net +0 (the clocks: +0.00): explained by the clocks)
+  RESULT video      PASS (3593 frames, 0 sequence gaps, interval 16.683 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO counter   3593 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 3592; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 60 between the first and last frame: 60 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  RESULT exact      PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3593 frames at 59.94187 Hz)
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 59.9 s (source frames advanced 3592, captured 3592); the clocks predict +0.05 (source 59.94006 Hz x 48002.088/48000 (the HDMI audio clock) = 59.94267 Hz, capture 59.94187 Hz, a crossing every 1260 s); 0 clusters (at most 2, events within 59.9 s as one); explained by the clocks
+    raw offsets: mean +35.92 ms, min +35.57, max +36.33, std 0.19; frames from the most common (count): +0: 60
+  RESULT avsync     PASS (60 flashes over 1.0 min: offset +35.924 ms (std 0.191, min +35.574, max +36.327), drift -0.6365 ms/min = -0.626 ms over the run, residual <= 0.094 ms)
+RESULT exact-pattern-1080p59.94   PASS (60 s: the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3593 frames at 59.94187 Hz; the source: 0 frames shown twice, 0 skipped, 0 torn, net +0 (the clocks: +0.05): explained by the clocks)
+  RESULT video      PASS (3593 frames, 0 sequence gaps, interval 16.682 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO counter   3593 frames, 0 unreadable; steps from one frame to the next (step: count) 1: 3592; 0 repeated, 0 source frames never captured
+  INFO flashes   every 60 frames, 60 between the first and last frame: 60 captured once, 0 twice, 0 more often, 0 never; 0 frames whose flash box disagrees with the counter
+  RESULT exact      PASS (the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3593 frames at 59.94587 Hz)
+  INFO source    0 frames shown twice, 0 skipped, 0 torn, between frames at regular intervals; net +0 frames over 59.9 s (source frames advanced 3592, captured 3592); the clocks predict -0.20 (source 59.94006 Hz x 48001.958/48000 (the HDMI audio clock) = 59.94250 Hz, capture 59.94587 Hz, a crossing every 298 s); 0 clusters (at most 2, events within 35.7 s as one); explained by the clocks
+    raw offsets: mean +35.81 ms, min +34.18, max +37.42, std 0.97; frames from the most common (count): +0: 60
+  RESULT avsync     PASS (60 flashes over 1.0 min: offset +35.809 ms (std 0.970, min +34.177, max +37.420), drift +3.3541 ms/min = +3.301 ms over the run, residual <= 0.101 ms)
+RESULT exact-pattern-720p59.94    PASS (60 s: the driver: 0 sequence gaps, 0 frame intervals over 1.5 periods, 0 under half a period, over 3593 frames at 59.94587 Hz; the source: 0 frames shown twice, 0 skipped, 0 torn, net +0 (the clocks: -0.20): explained by the clocks)
+  INFO exact-recheck lock-time checks +2, re-entries +0 (0 the step's own)
+
+## avsync
+RESULT avsync-capture             FAIL (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 )
+  state running, last period samples, it6805 audio on
+  regs: DMA_RUN 0x00000002 AUDIO_DONE 0x00000001 AUDIO_SAMPLE_PERIOD 0x00000823 (48000 Hz)
+  periods 50887 silent 6001 filled 478 pauses 1 starts 6 restarts 0 stops 5 stop_missing 0 stop_settled 0
+  order 0 bad_done 0 stale 0 late 0 interval_us 8359..19963
+RESULT avsync-periods             PASS (driver: 25883 periods, 0 silent, 1 source pauses filled with 478 frames; none late or out of order)
+  it6805: audio errors 0 events 5 (audio logic reset skipped)
+Traceback (most recent call last):
+  File "/tmp/gc573-live/live-av.py", line 455, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tmp/gc573-live/live-av.py", line 295, in main
+    v_seq.append(int(m.group(1)))
+                     ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'group'
+  
+RESULT avsync-check               FAIL (the checker gave no RESULT line: no output)
+  INFO avsync-recheck lock-time checks +1, re-entries +0 (0 the step's own)
+
+## audioloss

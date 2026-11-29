@@ -1,0 +1,1991 @@
+# GC573 regression suite
+date:    2026-11-28 20:46:14 UTC
+host:    gc573-dev
+kernel:  6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026
+debug:   KASAN= PROVE_LOCKING= DEBUG_KMEMLEAK= DMA_API_DEBUG= DEBUG_ATOMIC_SLEEP=
+card:    07:00.0 Multimedia video controller [0400]: Avermedia Technologies Inc Device [1461:0054]
+         subsystem 1461:5730
+module:  /home/dev/gc573-driver/gc573.ko srcversion 8E59191AD65F4FA74B5ED52
+rev:     b2b7abe06b55
+input:   none
+checks:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+
+## 29-intx
+RESULT 29-intx              SKIP (not in the default suite: run it by name; bare metal only, with the user present (the card's INTx, spec/open-questions.md #43))
+
+## 00-kmemleak-selftest
+  SKIP: kmemleak not available on this kernel
+  -- kernel log (0 lines)
+RESULT 00-kmemleak-selftest SKIP (1s)
+
+## 01-probe
+  exp_stop_fault, exp_stop_domains, exp_probe_armed, exp_intx: setting each taints the kernel
+  video node: /dev/video0
+  debugfs: /sys/kernel/debug/gc573-0000:07:00.0/video
+    core: INT_STATUS 0x00000800 INT_ENABLE 0x00000b33 RESET 0x00000309 TLP_ALIGN 0x00000000 INT seen 0x00000800 dma_dead 0
+    input: 1004 0x00000002 1008 0x00000000 100c 0x00000000 1010 0xffffffff
+  FPGA version 20200811 (spec/regmap.md: 20200811)
+  MSI in use
+  quiesce: INT_ENABLE reads 0 after remove
+  MSI disallowed: not bound, no IRQ: MSI unavailable: INTx is untested on this card (exp_intx=1 allows it)
+  MSI allowed again: binds with MSI
+  -- kernel log (49 lines)
+  | [  402.578244] gc573-test: 1795898775194390548-23594 probe
+  | [  402.585564] gc573 0000:07:00.0: state at probe: INT_ENABLE=0x00000000 INT_STATUS=0x00000000
+  | [  402.585569] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  402.586668] gc573 0000:07:00.0: reset domain 0x1 done, 1 poll(s), RESET=0x00000309
+  | [  402.620787] gc573 0000:07:00.0: reset domain 0x100 done, 1 poll(s), RESET=0x00000309
+  | [  402.654896] gc573 0000:07:00.0: reset domain 0x200 done, 1 poll(s), RESET=0x00000309
+  | [  402.690435] gc573 0000:07:00.0: using MSI, irq 60
+  | [  402.690487] gc573 0000:07:00.0: DDR_STATUS=0x3
+  | [  402.690493] gc573 0000:07:00.0: FPGA version 20200811
+  | [  402.820723] gc573 0000:07:00.0: init done: GPIO=0x0001f970
+  | [  402.820726] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  402.821960] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  402.929561] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  402.930250] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  403.029844] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  403.175024] gc573 0000:07:00.0: video device video0
+  | [  403.175271] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  403.181028] gc573 0000:07:00.0: splitter: RX events 57 f1 07 00 00 00 00 11, 13 a1 then a1, 19 20 then 20
+  | [  403.183035] gc573-test: 1795898775799301715-10552 probe: test parameters
+  | [  403.183622] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  403.183635] Setting dangerous option exp_stop_domains - tainting kernel
+  | [  403.183643] Setting dangerous option exp_probe_armed - tainting kernel
+  | [  403.183650] Setting dangerous option exp_intx - tainting kernel
+  | [  403.198471] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  403.199622] gc573 0000:07:00.0: reset domain 0x1 done, 1 poll(s), RESET=0x00000309
+  | [  403.233789] gc573 0000:07:00.0: reset domain 0x100 done, 1 poll(s), RESET=0x00000309
+  | [  403.267846] gc573 0000:07:00.0: reset domain 0x200 done, 1 poll(s), RESET=0x00000309
+  | [  403.307663] gc573 0000:07:00.0: reset domain 0x1 done, 1 poll(s), RESET=0x00000309
+  | [  403.341900] gc573 0000:07:00.0: reset domain 0x100 done, 1 poll(s), RESET=0x00000309
+  | [  403.375914] gc573 0000:07:00.0: reset domain 0x200 done, 1 poll(s), RESET=0x00000309
+  | [  403.407734] gc573 0000:07:00.0: quiesced: INT_ENABLE=0x00000000 INT_STATUS=0x00000000 RESET=0x00000309
+  | [  403.470064] gc573-test: 1795898776086203158-6301 probe: MSI disallowed
+  | [  403.470359] pci 0000:07:00.0: MSI/MSI-X disallowed for future drivers
+  | [  403.477548] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  403.578868] gc573 0000:07:00.0: error -EINVAL: MSI unavailable: INTx is untested on this card (exp_intx=1 allows it)
+  | [  403.582100] gc573: probe of 0000:07:00.0 failed with error -22
+  | [  403.635853] pci 0000:07:00.0: MSI/MSI-X allowed for future drivers
+  | [  403.641879] gc573-test: 1795898776258154725-12020 probe: MSI allowed again
+  | [  403.646807] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  403.752699] gc573 0000:07:00.0: using MSI, irq 60
+  | [  403.752722] gc573 0000:07:00.0: FPGA version 20200811
+  | [  403.884625] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  403.885493] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  403.986681] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  403.987365] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  404.087795] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  404.230812] gc573 0000:07:00.0: video device video0
+  | [  404.230906] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  404.243161] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  expected: [  403.578868] gc573 0000:07:00.0: error -EINVAL: MSI unavailable: INTx is untested on this card (exp_intx=1 allows it)
+RESULT 01-probe             PASS (2s)
+
+## 02-load-unload
+  50 load/unload cycles in 44 s; after each unload bus mastering on, PCI enable count 1
+  -- kernel log (600 lines)
+  | [  404.623886] gc573-test: 1795898777240172658-13194 iteration 1
+  | [  404.628896] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  404.732462] gc573 0000:07:00.0: using MSI, irq 60
+  | [  404.732481] gc573 0000:07:00.0: FPGA version 20200811
+  | [  404.864646] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  404.865921] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  404.966829] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  404.967502] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  405.066017] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  405.207010] gc573 0000:07:00.0: video device video0
+  | [  405.207212] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  405.219366] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  405.487490] gc573-test: 1795898778103631245-12898 iteration 2
+  | [  405.498947] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  405.604378] gc573 0000:07:00.0: using MSI, irq 60
+  | [  405.604398] gc573 0000:07:00.0: FPGA version 20200811
+  | [  405.737705] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  405.738558] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  405.839681] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  405.840364] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  405.937134] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  406.078956] gc573 0000:07:00.0: video device video0
+  | [  406.079221] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  406.096438] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  406.358752] gc573-test: 1795898778974894121-11578 iteration 3
+  | [  406.377535] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  406.482345] gc573 0000:07:00.0: using MSI, irq 60
+  | [  406.482365] gc573 0000:07:00.0: FPGA version 20200811
+  | [  406.616689] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  406.618976] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  406.727748] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  406.728430] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  406.828500] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  406.967167] gc573 0000:07:00.0: video device video0
+  | [  406.968268] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  406.982013] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  407.250436] gc573-test: 1795898779866357496-1728 iteration 4
+  | [  407.272627] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  407.376529] gc573 0000:07:00.0: using MSI, irq 60
+  | [  407.376542] gc573 0000:07:00.0: FPGA version 20200811
+  | [  407.509762] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  407.511285] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  407.621332] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  407.622023] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  407.723057] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  407.863278] gc573 0000:07:00.0: video device video0
+  | [  407.864242] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  407.879158] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  408.141670] gc573-test: 1795898780757811873-18313 iteration 5
+  | [  408.148793] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  408.255098] gc573 0000:07:00.0: using MSI, irq 60
+  | [  408.255122] gc573 0000:07:00.0: FPGA version 20200811
+  | [  408.387771] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  408.389020] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  408.497544] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  408.498240] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  408.599242] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  408.742850] gc573 0000:07:00.0: video device video0
+  | [  408.742948] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  408.756119] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  408.987432] gc573-test: 1795898781603673989-2012 iteration 6
+  | [  408.993922] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  409.100429] gc573 0000:07:00.0: using MSI, irq 60
+  | [  409.100441] gc573 0000:07:00.0: FPGA version 20200811
+  | [  409.232637] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  409.234166] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  409.336704] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  409.337406] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  409.438285] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  409.582979] gc573 0000:07:00.0: video device video0
+  | [  409.583092] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  409.596327] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  409.832617] gc573-test: 1795898782448884004-23151 iteration 7
+  | [  409.838943] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  409.945146] gc573 0000:07:00.0: using MSI, irq 60
+  | [  409.945158] gc573 0000:07:00.0: FPGA version 20200811
+  | [  410.076772] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  410.078507] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  410.188183] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  410.188875] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  410.289317] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  410.431010] gc573 0000:07:00.0: video device video0
+  | [  410.431255] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  410.446468] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  410.708553] gc573-test: 1795898783324447944-32578 iteration 8
+  | [  410.727768] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  410.832988] gc573 0000:07:00.0: using MSI, irq 60
+  | [  410.833008] gc573 0000:07:00.0: FPGA version 20200811
+  | [  410.965750] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  410.967415] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  411.078936] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  411.079623] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  411.180381] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  411.319112] gc573 0000:07:00.0: video device video0
+  | [  411.320801] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  411.332743] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  411.598976] gc573-test: 1795898784214804675-6039 iteration 9
+  | [  411.621183] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  411.726125] gc573 0000:07:00.0: using MSI, irq 60
+  | [  411.726145] gc573 0000:07:00.0: FPGA version 20200811
+  | [  411.858758] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  411.860188] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  411.955314] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  411.956018] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  412.054747] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  412.199142] gc573 0000:07:00.0: video device video0
+  | [  412.200555] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  412.217910] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  412.473961] gc573-test: 1795898785090056183-6831 iteration 10
+  | [  412.491179] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  412.596227] gc573 0000:07:00.0: using MSI, irq 60
+  | [  412.596248] gc573 0000:07:00.0: FPGA version 20200811
+  | [  412.729761] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  412.730986] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  412.829623] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  412.830310] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  412.930566] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  413.071175] gc573 0000:07:00.0: video device video0
+  | [  413.073018] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  413.089481] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  413.370533] gc573-test: 1795898785986385357-26459 iteration 11
+  | [  413.393398] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  413.497864] gc573 0000:07:00.0: using MSI, irq 60
+  | [  413.497885] gc573 0000:07:00.0: FPGA version 20200811
+  | [  413.630748] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  413.632725] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  413.741674] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  413.742357] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  413.842602] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  413.982981] gc573 0000:07:00.0: video device video0
+  | [  413.983370] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  414.000712] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  414.269304] gc573-test: 1795898786885230369-8532 iteration 12
+  | [  414.285731] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  414.390736] gc573 0000:07:00.0: using MSI, irq 60
+  | [  414.390758] gc573 0000:07:00.0: FPGA version 20200811
+  | [  414.521746] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  414.523404] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  414.636656] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  414.637362] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  414.737584] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  414.879135] gc573 0000:07:00.0: video device video0
+  | [  414.880883] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  414.895611] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  415.162498] gc573-test: 1795898787778561057-2 iteration 13
+  | [  415.177673] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  415.283661] gc573 0000:07:00.0: using MSI, irq 60
+  | [  415.283682] gc573 0000:07:00.0: FPGA version 20200811
+  | [  415.416742] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  415.418173] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  415.524191] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  415.524914] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  415.623234] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  415.767144] gc573 0000:07:00.0: video device video0
+  | [  415.768037] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  415.781372] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  416.058654] gc573-test: 1795898788674451646-8263 iteration 14
+  | [  416.074780] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  416.179888] gc573 0000:07:00.0: using MSI, irq 60
+  | [  416.179909] gc573 0000:07:00.0: FPGA version 20200811
+  | [  416.312740] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  416.314474] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  416.429659] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  416.430343] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  416.531292] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  416.670970] gc573 0000:07:00.0: video device video0
+  | [  416.671202] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  416.686273] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  416.936725] gc573-test: 1795898789552655810-14618 iteration 15
+  | [  416.952953] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  417.062110] gc573 0000:07:00.0: using MSI, irq 60
+  | [  417.062131] gc573 0000:07:00.0: FPGA version 20200811
+  | [  417.190734] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  417.192514] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  417.299525] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  417.300214] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  417.400096] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  417.543111] gc573 0000:07:00.0: video device video0
+  | [  417.543479] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  417.559864] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  417.829760] gc573-test: 1795898790446082063-22935 iteration 16
+  | [  417.838807] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  417.944013] gc573 0000:07:00.0: using MSI, irq 60
+  | [  417.944033] gc573 0000:07:00.0: FPGA version 20200811
+  | [  418.077737] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  418.079688] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  418.189777] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  418.190460] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  418.290369] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  418.431119] gc573 0000:07:00.0: video device video0
+  | [  418.431490] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  418.444660] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  418.682923] gc573-test: 1795898791299249058-15374 iteration 17
+  | [  418.688409] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  418.791494] gc573 0000:07:00.0: using MSI, irq 60
+  | [  418.791505] gc573 0000:07:00.0: FPGA version 20200811
+  | [  418.924712] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  418.925643] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  419.027083] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  419.027775] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  419.128117] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  419.270890] gc573 0000:07:00.0: video device video0
+  | [  419.270993] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  419.282237] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  419.515709] gc573-test: 1795898792132032988-5447 iteration 18
+  | [  419.521819] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  419.629904] gc573 0000:07:00.0: using MSI, irq 60
+  | [  419.629917] gc573 0000:07:00.0: FPGA version 20200811
+  | [  419.761605] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  419.762458] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  419.864023] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  419.864713] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  419.964628] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  420.103148] gc573 0000:07:00.0: video device video0
+  | [  420.104708] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  420.117536] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  420.392743] gc573-test: 1795898793008560065-28724 iteration 19
+  | [  420.416306] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  420.521350] gc573 0000:07:00.0: using MSI, irq 60
+  | [  420.521371] gc573 0000:07:00.0: FPGA version 20200811
+  | [  420.654660] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  420.656335] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  420.766869] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  420.767558] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  420.869314] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  421.006921] gc573 0000:07:00.0: video device video0
+  | [  421.007659] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  421.024501] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  421.294459] gc573-test: 1795898793910437624-25576 iteration 20
+  | [  421.315939] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  421.419914] gc573 0000:07:00.0: using MSI, irq 60
+  | [  421.419934] gc573 0000:07:00.0: FPGA version 20200811
+  | [  421.552726] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  421.554404] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  421.662368] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  421.663084] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  421.765632] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  421.902988] gc573 0000:07:00.0: video device video0
+  | [  421.904048] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  421.922217] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  422.186027] gc573-test: 1795898794802044230-30752 iteration 21
+  | [  422.206838] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  422.312165] gc573 0000:07:00.0: using MSI, irq 60
+  | [  422.312186] gc573 0000:07:00.0: FPGA version 20200811
+  | [  422.445720] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  422.447008] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  422.551919] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  422.552597] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  422.652063] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  422.791036] gc573 0000:07:00.0: video device video0
+  | [  422.791962] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  422.811590] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  423.083897] gc573-test: 1795898795699869261-14438 iteration 22
+  | [  423.101279] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  423.205719] gc573 0000:07:00.0: using MSI, irq 60
+  | [  423.205741] gc573 0000:07:00.0: FPGA version 20200811
+  | [  423.328726] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  423.330521] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  423.442946] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  423.443633] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  423.544882] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  423.687169] gc573 0000:07:00.0: video device video0
+  | [  423.688326] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  423.702616] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  423.967527] gc573-test: 1795898796583497537-12263 iteration 23
+  | [  423.985939] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  424.090495] gc573 0000:07:00.0: using MSI, irq 60
+  | [  424.090515] gc573 0000:07:00.0: FPGA version 20200811
+  | [  424.220716] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  424.221843] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  424.328767] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  424.329476] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  424.429573] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  424.567087] gc573 0000:07:00.0: video device video0
+  | [  424.570118] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  424.583622] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  424.852086] gc573-test: 1795898797468163758-11587 iteration 24
+  | [  424.868901] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  424.977988] gc573 0000:07:00.0: using MSI, irq 60
+  | [  424.978010] gc573 0000:07:00.0: FPGA version 20200811
+  | [  425.108715] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  425.110378] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  425.215991] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  425.216770] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  425.316292] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  425.455057] gc573 0000:07:00.0: video device video0
+  | [  425.455439] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  425.471194] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  425.718522] gc573-test: 1795898798334771952-23962 iteration 25
+  | [  425.726019] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  425.831271] gc573 0000:07:00.0: using MSI, irq 60
+  | [  425.831293] gc573 0000:07:00.0: FPGA version 20200811
+  | [  425.964705] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  425.966461] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  426.077803] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  426.078494] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  426.179833] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  426.319147] gc573 0000:07:00.0: video device video0
+  | [  426.320634] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  426.333441] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  426.618422] gc573-test: 1795898799234331389-21741 iteration 26
+  | [  426.642245] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  426.747132] gc573 0000:07:00.0: using MSI, irq 60
+  | [  426.747153] gc573 0000:07:00.0: FPGA version 20200811
+  | [  426.880702] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  426.882066] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  426.987610] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  426.988295] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  427.088112] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  427.231104] gc573 0000:07:00.0: video device video0
+  | [  427.231610] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  427.246376] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  427.507476] gc573-test: 1795898800123540718-13885 iteration 27
+  | [  427.526402] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  427.631368] gc573 0000:07:00.0: using MSI, irq 60
+  | [  427.631388] gc573 0000:07:00.0: FPGA version 20200811
+  | [  427.764701] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  427.766081] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  427.872479] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  427.873190] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  427.974222] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  428.119074] gc573 0000:07:00.0: video device video0
+  | [  428.122331] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  428.138585] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  428.404687] gc573-test: 1795898801020861327-18335 iteration 28
+  | [  428.419718] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  428.523189] gc573 0000:07:00.0: using MSI, irq 60
+  | [  428.523199] gc573 0000:07:00.0: FPGA version 20200811
+  | [  428.654565] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  428.655771] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  428.758930] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  428.759674] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  428.860165] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  428.998749] gc573 0000:07:00.0: video device video0
+  | [  428.998859] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  429.010484] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  429.247639] gc573-test: 1795898801863974642-9990 iteration 29
+  | [  429.254221] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  429.359973] gc573 0000:07:00.0: using MSI, irq 60
+  | [  429.359985] gc573 0000:07:00.0: FPGA version 20200811
+  | [  429.492682] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  429.493612] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  429.595002] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  429.595714] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  429.695496] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  429.838757] gc573 0000:07:00.0: video device video0
+  | [  429.838861] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  429.849544] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  430.126103] gc573-test: 1795898802741949637-16161 iteration 30
+  | [  430.146957] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  430.252244] gc573 0000:07:00.0: using MSI, irq 60
+  | [  430.252264] gc573 0000:07:00.0: FPGA version 20200811
+  | [  430.384694] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  430.386067] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  430.493584] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  430.494272] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  430.594342] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  430.735307] gc573 0000:07:00.0: video device video0
+  | [  430.736207] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  430.748865] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  431.027566] gc573-test: 1795898803643632769-19374 iteration 31
+  | [  431.045851] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  431.151367] gc573 0000:07:00.0: using MSI, irq 60
+  | [  431.151387] gc573 0000:07:00.0: FPGA version 20200811
+  | [  431.276686] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  431.278202] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  431.377491] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  431.378180] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  431.478223] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  431.623159] gc573 0000:07:00.0: video device video0
+  | [  431.624064] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  431.636580] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  431.912353] gc573-test: 1795898804528080506-24767 iteration 32
+  | [  431.936865] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  432.042395] gc573 0000:07:00.0: using MSI, irq 60
+  | [  432.042416] gc573 0000:07:00.0: FPGA version 20200811
+  | [  432.175681] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  432.177318] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  432.285479] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  432.286195] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  432.387054] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  432.527170] gc573 0000:07:00.0: video device video0
+  | [  432.527581] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  432.542232] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  432.825997] gc573-test: 1795898805442151464-21703 iteration 33
+  | [  432.841701] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  432.946930] gc573 0000:07:00.0: using MSI, irq 60
+  | [  432.946951] gc573 0000:07:00.0: FPGA version 20200811
+  | [  433.079672] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  433.081174] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  433.191126] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  433.191814] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  433.292686] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  433.430915] gc573 0000:07:00.0: video device video0
+  | [  433.431299] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  433.445695] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  433.711981] gc573-test: 1795898806327922440-18515 iteration 34
+  | [  433.734231] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  433.839286] gc573 0000:07:00.0: using MSI, irq 60
+  | [  433.839307] gc573 0000:07:00.0: FPGA version 20200811
+  | [  433.972677] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  433.974353] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  434.084975] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  434.085664] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  434.185996] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  434.326899] gc573 0000:07:00.0: video device video0
+  | [  434.327264] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  434.341256] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  434.607837] gc573-test: 1795898807223926139-22878 iteration 35
+  | [  434.625161] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  434.729250] gc573 0000:07:00.0: using MSI, irq 60
+  | [  434.729271] gc573 0000:07:00.0: FPGA version 20200811
+  | [  434.862670] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  434.864942] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  434.974527] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  434.975215] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  435.075264] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  435.215049] gc573 0000:07:00.0: video device video0
+  | [  435.215693] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  435.230832] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  435.507216] gc573-test: 1795898808123236726-22478 iteration 36
+  | [  435.527732] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  435.633199] gc573 0000:07:00.0: using MSI, irq 60
+  | [  435.633220] gc573 0000:07:00.0: FPGA version 20200811
+  | [  435.766672] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  435.768544] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  435.877573] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  435.878260] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  435.978859] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  436.119108] gc573 0000:07:00.0: video device video0
+  | [  436.120336] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  436.134596] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  436.390298] gc573-test: 1795898809006449313-21845 iteration 37
+  | [  436.408643] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  436.514027] gc573 0000:07:00.0: using MSI, irq 60
+  | [  436.514049] gc573 0000:07:00.0: FPGA version 20200811
+  | [  436.647667] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  436.649244] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  436.754379] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  436.755060] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  436.854020] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  436.991081] gc573 0000:07:00.0: video device video0
+  | [  436.994180] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  437.007168] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  437.274490] gc573-test: 1795898809890417785-23246 iteration 38
+  | [  437.287909] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  437.393604] gc573 0000:07:00.0: using MSI, irq 60
+  | [  437.393625] gc573 0000:07:00.0: FPGA version 20200811
+  | [  437.520665] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  437.522531] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  437.623429] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  437.624131] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  437.725996] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  437.871089] gc573 0000:07:00.0: video device video0
+  | [  437.871426] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  437.884295] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  438.160834] gc573-test: 1795898810776709079-25629 iteration 39
+  | [  438.182293] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  438.286618] gc573 0000:07:00.0: using MSI, irq 60
+  | [  438.286638] gc573 0000:07:00.0: FPGA version 20200811
+  | [  438.418676] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  438.420407] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  438.524504] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  438.525179] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  438.622716] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  438.766718] gc573 0000:07:00.0: video device video0
+  | [  438.766781] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  438.777570] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  439.014997] gc573-test: 1795898811631343132-16263 iteration 40
+  | [  439.020204] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  439.125744] gc573 0000:07:00.0: using MSI, irq 60
+  | [  439.125760] gc573 0000:07:00.0: FPGA version 20200811
+  | [  439.258648] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  439.259354] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  439.359551] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  439.360233] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  439.459234] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  439.598730] gc573 0000:07:00.0: video device video0
+  | [  439.598796] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  439.612501] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  439.841927] gc573-test: 1795898812458309808-27527 iteration 41
+  | [  439.847220] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  439.955138] gc573 0000:07:00.0: using MSI, irq 60
+  | [  439.955153] gc573 0000:07:00.0: FPGA version 20200811
+  | [  440.088604] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  440.090336] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  440.198322] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  440.199078] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  440.297380] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  440.438919] gc573 0000:07:00.0: video device video0
+  | [  440.439322] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  440.455080] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  440.725604] gc573-test: 1795898813341746376-495 iteration 42
+  | [  440.740038] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  440.845547] gc573 0000:07:00.0: using MSI, irq 60
+  | [  440.845569] gc573 0000:07:00.0: FPGA version 20200811
+  | [  440.978656] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  440.979964] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  441.085082] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  441.085859] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  441.187498] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  441.326882] gc573 0000:07:00.0: video device video0
+  | [  441.327262] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  441.340900] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  441.605765] gc573-test: 1795898814222017529-16398 iteration 43
+  | [  441.615710] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  441.721506] gc573 0000:07:00.0: using MSI, irq 60
+  | [  441.721527] gc573 0000:07:00.0: FPGA version 20200811
+  | [  441.854585] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  441.856261] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  441.963779] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  441.964463] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  442.066022] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  442.206906] gc573 0000:07:00.0: video device video0
+  | [  442.207154] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  442.220070] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  442.488663] gc573-test: 1795898815104865691-11987 iteration 44
+  | [  442.501813] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  442.607074] gc573 0000:07:00.0: using MSI, irq 60
+  | [  442.607094] gc573 0000:07:00.0: FPGA version 20200811
+  | [  442.734654] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  442.736397] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  442.847117] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  442.847807] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  442.948214] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  443.087043] gc573 0000:07:00.0: video device video0
+  | [  443.087980] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  443.101285] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  443.362095] gc573-test: 1795898815978392065-21657 iteration 45
+  | [  443.370422] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  443.475643] gc573 0000:07:00.0: using MSI, irq 60
+  | [  443.475663] gc573 0000:07:00.0: FPGA version 20200811
+  | [  443.608654] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  443.610062] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  443.718468] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  443.719172] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  443.819212] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  443.959068] gc573 0000:07:00.0: video device video0
+  | [  443.959546] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  443.975579] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  444.242586] gc573-test: 1795898816858793459-24279 iteration 46
+  | [  444.255701] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  444.361175] gc573 0000:07:00.0: using MSI, irq 60
+  | [  444.361197] gc573 0000:07:00.0: FPGA version 20200811
+  | [  444.493650] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  444.494697] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  444.600871] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  444.601546] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  444.701121] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  444.839059] gc573 0000:07:00.0: video device video0
+  | [  444.839402] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  444.855577] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  445.124870] gc573-test: 1795898817740814519-28911 iteration 47
+  | [  445.141511] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  445.246997] gc573 0000:07:00.0: using MSI, irq 60
+  | [  445.247017] gc573 0000:07:00.0: FPGA version 20200811
+  | [  445.380637] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  445.382084] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  445.484562] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  445.485239] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  445.584453] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  445.727050] gc573 0000:07:00.0: video device video0
+  | [  445.727890] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  445.747370] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  446.014133] gc573-test: 1795898818630358367-6051 iteration 48
+  | [  446.027975] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  446.134682] gc573 0000:07:00.0: using MSI, irq 60
+  | [  446.134695] gc573 0000:07:00.0: FPGA version 20200811
+  | [  446.266548] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  446.267369] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  446.363994] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  446.364682] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  446.464697] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  446.606881] gc573 0000:07:00.0: video device video0
+  | [  446.607456] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  446.621762] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  446.885111] gc573-test: 1795898819501335603-26740 iteration 49
+  | [  446.900584] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  447.009544] gc573 0000:07:00.0: using MSI, irq 60
+  | [  447.009565] gc573 0000:07:00.0: FPGA version 20200811
+  | [  447.136637] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  447.138418] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  447.238321] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  447.239030] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  447.338497] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  447.478865] gc573 0000:07:00.0: video device video0
+  | [  447.479156] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  447.495151] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  447.762373] gc573-test: 1795898820378485320-15941 iteration 50
+  | [  447.779299] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  447.884198] gc573 0000:07:00.0: using MSI, irq 60
+  | [  447.884219] gc573 0000:07:00.0: FPGA version 20200811
+  | [  448.017692] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  448.018795] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  448.127278] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  448.127968] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  448.229389] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  448.366858] gc573 0000:07:00.0: video device video0
+  | [  448.369017] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  448.383529] gc573 0000:07:00.0: HDMI: 5 V, no signal
+RESULT 02-load-unload       PASS (44s)
+
+## 03-chip-id
+  by default: no I2C adapters (i2c_bus1=N i2c_bus02=N)
+  interrupts until unload: 1514 (chip init and HDMI polling)
+  match: 0x90 (IT6805): id 54 49 05 68
+  match: 0x58 (splitter): id 54 49 63 66
+  i2c_bus1=1: gc573 0000:07:00.0 bus 1;
+  i2c_bus02=1: gc573 0000:07:00.0 bus 0;gc573 0000:07:00.0 bus 2;
+  -- kernel log (34 lines)
+  | [  448.779441] gc573-test: 1795898821395853405-1002 chip-id
+  | [  448.790821] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  448.895652] gc573 0000:07:00.0: using MSI, irq 60
+  | [  448.895670] gc573 0000:07:00.0: FPGA version 20200811
+  | [  449.028576] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  449.029724] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  449.131921] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  449.132629] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  449.232294] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  449.374599] gc573 0000:07:00.0: video device video0
+  | [  449.374852] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  449.386437] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  449.628861] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  449.734421] gc573 0000:07:00.0: using MSI, irq 60
+  | [  449.734432] gc573 0000:07:00.0: FPGA version 20200811
+  | [  449.865734] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 i2c-1, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  449.866994] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  449.968397] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  449.969095] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  450.069744] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  450.215066] gc573 0000:07:00.0: video device video0
+  | [  450.215832] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  450.229434] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  450.493517] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  450.599138] gc573 0000:07:00.0: using MSI, irq 60
+  | [  450.599158] gc573 0000:07:00.0: FPGA version 20200811
+  | [  450.733240] gc573 0000:07:00.0: I2C adapters: bus 0 i2c-1, bus 1 off, bus 2 i2c-2 (parameters i2c_bus1, i2c_bus02)
+  | [  450.734948] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  450.844423] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  450.845162] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  450.945534] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  451.087320] gc573 0000:07:00.0: video device video0
+  | [  451.088628] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  451.106295] gc573 0000:07:00.0: HDMI: 5 V, no signal
+RESULT 03-chip-id           PASS (2s)
+
+## 04-i2c-reads
+  bus 1: /dev/i2c-1
+  reader 1: 200 rounds, 2000 transfers, 0 mismatches
+  reader 2: 200 rounds, 2000 transfers, 0 mismatches
+  4000 reader transfers in 593 ms, 4913 interrupts: 913 for the driver, which made 913 to 913 transfers (edge bursts 0, 0; retries 0)
+  plain read: ENOTSUP
+  plain read: 0 interrupts, driver transfers 0 (difference 0)
+  plain read refused before the hardware (no interrupt)
+  -- kernel log (11 lines)
+  | [  451.643517] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  451.747135] gc573 0000:07:00.0: using MSI, irq 60
+  | [  451.747146] gc573 0000:07:00.0: FPGA version 20200811
+  | [  451.879707] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 i2c-1, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  451.880652] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  451.980455] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  451.981140] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  452.078042] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  452.222731] gc573 0000:07:00.0: video device video0
+  | [  452.222893] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  452.243547] gc573 0000:07:00.0: HDMI: signal, not locked
+RESULT 04-i2c-reads         PASS (2s)
+
+## 05-dkms-build
+  dkms-3.0.11: built gc573.ko.zst for 6.8.0-151-generic
+  -- kernel log (0 lines)
+RESULT 05-dkms-build        PASS (2s)
+
+## 06-hdmi-bringup
+    | hdmi: polling 1 failed 0 polls 74 poll_errors 0 poll_ms_max 434 xfers 5076 xfer_errors 0 retries 0 resyncs 0 runs 47 lock_polls 66 period_raw 0x196d3e fpga_rejects 2 fpga_waits 0 settle_polls 21 fpga_heals 0 fpga_heal_fixes 0 fpga_heal_giveups 0 heal_tries 0 lock_checks 1 lock_reentries 0 lock_check_giveups 0 gpio 0x0001f974
+    | it6805: rev 0xb1 factory 37954 kHz trim 0x13 cal_retrigger 0
+    | it6805: state STABLE power NORMAL audio WAIT_READY armed 0 sync 1 debounce 0 wait 0 released 1 polls 74 entries 1 losses 0 releases 1 restarts 0
+    | it6805: 13 bd 14 38 19 9e 4f 84 avi_store 00 00
+    | it6805: audio errors 0 events 0 (audio logic reset skipped)
+    | it6805: mode 1024x768p total 1344x806 hfp 24 hs 136 vfp 3 vs 6 pol -- rep 1 pclk 64831 kHz DVI dc 0 avi 00 00 00 00 00 00 bus single SDR
+    | splitter: rev 0x01 rclk 21146 kHz otp_base 0x0b0 edid_loaded 1 src_hpd 1 polls 74
+    | splitter: rx 5v 1 clk 1 lock 1 scdt 1 13 bd 14 38 19 90 last events 00 00 40 00 00 02 00 00 link_errors 0 level_changes 0
+    | splitter: eq DONE stored 1 codes 9f 9f 9f result 1f 1f 1f 3f attempts 1 biterr 8000 8000 8000
+    | splitter: tx1 RUNNING 03 9f clk 61559 kHz afe 03 00 03 80 03 repowers 0 output_enable 1 failed 0 pll_recoveries 0 scdc_aborts 0
+    | splitter: avi 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 rx timing 40 05 00 04 88 18 00 26 03 00 03 06 03 00 a0 00
+    | input: power 1 signal 1 locked 1 period 0x196d3e fpga 0x3 0x400 0x300 colour 0 vic 0 full_range 1 enc 0 dvi 1 dual 0 ddr 0
+    | timings: 1024x768p pixelclock 65000000 flags 0x0 vic 0 h 24/136/160 v 3/6/29 pol 0x0
+  log: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  log: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  log: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  log: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  polls 74 in 5 s, transfers 5076, errors 0, retries 0, resyncs 0, poll errors 0, longest poll 434 ms
+  -- kernel log (15 lines)
+  | [  455.876707] gc573-test: 1795898828493022089-924 hdmi-bringup
+  | [  455.887229] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  455.992499] gc573 0000:07:00.0: using MSI, irq 60
+  | [  455.992521] gc573 0000:07:00.0: FPGA version 20200811
+  | [  456.125685] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  456.127488] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  456.238477] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  456.239161] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  456.339789] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  456.479018] gc573 0000:07:00.0: video device video0
+  | [  456.479397] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  456.501533] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  457.800585] gc573 0000:07:00.0: IT6805: stable: 1024x768p total 1344x806, 64831 kHz, DVI, AVI 00 00 00 00 00, single pixel
+  | [  457.800600] gc573 0000:07:00.0: IT6805: DVI input is untraced (open question 31)
+  | [  459.140840] gc573 0000:07:00.0: HDMI: locked: 1024x768p, 65000000 Hz pixel clock, frame period 0x196d3e (60.010 Hz), DVI, RGB, full range; FPGA 1004 0x3 1008 0x400 100c 0x300
+RESULT 06-hdmi-bringup      PASS (6s)
+
+## 07-hdmi-edid
+  G_EDID: 256 bytes
+     00 ff ff ff ff ff ff 00 31 d8 30 57 00 00 00 00
+     01 24 01 03 80 a0 5a 78 0e ee 91 a3 54 4c 99 26
+     0f 50 54 20 00 00 01 01 01 01 01 01 01 01 01 01
+     01 01 01 01 01 01 02 3a 80 18 71 38 2d 40 58 2c
+     45 00 40 84 63 00 00 1e 00 00 00 fd 00 17 3d 0f
+     44 0f 00 0a 20 20 20 20 20 20 00 00 00 fc 00 47
+     43 35 37 33 20 4c 69 6e 75 78 0a 20 00 00 00 10
+     00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 e4
+     02 03 24 f1 4c 10 1f 22 21 20 04 13 02 03 11 12
+     01 23 09 04 07 83 01 00 00 67 03 0c 00 10 00 00
+     21 e2 00 ca 00 00 00 00 00 00 00 00 00 00 00 00
+     00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+     00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+     00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+     00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+     00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ba
+    | edid-decode (hex):
+    | 
+    | 00 ff ff ff ff ff ff 00 31 d8 30 57 00 00 00 00
+    | 01 24 01 03 80 a0 5a 78 0e ee 91 a3 54 4c 99 26
+    | 0f 50 54 20 00 00 01 01 01 01 01 01 01 01 01 01
+    | 01 01 01 01 01 01 02 3a 80 18 71 38 2d 40 58 2c
+    | 45 00 40 84 63 00 00 1e 00 00 00 fd 00 17 3d 0f
+    | 44 0f 00 0a 20 20 20 20 20 20 00 00 00 fc 00 47
+    | 43 35 37 33 20 4c 69 6e 75 78 0a 20 00 00 00 10
+    | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 e4
+    | 
+    | 02 03 24 f1 4c 10 1f 22 21 20 04 13 02 03 11 12
+    | 01 23 09 04 07 83 01 00 00 67 03 0c 00 10 00 00
+    | 21 e2 00 ca 00 00 00 00 00 00 00 00 00 00 00 00
+    | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ba
+    | 
+    | ----------------
+    | 
+    | Block 0, Base EDID:
+    |   EDID Structure Version & Revision: 1.3
+    |   Vendor & Product Identification:
+    |     Manufacturer: LNX
+    |     Model: 22320
+    |     Made in: week 1 of 2026
+    |   Basic Display Parameters & Features:
+    |     Digital display
+    |     Maximum image size: 160 cm x 90 cm
+    |     Gamma: 2.20
+    |     RGB color display
+    |     Default (sRGB) color space is primary color space
+    |     First detailed timing is the preferred timing
+    |   Color Characteristics:
+    |     Red  : 0.6396, 0.3300
+    |     Green: 0.2998, 0.5996
+    |     Blue : 0.1503, 0.0595
+    |     White: 0.3125, 0.3291
+    |   Established Timings I & II:
+    |     DMT 0x04:   640x480    59.940476 Hz   4:3     31.469 kHz     25.175000 MHz
+    |   Standard Timings: none
+    |   Detailed Timing Descriptors:
+    |     DTD 1:  1920x1080   60.000000 Hz  16:9     67.500 kHz    148.500000 MHz (1600 mm x 900 mm)
+    |                  Hfront   88 Hsync  44 Hback  148 Hpol P
+    |                  Vfront    4 Vsync   5 Vback   36 Vpol P
+    |     Display Range Limits:
+    |       Monitor ranges (GTF): 23-61 Hz V, 15-68 kHz H, max dotclock 150 MHz
+    |     Display Product Name: 'GC573 Linux'
+    |     Dummy Descriptor:
+    |   Extension blocks: 1
+    | Checksum: 0xe4
+    | 
+    | ----------------
+    | 
+    | Block 1, CTA-861 Extension Block:
+    |   Revision: 3
+    |   Underscans IT Video Formats by default
+    |   Basic audio support
+    |   Supports YCbCr 4:4:4
+    |   Supports YCbCr 4:2:2
+    |   Native detailed modes: 1
+    |   Video Data Block:
+    |     VIC  16:  1920x1080   60.000000 Hz  16:9     67.500 kHz    148.500000 MHz
+    |     VIC  31:  1920x1080   50.000000 Hz  16:9     56.250 kHz    148.500000 MHz
+    |     VIC  34:  1920x1080   30.000000 Hz  16:9     33.750 kHz     74.250000 MHz
+    |     VIC  33:  1920x1080   25.000000 Hz  16:9     28.125 kHz     74.250000 MHz
+    |     VIC  32:  1920x1080   24.000000 Hz  16:9     27.000 kHz     74.250000 MHz
+    |     VIC   4:  1280x720    60.000000 Hz  16:9     45.000 kHz     74.250000 MHz
+    |     VIC  19:  1280x720    50.000000 Hz  16:9     37.500 kHz     74.250000 MHz
+    |     VIC   2:   720x480    59.940060 Hz   4:3     31.469 kHz     27.000000 MHz
+    |     VIC   3:   720x480    59.940060 Hz  16:9     31.469 kHz     27.000000 MHz
+    |     VIC  17:   720x576    50.000000 Hz   4:3     31.250 kHz     27.000000 MHz
+    |     VIC  18:   720x576    50.000000 Hz  16:9     31.250 kHz     27.000000 MHz
+    |     VIC   1:   640x480    59.940476 Hz   4:3     31.469 kHz     25.175000 MHz
+    |   Audio Data Block:
+    |     Linear PCM:
+    |       Max channels: 2
+    |       Supported sample rates (kHz): 48
+    |       Supported sample sizes (bits): 24 20 16
+    |   Speaker Allocation Data Block:
+    |     FL/FR - Front Left/Right
+    |   Vendor-Specific Data Block (HDMI), OUI 00-0C-03:
+    |     Source physical address: 1.0.0.0
+    |     Maximum TMDS clock: 165 MHz
+    |   Video Capability Data Block:
+    |     YCbCr quantization: Selectable (via AVI YQ)
+    |     RGB quantization: Selectable (via AVI Q)
+    |     PT scan behavior: No Data
+    |     IT scan behavior: Always Underscanned
+    |     CE scan behavior: Always Underscanned
+    | Checksum: 0xba
+    | 
+    | ----------------
+    | 
+    | edid-decode SHA: cb74358c2896 2023-12-07 20:32:06
+    | 
+    | EDID conformity: PASS
+  edid-decode: PASS, no warnings
+  S_EDID serial 1: reads back
+  S_EDID 3 blocks: VIDIOC_S_EDID: failed: Argument list too long
+  CTA byte 2 = 0xff, 31-byte video data block at byte 126: 1 timings enumerated, 1 with the header zeroed
+  S_EDID default: restored
+  S_EDID 0 blocks: no EDID
+  -- kernel log (17 lines)
+  | [  461.990611] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  462.096032] gc573 0000:07:00.0: using MSI, irq 60
+  | [  462.096053] gc573 0000:07:00.0: FPGA version 20200811
+  | [  462.224509] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  462.225658] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  462.327055] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  462.327747] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  462.427241] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  462.566713] gc573 0000:07:00.0: video device video0
+  | [  462.566812] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  462.577290] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  463.152633] gc573 0000:07:00.0: HDMI: EDID set, 2 blocks
+  | [  463.745940] gc573 0000:07:00.0: HDMI: EDID set, 2 blocks
+  | [  464.328627] gc573 0000:07:00.0: HDMI: EDID set, 2 blocks
+  | [  464.897911] gc573 0000:07:00.0: HDMI: EDID set, 2 blocks
+  | [  465.455881] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  466.032997] gc573 0000:07:00.0: HDMI: EDID set, 2 blocks
+RESULT 07-hdmi-edid         PASS (4s)
+
+## 10-video-capture
+  device: /dev/video0
+  FPGA input registers before streaming:
+    input: 1004 0x00000002 1008 0x00000000 100c 0x00000000 1010 0xffffffff
+  FPGA input registers after streaming:
+    input: 1004 0x00000002 1008 0x00000000 100c 0x00000000 1010 0xffffffff
+  == default timings
+    INFO start_to_first_frame_ms=142.5
+    RESULT capture fmt=YUYV 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.492 max=16.843 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    INFO start_to_first_frame_ms=142.3
+    RESULT capture fmt=UYVY 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.462 max=16.826 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    INFO start_to_first_frame_ms=142.4
+    RESULT capture fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.488 max=16.848 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=1036800 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    INFO start_to_first_frame_ms=142.3
+    RESULT capture fmt=YV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.490 max=16.808 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=518400 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_bytes=518400 ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    INFO start_to_first_frame_ms=142.1
+    RESULT capture fmt=BGR3 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.482 max=16.818 frames_not_overwritten=0 ch0_bytes=6220800 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    INFO start_to_first_frame_ms=143.4
+    RESULT capture fmt=XR24 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.455 max=16.787 frames_not_overwritten=0 ch0_bytes=8294400 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+  == every enumerated DV timing (timings=10 file=/tmp/tmp.je27y3w5O7/timings)
+    TIMINGS index=0 640x480p 59.94
+    RESULT capture fmt=YUYV 640x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.502 max=16.811 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 640x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.497 max=16.809 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 640x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.495 max=16.807 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 640x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.661 min=16.506 max=16.807 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 640x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.670 min=16.506 max=16.775 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 640x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.479 max=16.839 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=1 720x480p 59.94
+    RESULT capture fmt=YUYV 720x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.493 max=16.779 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 720x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.500 max=16.819 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 720x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.512 max=16.817 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    SKIP capture fmt=YV12: not offered at 720x480
+    RESULT capture fmt=BGR3 720x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.663 min=16.532 max=16.786 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 720x480 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.463 max=16.820 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=2 720x576p 50.00
+    RESULT capture fmt=YUYV 720x576 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.499 max=16.808 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 720x576 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.501 max=16.853 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 720x576 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.503 max=16.788 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    SKIP capture fmt=YV12: not offered at 720x576
+    RESULT capture fmt=BGR3 720x576 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.516 max=16.800 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 720x576 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.504 max=16.771 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=3 1280x720p 50.00
+    RESULT capture fmt=YUYV 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.506 max=16.773 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.504 max=16.787 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.497 max=16.815 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.493 max=16.772 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.494 max=16.793 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.489 max=16.790 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=4 1280x720p 60.00
+    RESULT capture fmt=YUYV 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.545 max=16.777 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.556 max=16.783 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.671 min=16.486 max=16.828 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.495 max=16.815 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.671 min=16.472 max=16.782 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1280x720 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.476 max=16.783 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=5 1920x1080p 24.00
+    RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.459 max=16.839 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.671 min=16.490 max=16.841 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.661 min=16.494 max=16.811 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.497 max=16.846 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.669 min=16.501 max=16.818 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.670 min=16.457 max=16.788 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=6 1920x1080p 25.00
+    RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.480 max=16.811 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.664 min=16.485 max=16.796 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.661 min=16.471 max=16.760 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.671 min=16.492 max=16.821 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.669 min=16.491 max=16.782 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.465 max=16.872 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=7 1920x1080p 30.00
+    RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.508 max=16.774 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.502 max=16.773 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.670 min=16.502 max=16.810 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.497 max=16.772 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.481 max=16.776 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.669 min=16.473 max=16.777 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=8 1920x1080p 50.00
+    RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.672 min=16.492 max=16.818 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.671 min=16.459 max=16.815 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.499 max=16.829 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.670 min=16.533 max=16.796 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.670 min=16.497 max=16.812 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.466 max=16.811 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    TIMINGS index=9 1920x1080p 60.00
+    RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.490 max=16.842 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+    RESULT capture fmt=UYVY 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.497 max=16.847 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10801080(100.0%) distinct_frames=1
+    RESULT capture fmt=NV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.673 min=16.476 max=16.847 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=YV12 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.477 max=16.798 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+    RESULT capture fmt=BGR3 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.453 max=16.782 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+    RESULT capture fmt=XR24 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.468 max=16.785 frames_not_overwritten=0 ch0_untouched_blocks_max=0 ch0_top_word=00000000(100.0%) distinct_frames=1
+  pattern: every plane of every frame overwritten, 6 formats x 10 timings (2 skipped: YV12 at 720)
+  cadence: mean 16.6-16.75 ms; intervals 16.453-16.872 ms (limit 8.4-25)
+  -- kernel log (12 lines)
+  | [  466.836729] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  466.943247] gc573 0000:07:00.0: using MSI, irq 60
+  | [  466.943257] gc573 0000:07:00.0: FPGA version 20200811
+  | [  467.074525] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  467.075669] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  467.170672] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  467.171376] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  467.271146] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  467.414626] gc573 0000:07:00.0: video device video0
+  | [  467.414740] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  467.426603] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  467.967495] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 10-video-capture     PASS (59s)
+
+## 11-v4l2-compliance
+  v4l2-compliance 1.26.1, 64 bits, 64-bit time_t
+    Total for gc573 device /dev/video0: 55, Succeeded: 55, Failed: 0, Warnings: 0
+  exit status 0
+  -- kernel log (28 lines)
+  | [  526.138741] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  526.244413] gc573 0000:07:00.0: using MSI, irq 60
+  | [  526.244434] gc573 0000:07:00.0: FPGA version 20200811
+  | [  526.377810] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  526.379185] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  526.488394] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  526.489084] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  526.589507] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  526.734294] gc573 0000:07:00.0: video device video0
+  | [  526.735838] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  526.749509] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  526.753847] gc573 0000:07:00.0: =================  START STATUS  =================
+  | [  526.753849] gc573 0000:07:00.0: timings: 1920x1080p60.00 (2200x1125)
+  | [  526.753851] gc573 0000:07:00.0: horizontal: fp = 88, +sync = 44, bp = 148
+  | [  526.753852] gc573 0000:07:00.0: vertical: fp = 4, +sync = 5, bp = 36
+  | [  526.753853] gc573 0000:07:00.0: pixelclock: 148500000
+  | [  526.753853] gc573 0000:07:00.0: flags (0x92): CAN_REDUCE_FPS CE_VIDEO HAS_CEA861_VIC
+  | [  526.753854] gc573 0000:07:00.0: standards (0x3): CEA DMT
+  | [  526.753855] gc573 0000:07:00.0: CEA-861 VIC: 16
+  | [  526.753855] gc573 0000:07:00.0: format: YUYV little-endian (0x56595559) 1920x1080, 4147200 bytes
+  | [  526.753868] gc573 0000:07:00.0: input registers: 1004 0x2 1008 0x0 100c 0x0 1010 0xffffffff
+  | [  526.753869] gc573 0000:07:00.0: stream: off, frames 0, skipped 0; input changes: 0 restarts, 0 holds, 0 stops
+  | [  526.753870] gc573 0000:07:00.0: input: power 1 signal 0 locked 0 period 0x0
+  | [  526.753871] gc573 0000:07:00.0: Power Present: 0x00000001
+  | [  526.753873] gc573 0000:07:00.0: ==================  END STATUS  ==================
+  | [  527.808829] gc573 0000:07:00.0: splitter: EQ search found no valid channel (d0 = 2a), attempt 1
+  | [  528.521972] gc573 0000:07:00.0: IT6805: stable: 1920x1080p total 2200x1125, 149386 kHz, HDMI, AVI 00 28 88 10 00, single pixel
+  | [  529.830779] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196daa (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+RESULT 11-v4l2-compliance   PASS (9s)
+
+## 12-video-stress
+  == start/stop cycles
+    RESULT cycles=100 frames=300 start_to_first_frame_ms_mean=142.7 max=144.7 streamoff_ms_mean=103.0 max=103.7
+  == underrun
+    INFO underrun: frame seq=0 buf=1 t=566003.775
+    INFO underrun: frame seq=1 buf=2 t=566020.437
+    INFO underrun: frame seq=2 buf=3 t=566037.125
+    INFO underrun: frame seq=3 buf=0 t=566053.691
+    debugfs (all buffers dequeued, 500 ms later):
+      | core: INT_STATUS 0x00000000 INT_ENABLE 0x00000b33 RESET 0x00000309 TLP_ALIGN 0x00000000 INT seen 0x00000803 dma_dead 0
+      | input: 1004 0x00000002 1008 0x00000000 100c 0x00000000 1010 0xffffffff
+      | vip: VIP_CTRL 0x00000f01 COLOR_CTRL 0x0000000e RATE_CTRL 0x0005000a PIX_MODE 0x00000002 CLIP 0,0 1920x1080
+      | ch0: STATUS 0x00008041 CTRL 0x00000001
+      | mem (live, all cards): bufs 4 pages 3040 vmaps 0 dlists 8 dl_bytes 32768
+      | mem kept (since load, all cards; until reboot): bytes 0; this card: exposed 12484608
+      | stream: running 1 live 0 input_restarts 0 input_stops 0 input_holds 0 held 0 start_pending 0 fmt NV12 little-endian (0x3231564e) 1920x1080 sizeimage 3110400 exp_slot_mode 0 next_arm 1 ch_ctrl written: ch1 0x1 ch2 0x0
+      | slots (buffer index): -1 -1 -1 -1
+      | stats: irqs 5 frames 4 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 1
+      | events (oldest first): t_ns status ctrl done armed
+      |   565986993888 0x00009021 0x0000001d 1 4
+      |   566003775679 0x00009022 0x0000001b 1 3
+      |   566020437776 0x00009023 0x00000013 1 2
+      |   566037125110 0x00009024 0x00000003 1 1
+      |   566053691313 0x00008041 0x00000001 1 0
+    RESULT underrun_requeue1 completed=1 latency_ms=4.5 seq=4 untouched_blocks=0 gap_since_last_frame_ms=506.0
+    debugfs (after requeue of 1):
+      | core: INT_STATUS 0x00000000 INT_ENABLE 0x00000b33 RESET 0x00000309 TLP_ALIGN 0x00000000 INT seen 0x00000803 dma_dead 0
+      | input: 1004 0x00000002 1008 0x00000000 100c 0x00000000 1010 0xffffffff
+      | vip: VIP_CTRL 0x00000f01 COLOR_CTRL 0x0000000e RATE_CTRL 0x0005000a PIX_MODE 0x00000002 CLIP 0,0 1920x1080
+      | ch0: STATUS 0x00008042 CTRL 0x00000001
+      | mem (live, all cards): bufs 4 pages 3040 vmaps 0 dlists 8 dl_bytes 32768
+      | mem kept (since load, all cards; until reboot): bytes 0; this card: exposed 12484608
+      | stream: running 1 live 0 input_restarts 0 input_stops 0 input_holds 0 held 0 start_pending 0 fmt NV12 little-endian (0x3231564e) 1920x1080 sizeimage 3110400 exp_slot_mode 0 next_arm 2 ch_ctrl written: ch1 0x1 ch2 0x0
+      | slots (buffer index): -1 -1 -1 -1
+      | stats: irqs 6 frames 5 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 2
+      | events (oldest first): t_ns status ctrl done armed
+      |   565986993888 0x00009021 0x0000001d 1 4
+      |   566003775679 0x00009022 0x0000001b 1 3
+      |   566020437776 0x00009023 0x00000013 1 2
+      |   566037125110 0x00009024 0x00000003 1 1
+      |   566053691313 0x00008041 0x00000001 1 0
+      |   566559702647 0x00008042 0x00000001 1 0
+    RESULT underrun_requeue2 frame=0 buf=2 seq=5 latency_ms=2.3 ivl_ms=6.385
+    RESULT underrun_requeue2 frame=1 buf=3 seq=6 latency_ms=13.9 ivl_ms=13.876
+    debugfs (recovered):
+      | core: INT_STATUS 0x00000000 INT_ENABLE 0x00000b33 RESET 0x00000309 TLP_ALIGN 0x00000000 INT seen 0x00000803 dma_dead 0
+      | input: 1004 0x00000002 1008 0x00000000 100c 0x00000000 1010 0xffffffff
+      | vip: VIP_CTRL 0x00000f01 COLOR_CTRL 0x0000000e RATE_CTRL 0x0005000a PIX_MODE 0x00000002 CLIP 0,0 1920x1080
+      | ch0: STATUS 0x00009024 CTRL 0x0000000f
+      | mem (live, all cards): bufs 4 pages 3040 vmaps 0 dlists 8 dl_bytes 32768
+      | mem kept (since load, all cards; until reboot): bytes 0; this card: exposed 12484608
+      | stream: running 1 live 0 input_restarts 0 input_stops 0 input_holds 0 held 0 start_pending 0 fmt NV12 little-endian (0x3231564e) 1920x1080 sizeimage 3110400 exp_slot_mode 0 next_arm 3 ch_ctrl written: ch1 0xf ch2 0x0
+      | slots (buffer index): 0 1 2 -1
+      | stats: irqs 128 frames 127 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 3
+      | events (oldest first): t_ns status ctrl done armed
+      |   568063223513 0x00009021 0x0000000d 1 3
+      |   568079963602 0x00009022 0x00000019 1 3
+      |   568096677731 0x00009023 0x00000013 1 3
+      |   568113326260 0x00009024 0x00000007 1 3
+      |   568130030379 0x00009021 0x0000000d 1 3
+      |   568146664861 0x00009022 0x00000019 1 3
+      |   568163329048 0x00009023 0x00000013 1 3
+      |   568179970698 0x00009024 0x00000007 1 3
+      |   568196614301 0x00009021 0x0000000d 1 3
+      |   568213344795 0x00009022 0x00000019 1 3
+      |   568229836065 0x00009023 0x00000013 1 3
+      |   568246633920 0x00009024 0x00000007 1 3
+      |   568263279203 0x00009021 0x0000000d 1 3
+      |   568279931729 0x00009022 0x00000019 1 3
+      |   568296608851 0x00009023 0x00000013 1 3
+      |   568313263556 0x00009024 0x00000007 1 3
+      |   568329925492 0x00009021 0x0000000d 1 3
+      |   568346590997 0x00009022 0x00000019 1 3
+      |   568363259695 0x00009023 0x00000013 1 3
+      |   568379931250 0x00009024 0x00000007 1 3
+      |   568396644297 0x00009021 0x0000000d 1 3
+      |   568413293270 0x00009022 0x00000019 1 3
+      |   568429958127 0x00009023 0x00000013 1 3
+      |   568446506917 0x00009024 0x00000007 1 3
+      |   568463293306 0x00009021 0x0000000d 1 3
+      |   568479888164 0x00009022 0x00000019 1 3
+      |   568496599808 0x00009023 0x00000013 1 3
+      |   568513193222 0x00009024 0x00000007 1 3
+      |   568529950001 0x00009021 0x0000000d 1 3
+      |   568546596193 0x00009022 0x00000019 1 3
+      |   568563302191 0x00009023 0x00000013 1 3
+      |   568579934751 0x00009024 0x00000007 1 3
+    RESULT underrun_recovery fmt=NV12 1920x1080 frames=120 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.492 max=16.812 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=1036800 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+  == one buffer
+    INFO start_to_first_frame_ms=142.4
+    RESULT capture fmt=YUYV 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.558 max=16.807 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+  == I2C bus 1 after the stops
+    20 rounds, 200 transfers, 0 mismatches
+  -- kernel log (12 lines)
+  | [  535.314920] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  535.420538] gc573 0000:07:00.0: using MSI, irq 60
+  | [  535.420562] gc573 0000:07:00.0: FPGA version 20200811
+  | [  535.554264] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 i2c-1, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  535.555869] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  535.662160] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  535.662845] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  535.758858] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  535.901600] gc573 0000:07:00.0: video device video0
+  | [  535.903221] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  535.927173] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  536.461832] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 12-video-stress      PASS (35s)
+
+## 13-video-unbind
+  unbind while streaming: exit 0 after 321 ms
+  capture exited with status 2 (expected nonzero: device gone)
+    FAIL capture fmt=NV12: no frame after 52: No such device
+    gc573-cap: STREAMOFF: No such device
+    RESULT capture fmt=YUYV 1920x1080 frames=30 seq_gaps=0 err_flags=0 ivl_ms_mean=16.663 min=16.518 max=16.842 frames_not_overwritten=0 ch0_bytes=4147200 ch0_untouched_blocks_max=0 ch0_top_word=80108010(100.0%) distinct_frames=1
+  rebind: probe and capture OK
+  -- kernel log (24 lines)
+  | [  570.799249] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  570.904089] gc573 0000:07:00.0: using MSI, irq 60
+  | [  570.904109] gc573 0000:07:00.0: FPGA version 20200811
+  | [  571.037387] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  571.038856] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  571.139739] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  571.140453] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  571.241402] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  571.379745] gc573 0000:07:00.0: video device video0
+  | [  571.380081] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  571.393671] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  571.932323] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  574.254380] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  574.359233] gc573 0000:07:00.0: using MSI, irq 60
+  | [  574.359254] gc573 0000:07:00.0: FPGA version 20200811
+  | [  574.492111] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  574.493004] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  574.595517] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  574.596218] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  574.694786] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  574.835446] gc573 0000:07:00.0: video device video0
+  | [  574.835689] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  574.850413] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  575.388441] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 13-video-unbind      PASS (7s)
+
+## 14-exp-slot-bits
+  mode 1 NV12: exit 0
+    RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.518 max=16.846 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=1036800 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+  mode 1 YV12: exit 0
+    RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.494 max=16.846 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=518400 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_bytes=518400 ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+  mode 2 NV12: exit 0
+    RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.466 max=16.850 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=1036800 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+  mode 2 YV12: exit 0
+    RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.667 min=16.488 max=16.774 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=518400 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_bytes=518400 ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+  mode 4 NV12: exit 0
+    RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.668 min=16.493 max=16.837 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=1036800 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+  mode 4 YV12: exit 0
+    RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.666 min=16.490 max=16.810 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=518400 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_bytes=518400 ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+  mode 5 NV12: exit 0
+    RESULT capture fmt=NV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.665 min=16.491 max=16.837 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=1036800 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) distinct_frames=1
+  mode 5 YV12: exit 0
+    RESULT capture fmt=YV12 1920x1080 frames=60 seq_gaps=0 err_flags=0 ivl_ms_mean=16.664 min=16.492 max=16.771 frames_not_overwritten=0 ch0_bytes=2073600 ch0_untouched_blocks_max=0 ch0_top_word=10101010(100.0%) ch1_bytes=518400 ch1_untouched_blocks_max=0 ch1_top_word=80808080(100.0%) ch2_bytes=518400 ch2_untouched_blocks_max=0 ch2_top_word=80808080(100.0%) distinct_frames=1
+  mode 3 NV12:
+      | stats: irqs 0 frames 0 skipped 0 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0
+    RESULT wait fmt=NV12 ms=500 b0_ch0_untouched=64800/64800 b0_ch1_untouched=32400/32400 b1_ch0_untouched=64800/64800 b1_ch1_untouched=32400/32400 b2_ch0_untouched=64800/64800 b2_ch1_untouched=32400/32400 b3_ch0_untouched=64800/64800 b3_ch1_untouched=32400/32400
+  mode 3 YV12:
+      | stats: irqs 0 frames 0 skipped 0 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0
+    RESULT wait fmt=YV12 ms=500 b0_ch0_untouched=64800/64800 b0_ch1_untouched=16200/16200 b0_ch2_untouched=16200/16200 b1_ch0_untouched=64800/64800 b1_ch1_untouched=16200/16200 b1_ch2_untouched=16200/16200 b2_ch0_untouched=64800/64800 b2_ch1_untouched=16200/16200 b2_ch2_untouched=16200/16200 b3_ch0_untouched=64800/64800 b3_ch1_untouched=16200/16200 b3_ch2_untouched=16200/16200
+  ch0 CH_CTRL (run, slot-valid bits) gates every channel; ch1/ch2 CH_CTRL had no visible effect
+  -- kernel log (12 lines)
+  | [  577.937713] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  578.042941] gc573 0000:07:00.0: using MSI, irq 60
+  | [  578.042966] gc573 0000:07:00.0: FPGA version 20200811
+  | [  578.177064] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  578.178920] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  578.287905] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  578.288589] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  578.381260] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  578.523395] gc573 0000:07:00.0: video device video0
+  | [  578.523671] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  578.534682] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  579.075780] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 14-exp-slot-bits     PASS (14s)
+
+## 15-video-returned-buffers
+    INFO rbtest fmt=NV12 1920x1080 buffers=3 qbufs=6000 seed=1795898967
+    RESULT rbtest fmt=NV12 buffers=3 qbufs=6000 buffers_changed=0 blocks_changed=0 mean_hold_ms=10.00 seconds=100
+      | stats: irqs 6001 frames 6000 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 127
+  -- kernel log (12 lines)
+  | [  592.313466] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  592.422747] gc573 0000:07:00.0: using MSI, irq 60
+  | [  592.422768] gc573 0000:07:00.0: FPGA version 20200811
+  | [  592.556390] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  592.557658] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  592.656076] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  592.656753] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  592.755523] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  592.898763] gc573 0000:07:00.0: video device video0
+  | [  592.901795] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  592.916677] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  593.451741] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 15-video-returned-buffers PASS (103s)
+
+## 16-probe-fail-hpd
+  bound: GPIO 0x0001f974, HPD 1
+  unbound: GPIO 0x0001fd70, HPD 0
+  bind with gc573_video_init failing: exit 1 (/home/dev/gc573-driver/tests/cases/16-probe-fail-hpd.sh: line 75: echo: write error: Cannot allocate memory), GPIO 0x0001fd70, HPD 0
+  bpftrace: Attaching 1 probe...
+  failed probe: HPD low
+  -- kernel log (20 lines)
+  | [  695.205691] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  695.310405] gc573 0000:07:00.0: using MSI, irq 60
+  | [  695.310439] gc573 0000:07:00.0: FPGA version 20200811
+  | [  695.443094] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  695.444476] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  695.549780] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  695.550461] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  695.649743] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  695.791495] gc573 0000:07:00.0: video device video0
+  | [  695.794259] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  695.807290] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  697.761626] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  697.865255] gc573 0000:07:00.0: using MSI, irq 60
+  | [  697.865268] gc573 0000:07:00.0: FPGA version 20200811
+  | [  697.996988] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  697.998474] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  698.103387] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  698.104129] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  698.205139] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  698.343040] gc573: probe of 0000:07:00.0 failed with error -12
+RESULT 16-probe-fail-hpd    PASS (4s)
+
+## 17-audio
+  PCM hw:CARD=GC573,DEV=0, video /dev/video0
+    FORMAT:  S16_LE
+    CHANNELS: 2
+    RATE: 48000
+    PERIOD_SIZE: [480 24000]
+    BUFFER_SIZE: [960 96000]
+  ok: hw params: S16_LE, 2 channels, 48000 Hz, periods from 480 frames
+    RESULT audio frames=144000 secs=2.990 rate=47994.667 xruns=0 restarts=0
+  ok: capture ran, no overrun
+  ok: rate 47994.667 Hz (48000 +- 0.1 %), 144000 frames in 2.990 s
+  ok: all samples zero (0 reads with a sample)
+  ok: 300 periods, 300 of them delivered as silence (no input)
+  ok: AUDIO_DONE alternated 1, 2 (order, bad_done unchanged)
+  ok: stop/start: 21 starts, 21 INT bit 4, no overrun, no stop without INT bit 4
+  ok: 3 video captures
+  ok: audio through them: no overrun, 0 DMA restarts, 0 frames of silence filled (the video stops leave the audio domain alone)
+  ok: 432000 frames in the 9 s run: no stall (>= 8.5 s worth)
+  ok: rate across them 48000.139 Hz (48000 +- 0.1 %: a 90 ms gap would be -1 %)
+  ok: video stop/start stress while audio runs: RESULT cycles=30 frames=90 start_to_first_frame_ms_mean=142.7 max=144.3 streamoff_ms_mean=69.0 max=69.6
+  ok: audio through them: no overrun, 0 DMA restarts, 0 frames filled, AUDIO_DONE out of turn 0, 47999.508 Hz
+  ok: rmmod refused while open (rmmod: ERROR: Module gc573 is in use)
+  ok: unbind while capturing: exit 0 after 221 ms; capture exited with 1
+  ok: capture after rebind: 48000 frames
+  audio without input: OK
+  -- kernel log (23 lines)
+  | [  699.307077] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  699.414256] gc573 0000:07:00.0: using MSI, irq 60
+  | [  699.414270] gc573 0000:07:00.0: FPGA version 20200811
+  | [  699.546984] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  699.548254] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  699.651067] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  699.651774] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  699.751961] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  699.895149] gc573 0000:07:00.0: video device video0
+  | [  699.895321] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  699.917085] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  700.455531] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  732.944424] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  733.053771] gc573 0000:07:00.0: using MSI, irq 60
+  | [  733.053792] gc573 0000:07:00.0: FPGA version 20200811
+  | [  733.182203] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  733.183496] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  733.292625] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  733.293314] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  733.392695] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  733.534709] gc573 0000:07:00.0: video device video0
+  | [  733.535181] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  733.548034] gc573 0000:07:00.0: HDMI: 5 V, no signal
+RESULT 17-audio             PASS (36s)
+
+## 18-fault-inject
+  SKIP: no failslab and fail_page_alloc in debugfs (the debug kernel: CONFIG_FAILSLAB, CONFIG_FAIL_PAGE_ALLOC, CONFIG_FAULT_INJECTION_DEBUG_FS)
+  -- kernel log (0 lines)
+RESULT 18-fault-inject      SKIP (0s)
+
+## 19-surprise-remove
+  round 1
+    removed in 311 ms; capture exit 2 (FAIL capture fmt=NV12: no frame after 119: No such device), audio exit 1 (RESULT audio frames=104160 secs=2.160 rate=47999.687 xruns=0 restarts=0)
+    holders after the removal: video ENODEV, control ENODEV; both closed
+    rescan: bound, capture and audio OK, driver memory 0
+  round 2
+    removed in 320 ms; capture exit 2 (FAIL capture fmt=NV12: no frame after 120: No such device), audio exit 1 (RESULT audio frames=105120 secs=2.180 rate=48000.741 xruns=0 restarts=0)
+    holders after the removal: video ENODEV, control ENODEV; both closed
+    rescan: bound, capture and audio OK, driver memory 0
+  round 3
+    removed in 314 ms; capture exit 2 (FAIL capture fmt=NV12: no frame after 120: No such device), audio exit 1 (RESULT audio frames=105120 secs=2.180 rate=47997.052 xruns=0 restarts=0)
+    holders after the removal: video ENODEV, control ENODEV; both closed
+    rescan: bound, capture and audio OK, driver memory 0
+  3 removals while streaming with files held: clean
+  -- kernel log (57 lines)
+  | [  735.511183] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  735.618412] gc573 0000:07:00.0: using MSI, irq 60
+  | [  735.618426] gc573 0000:07:00.0: FPGA version 20200811
+  | [  735.751074] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  735.752139] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  735.853615] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  735.854294] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  735.952620] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  736.094505] gc573 0000:07:00.0: video device video0
+  | [  736.094860] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  736.122875] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  736.662679] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  740.204406] pci 0000:07:00.0: [1461:0054] type 00 class 0x040000 PCIe Endpoint
+  | [  740.207145] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]
+  | [  740.222675] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]: assigned
+  | [  740.223142] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  740.328046] gc573 0000:07:00.0: using MSI, irq 60
+  | [  740.328067] gc573 0000:07:00.0: FPGA version 20200811
+  | [  740.461027] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  740.462288] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  740.564409] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  740.565084] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  740.664358] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  740.806474] gc573 0000:07:00.0: video device video0
+  | [  740.809444] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  740.823497] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  741.359389] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  747.770208] pci 0000:07:00.0: [1461:0054] type 00 class 0x040000 PCIe Endpoint
+  | [  747.772536] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]
+  | [  747.789156] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]: assigned
+  | [  747.789610] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  747.894490] gc573 0000:07:00.0: using MSI, irq 60
+  | [  747.894511] gc573 0000:07:00.0: FPGA version 20200811
+  | [  748.029099] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  748.030837] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  748.143108] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  748.143815] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  748.245164] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  748.390320] gc573 0000:07:00.0: video device video0
+  | [  748.391355] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  748.409365] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  748.950691] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  755.276230] pci 0000:07:00.0: [1461:0054] type 00 class 0x040000 PCIe Endpoint
+  | [  755.278251] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]
+  | [  755.292073] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]: assigned
+  | [  755.292536] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  755.396909] gc573 0000:07:00.0: using MSI, irq 60
+  | [  755.396934] gc573 0000:07:00.0: FPGA version 20200811
+  | [  755.529795] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  755.531306] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  755.639483] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  755.640170] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  755.740254] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  755.878190] gc573 0000:07:00.0: video device video0
+  | [  755.881354] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  755.895535] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  756.430673] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 19-surprise-remove   PASS (25s)
+
+## 20-ioctl-limits
+  -- SOURCE_CHANGE subscriptions
+  ok:   subscribe type=source_change id=0 rc=0
+  ok:   subscribe type=source_change id=1 rc=-1 errno=EINVAL
+  ok:   subscribe type=source_change id=4294967295 rc=-1 errno=EINVAL
+  ok:   subscribe type=ctrl id=10488164 rc=0
+  -- CREATE_BUFS sizes
+  ok:   createbufs size=4147200 count=1 rc=0 granted=1 index=0
+  ok:   createbufs size=8294400 count=1 rc=0 granted=1 index=0
+  ok:   createbufs size=8294401 count=1 rc=-1 errno=EINVAL
+  ok:   createbufs size=67108864 count=1 rc=-1 errno=EINVAL
+  mem (live, all cards): bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0
+  -- CREATE_BUFS in a 48 MiB memory cgroup, as nobody
+  createbufs size=8294400 count=16 rc=0 granted=6 index=0
+  granted 6 buffer(s) = 49766400 bytes; cgroup: limit 50331648 current 50315264 peak 50331648; events: low 0 high 0 max 68 oom 0 oom_kill 0 oom_group_kill 0 ; gc573-sec exit 0
+  mem (live, all cards): bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0
+  every limit held
+  -- kernel log (12 lines)
+  | [  759.600114] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  759.706047] gc573 0000:07:00.0: using MSI, irq 60
+  | [  759.706060] gc573 0000:07:00.0: FPGA version 20200811
+  | [  759.838606] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  759.839455] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  759.938030] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  759.938737] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  760.039149] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  760.182172] gc573 0000:07:00.0: video device video0
+  | [  760.182454] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  760.195991] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  760.735062] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 20-ioctl-limits      PASS (2s)
+
+## 21-i2c-bus1-policy
+  bus 1: /dev/i2c-1
+  -- addresses
+  ok:   read 0x37 0x00: errno=EPERM
+  ok:   read 0x50 0x00: errno=EPERM
+  ok:   read 0x48 0x00: 54 49 05 68
+  ok:   write 0x37 0x51: errno=EPERM
+  ok:   write 0x50 0x00: errno=EPERM
+  -- bank select through i2c-dev
+  ok:   write 0x48 0x0f: ok
+  IT6805 0x0f after 0.5 s: 00; resyncs 0 -> 3
+  every check passed
+  -- kernel log (15 lines)
+  | [  762.291292] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  762.400062] gc573 0000:07:00.0: using MSI, irq 60
+  | [  762.400084] gc573 0000:07:00.0: FPGA version 20200811
+  | [  762.533086] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 i2c-1, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  762.534373] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  762.647218] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  762.647937] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  762.749385] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  762.894026] gc573 0000:07:00.0: video device video0
+  | [  762.897049] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  762.909446] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  762.915194] gc573 0000:07:00.0: I2C bus 1: transfer to 0x37 refused: not one of the card's HDMI chips
+  | [  762.928027] gc573 0000:07:00.0: I2C bus 1: transfer to 0x50 refused: not one of the card's HDMI chips
+  | [  762.950705] gc573 0000:07:00.0: I2C bus 1: transfer to 0x37 refused: not one of the card's HDMI chips
+  | [  762.962762] gc573 0000:07:00.0: I2C bus 1: transfer to 0x50 refused: not one of the card's HDMI chips
+  expected: [  762.915194] gc573 0000:07:00.0: I2C bus 1: transfer to 0x37 refused: not one of the card's HDMI chips
+  expected: [  762.928027] gc573 0000:07:00.0: I2C bus 1: transfer to 0x50 refused: not one of the card's HDMI chips
+  expected: [  762.950705] gc573 0000:07:00.0: I2C bus 1: transfer to 0x37 refused: not one of the card's HDMI chips
+  expected: [  762.962762] gc573 0000:07:00.0: I2C bus 1: transfer to 0x50 refused: not one of the card's HDMI chips
+RESULT 21-i2c-bus1-policy   PASS (2s)
+
+## 23-channel-disarm
+  ok:   after a YV12 stream: ch_ctrl written: ch1 0x0 ch2 0x0
+  ok:   after a NV12 stream: ch_ctrl written: ch1 0x0 ch2 0x0
+  ok:   during a YUYV stream: ch_ctrl written: ch1 0x0 ch2 0x0
+  ok:   after it: ch_ctrl written: ch1 0x0 ch2 0x0
+  every channel disarmed at each stop and start
+  -- kernel log (12 lines)
+  | [  764.151456] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  764.258349] gc573 0000:07:00.0: using MSI, irq 60
+  | [  764.258362] gc573 0000:07:00.0: FPGA version 20200811
+  | [  764.387569] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  764.388341] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  764.489832] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  764.490508] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  764.589071] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  764.733829] gc573 0000:07:00.0: video device video0
+  | [  764.734528] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  764.751443] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  765.286208] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+RESULT 23-channel-disarm    PASS (9s)
+
+## 24-unbind-alsa-held
+  holder 15474: /dev/snd/controlC1
+  holder 15475: /dev/snd/pcmC1D0c
+  unbind finished in 309 ms with the ALSA nodes held
+  holders still running, module references: 2
+  after the holders closed: module references 0
+  the unbind did not wait for the ALSA holders, and gc573 unloaded once they closed
+  -- kernel log (11 lines)
+  | [  773.525868] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  773.630677] gc573 0000:07:00.0: using MSI, irq 60
+  | [  773.630697] gc573 0000:07:00.0: FPGA version 20200811
+  | [  773.763455] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  773.764775] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  773.870465] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  773.871140] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  773.970109] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  774.109830] gc573 0000:07:00.0: video device video0
+  | [  774.110398] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  774.124323] gc573 0000:07:00.0: HDMI: 5 V, no signal
+RESULT 24-unbind-alsa-held  PASS (1s)
+
+## 25-card-release
+  -- i2c-dev holder, --yes
+    > the card's audio or I2C nodes are open in sleep (pid 15580): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again
+  ok:   i2c-dev holder: refused, holder named
+  -- ALSA control holder, --yes
+    > the card's audio or I2C nodes are open in sleep (pid 15676): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again
+  ok:   ALSA holder: refused, holder named
+  -- ALSA control holder through a private bind mount of /dev/snd, --yes
+  its fd's path: /tmp/tmp.CuWc0HriXA/snd/controlC1
+    > the card's audio or I2C nodes are open in sleep (pid 15779): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again
+  ok:   bind-mount ALSA holder: refused, holder named
+  -- a regular file named /dev/snd/controlC1 on a private tmpfs over /dev
+  its fd's path: /dev/snd/controlC1
+  ok:   the fake node is no holder
+  -- ALSA holder that calls itself wireplumber, --yes
+  comm: wireplumber
+    > the card's audio or I2C nodes are open in wireplumber (pid 15926): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again
+  ok:   fake wireplumber: refused, holder named
+  -- ALSA holder that runs another executable mounted over /usr/bin/pipewire, --yes
+  its exe: /usr/bin/pipewire, comm pipewire
+    > the card's audio or I2C nodes are open in pipewire (pid 16047): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again
+  ok:   executable mounted over /usr/bin/pipewire: refused, holder named
+  ok:   the desktop's wireplumber (pid 1155) is PipeWire
+  -- video holder with escapes in its comm
+    > the card is in use by [2J]0;xfake (pid 16165): close it and run this again, or run this with --yes, and it loses the card
+  ok:   escape-laden comm: refused, holder named
+  ok:   no control characters in the output
+  -- a file named like a holder record
+  ok:   no holder found
+  -- the VFIO check under /proc churn and an early head, set -euo pipefail
+  ok:   found the holder 100 times out of 100
+  -- an i2c-dev node in flight in a unix socket, --yes
+    > the unbind of 0000:07:00.0 has not finished after 10 s: a program holds the card (no process shows it open: one may be in flight between programs); it finishes once that program closes it. Run this again after that. Nothing else was changed
+  ok:   the unbind did not finish within 10 s: status 3
+  ok:   pending: the unbind of 0000:07:00.0 that an earlier run started (pid 33165) has not finished
+    > the unbind of 0000:07:00.0 that an earlier run started (pid 33165) has not finished: a program holds the card; it finishes once that program closes it. Nothing was changed
+  ok:   a second release refused at once: status 3
+  ok:   without the record, from the card: 0000:07:00.0 has no driver but still has msi_irqs/60: an unbind has not finished
+  ok:   the unbind finished once the holder ended; nothing pending
+  every holder was handled
+  -- kernel log (14 lines)
+  | [  775.112757] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  775.215767] gc573 0000:07:00.0: using MSI, irq 60
+  | [  775.215778] gc573 0000:07:00.0: FPGA version 20200811
+  | [  775.348602] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 i2c-1, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  775.349796] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  775.451548] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  775.452486] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  775.552483] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  775.693623] gc573 0000:07:00.0: video device video0
+  | [  775.694479] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  775.705669] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  776.761442] gc573 0000:07:00.0: splitter: EQ search found no valid channel (d0 = 2a), attempt 1
+  | [  777.478240] gc573 0000:07:00.0: IT6805: stable: 1920x1080p total 2200x1125, 147911 kHz, HDMI, AVI 00 28 88 10 00, single pixel
+  | [  778.819837] gc573 0000:07:00.0: HDMI: locked: 1920x1080p, 148500000 Hz pixel clock, frame period 0x196daa (60.006 Hz), RGB, full range; FPGA 1004 0x3 1008 0x780 100c 0x438
+RESULT 25-card-release      PASS (16s)
+
+## 26-no-answer
+  -- mode 2: no answer for 1.5 s once bus mastering is on
+    | [  792.539159] Setting dangerous option exp_mmio_ones - tainting kernel
+    | [  792.539325] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+    | [  792.641209] gc573 0000:07:00.0: exp_mmio_ones 2: register reads return all-ones for 1500 ms
+    | [  792.643014] gc573 0000:07:00.0: VERSION reads ffffffff since bus mastering went on (20200811 before): the card is not ready; waiting up to 20 s
+    | [  794.205103] gc573 0000:07:00.0: the card answers again, 1564 ms after bus mastering went on
+    | [  794.206976] gc573 0000:07:00.0: FPGA version 20200811
+    | [  794.702468] Setting dangerous option exp_mmio_ones - tainting kernel
+  mode 2: bound, bus mastering on, 30 frames pattern-checked
+  the probe waited as it should, and the card works
+  -- kernel log (32 lines)
+  | [  791.689299] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  791.798904] gc573 0000:07:00.0: using MSI, irq 60
+  | [  791.798925] gc573 0000:07:00.0: FPGA version 20200811
+  | [  791.932131] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  791.933833] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  792.038923] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  792.039676] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  792.138985] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  792.277355] gc573 0000:07:00.0: video device video0
+  | [  792.277710] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  792.300112] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  792.514357] gc573-test: 1795899165139712716-7533 no-answer taint
+  | [  792.515196] Setting dangerous option exp_mmio_ones - tainting kernel
+  | [  792.538924] gc573-test: 1795899165164772272-31899 no-answer 2
+  | [  792.539159] Setting dangerous option exp_mmio_ones - tainting kernel
+  | [  792.539325] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  792.641209] gc573 0000:07:00.0: exp_mmio_ones 2: register reads return all-ones for 1500 ms
+  | [  792.643014] gc573 0000:07:00.0: VERSION reads ffffffff since bus mastering went on (20200811 before): the card is not ready; waiting up to 20 s
+  | [  794.205103] gc573 0000:07:00.0: the card answers again, 1564 ms after bus mastering went on
+  | [  794.206954] gc573 0000:07:00.0: using MSI, irq 60
+  | [  794.206976] gc573 0000:07:00.0: FPGA version 20200811
+  | [  794.340093] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  794.341795] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  794.456637] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  794.457332] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  794.558606] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  794.701431] gc573 0000:07:00.0: video device video0
+  | [  794.702163] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  794.702468] Setting dangerous option exp_mmio_ones - tainting kernel
+  | [  794.727974] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  795.261581] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  796.939600] Setting dangerous option exp_mmio_ones - tainting kernel
+  expected: [  792.643014] gc573 0000:07:00.0: VERSION reads ffffffff since bus mastering went on (20200811 before): the card is not ready; waiting up to 20 s
+RESULT 26-no-answer         PASS (6s)
+
+## 28-sleep-guard
+    | [  802.022594] gc573 0000:07:00.0: system sleep refused: a video stream is on, and the PCI core would turn bus mastering off under its DMA
+  a video stream: sleep refused (/home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy)
+    | [  804.196143] gc573 0000:07:00.0: system sleep refused: an audio stream is on, and the PCI core would turn bus mastering off under its DMA
+  an audio stream: sleep refused (/home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy)
+    | [  804.229135] PM: suspend entry (s2idle)
+    | [  804.239791] PM: suspend debug: Waiting for 5 second(s).
+    | [  809.241366] PM: suspend exit
+  idle: sleep through the freezer stage; then 30 frames pattern-checked and an audio read
+  -- no DMA stop left counted (re-review of 5ec1a5a, R-F2-leak)
+    | [  823.212995] PM: suspend entry (s2idle)
+    | [  823.222302] PM: suspend debug: Waiting for 5 second(s).
+    | [  828.224889] PM: suspend exit
+  no stop left counted: 20 audio runs, one stopped and started every 0.5 s, and a dropped stream held open, the freezer stage went through meanwhile
+  -- a stop whose INT bit 4 leaves its count (exp_pm bit 4): a sleep's notifier ends it from DMA_RUN (re-review of 5ec1a5a, R3)
+    | [  832.522070] PM: suspend entry (s2idle)
+    | [  832.526014] gc573 0000:07:00.0: audio stop: no INT bit 4 in 100 ms, DMA_RUN 0x00000000: the audio DMA is off, so a system sleep need not wait for this stop
+    | [  832.529404] PM: suspend debug: Waiting for 5 second(s).
+    | [  837.533832] PM: suspend exit
+  a stop left to the settle: counted after the drop, the sleep went through, its notifier ended the count (stop_settled +1), 0 after the close
+  -- unbind, the teardown's stop confirmed and its verdict held 2 s; power/control auto
+    | [  840.213801] Setting dangerous option exp_stop_fault - tainting kernel
+    | [  840.326271] gc573 0000:07:00.0: exp_stop_fault 0x80: the teardown stop holds its verdict for 2000 ms
+    | [  840.367743] PM: suspend entry (s2idle)
+    | [  840.373621] gc573: system sleep refused: 1 DMA stop(s) not confirmed yet (a probe, an unbind or an audio stop), and if one fails, the PCI core would turn bus mastering off under the card's DMA; try again in a moment
+    | [  840.373629] PM: suspend exit
+    | [  842.484611] Setting dangerous option exp_stop_fault - tainting kernel
+  during the hold: the card runtime active, its port 0000:00:02.6 active
+  system sleep refused during the hold: /home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy
+  held teardown stop: runtime active, sleep refused; then unbound, not dead, bus mastering on, PCI enable count 1
+  -- kernel log (77 lines)
+  | [  797.901212] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  798.006537] gc573 0000:07:00.0: using MSI, irq 60
+  | [  798.006558] gc573 0000:07:00.0: FPGA version 20200811
+  | [  798.137027] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  798.138574] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  798.250454] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  798.251173] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  798.353899] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  798.493509] gc573 0000:07:00.0: video device video0
+  | [  798.494745] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  798.507536] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  799.045850] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  801.992333] gc573-test: 1795899174617889269-14886 sleep guard: a video stream
+  | [  802.006094] PM: suspend entry (s2idle)
+  | [  802.022195] Filesystems sync: 0.016 seconds
+  | [  802.022594] gc573 0000:07:00.0: system sleep refused: a video stream is on, and the PCI core would turn bus mastering off under its DMA
+  | [  802.022609] random: crng reseeded on system resumption
+  | [  802.022615] PM: suspend exit
+  | [  804.171685] gc573-test: 1795899176797294491-282 sleep guard: an audio stream
+  | [  804.185653] PM: suspend entry (s2idle)
+  | [  804.195907] Filesystems sync: 0.010 seconds
+  | [  804.196143] gc573 0000:07:00.0: system sleep refused: an audio stream is on, and the PCI core would turn bus mastering off under its DMA
+  | [  804.196156] random: crng reseeded on system resumption
+  | [  804.196162] PM: suspend exit
+  | [  804.226870] gc573-test: 1795899176852996886-6074 sleep guard: idle
+  | [  804.229135] PM: suspend entry (s2idle)
+  | [  804.236089] Filesystems sync: 0.006 seconds
+  | [  804.236504] Freezing user space processes
+  | [  804.238668] Freezing user space processes completed (elapsed 0.002 seconds)
+  | [  804.238675] OOM killer disabled.
+  | [  804.238828] Freezing remaining freezable tasks
+  | [  804.239788] Freezing remaining freezable tasks completed (elapsed 0.000 seconds)
+  | [  804.239791] PM: suspend debug: Waiting for 5 second(s).
+  | [  809.240698] OOM killer enabled.
+  | [  809.240702] Restarting tasks ... done.
+  | [  809.241362] random: crng reseeded on system resumption
+  | [  809.241366] PM: suspend exit
+  | [  823.204340] gc573-test: 1795899195830482294-1905 sleep guard: a dropped stream held open
+  | [  823.212995] PM: suspend entry (s2idle)
+  | [  823.218590] Filesystems sync: 0.005 seconds
+  | [  823.219327] Freezing user space processes
+  | [  823.221170] Freezing user space processes completed (elapsed 0.001 seconds)
+  | [  823.221173] OOM killer disabled.
+  | [  823.221174] Freezing remaining freezable tasks
+  | [  823.222301] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+  | [  823.222302] PM: suspend debug: Waiting for 5 second(s).
+  | [  828.224067] OOM killer enabled.
+  | [  828.224071] Restarting tasks ... done.
+  | [  828.224884] random: crng reseeded on system resumption
+  | [  828.224889] PM: suspend exit
+  | [  831.175624] Setting dangerous option exp_pm - tainting kernel
+  | [  832.519551] gc573-test: 1795899205146120693-9656 sleep guard: a stop left to the settle
+  | [  832.522070] PM: suspend entry (s2idle)
+  | [  832.525901] Filesystems sync: 0.003 seconds
+  | [  832.526014] gc573 0000:07:00.0: audio stop: no INT bit 4 in 100 ms, DMA_RUN 0x00000000: the audio DMA is off, so a system sleep need not wait for this stop
+  | [  832.526167] Freezing user space processes
+  | [  832.527921] Freezing user space processes completed (elapsed 0.001 seconds)
+  | [  832.527926] OOM killer disabled.
+  | [  832.527926] Freezing remaining freezable tasks
+  | [  832.529385] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+  | [  832.529404] PM: suspend debug: Waiting for 5 second(s).
+  | [  837.531894] OOM killer enabled.
+  | [  837.531906] Restarting tasks ... done.
+  | [  837.533822] random: crng reseeded on system resumption
+  | [  837.533832] PM: suspend exit
+  | [  837.537804] Setting dangerous option exp_pm - tainting kernel
+  | [  840.213277] gc573-test: 1795899212839571253-4893 sleep guard: teardown stop held
+  | [  840.213801] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  840.326271] gc573 0000:07:00.0: exp_stop_fault 0x80: the teardown stop holds its verdict for 2000 ms
+  | [  840.367743] PM: suspend entry (s2idle)
+  | [  840.373308] Filesystems sync: 0.005 seconds
+  | [  840.373621] gc573: system sleep refused: 1 DMA stop(s) not confirmed yet (a probe, an unbind or an audio stop), and if one fails, the PCI core would turn bus mastering off under the card's DMA; try again in a moment
+  | [  840.373627] random: crng reseeded on system resumption
+  | [  840.373629] PM: suspend exit
+  | [  842.484611] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  842.530081] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  842.530106] Setting dangerous option exp_pm - tainting kernel
+  expected: [  802.022594] gc573 0000:07:00.0: system sleep refused: a video stream is on, and the PCI core would turn bus mastering off under its DMA
+  expected: [  804.196143] gc573 0000:07:00.0: system sleep refused: an audio stream is on, and the PCI core would turn bus mastering off under its DMA
+RESULT 28-sleep-guard       PASS (45s)
+
+## 31-sleep-backstop
+  gc573-sleep: bound to the platform driver gc573, no bind or unbind file
+    | [  843.452262] PM: suspend entry (s2idle)
+    | [  843.457268] gc573 0000:07:00.0: system sleep refused: exp_pm: a video stream counts as on, and the PCI core would turn bus mastering off under its DMA
+    | [  843.457277] PM: suspend exit
+  exp_pm 2 (video), notifiers on, freezer: refused by the card's notifier (/home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy)
+    | [  843.496889] PM: suspend entry (s2idle)
+    | [  843.505525] gc573: exp_pm 0x3: the PM notifiers let this system sleep through, and the sleep backstop alone decides
+    | [  843.509926] gc573 gc573-sleep: system sleep refused: card 0000:07:00.0: exp_pm: a video stream counts as on, and the PCI core would turn bus mastering off under its DMA
+    | [  843.509931] gc573 gc573-sleep: PM: device_prepare(): gc573_sleep_prepare+0x0/0x200 [gc573] returns -16
+    | [  843.509967] gc573 gc573-sleep: PM: not prepared for power transition: code -16
+    | [  843.509969] PM: Some devices failed to suspend, or early wake event detected
+    | [  843.512695] PM: suspend exit
+  FAIL: exp_pm 3: no line of the PM core's for gc573-sleep's -EBUSY
+  -- kernel log (42 lines)
+  | [  842.820312] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001f970, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  842.930080] gc573 0000:07:00.0: using MSI, irq 60
+  | [  842.930102] gc573 0000:07:00.0: FPGA version 20200811
+  | [  843.063290] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  843.064183] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  843.162181] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  843.163027] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  843.266540] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  843.412883] gc573 0000:07:00.0: video device video0
+  | [  843.413702] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  843.424598] gc573-test: 1795899216050965527-23345 backstop: taint
+  | [  843.425688] Setting dangerous option exp_pm - tainting kernel
+  | [  843.430912] gc573 0000:07:00.0: HDMI: 5 V, no signal
+  | [  843.448729] gc573-test: 1795899216075343413-21264 backstop: exp_pm 2, pm_test freezer
+  | [  843.448992] Setting dangerous option exp_pm - tainting kernel
+  | [  843.452262] PM: suspend entry (s2idle)
+  | [  843.457040] Filesystems sync: 0.004 seconds
+  | [  843.457268] gc573 0000:07:00.0: system sleep refused: exp_pm: a video stream counts as on, and the PCI core would turn bus mastering off under its DMA
+  | [  843.457275] random: crng reseeded on system resumption
+  | [  843.457277] PM: suspend exit
+  | [  843.457408] Setting dangerous option exp_pm - tainting kernel
+  | [  843.488119] gc573-test: 1795899216114587422-18533 backstop: exp_pm 3, pm_test devices
+  | [  843.488565] Setting dangerous option exp_pm - tainting kernel
+  | [  843.496889] PM: suspend entry (s2idle)
+  | [  843.504718] Filesystems sync: 0.007 seconds
+  | [  843.505525] gc573: exp_pm 0x3: the PM notifiers let this system sleep through, and the sleep backstop alone decides
+  | [  843.505685] Freezing user space processes
+  | [  843.508053] Freezing user space processes completed (elapsed 0.002 seconds)
+  | [  843.508071] OOM killer disabled.
+  | [  843.508073] Freezing remaining freezable tasks
+  | [  843.509409] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+  | [  843.509424] printk: Suspending console(s) (use no_console_suspend to debug)
+  | [  843.509926] gc573 gc573-sleep: system sleep refused: card 0000:07:00.0: exp_pm: a video stream counts as on, and the PCI core would turn bus mastering off under its DMA
+  | [  843.509931] gc573 gc573-sleep: PM: device_prepare(): gc573_sleep_prepare+0x0/0x200 [gc573] returns -16
+  | [  843.509967] gc573 gc573-sleep: PM: not prepared for power transition: code -16
+  | [  843.509969] PM: Some devices failed to suspend, or early wake event detected
+  | [  843.511492] OOM killer enabled.
+  | [  843.511494] Restarting tasks ... done.
+  | [  843.512691] random: crng reseeded on system resumption
+  | [  843.512695] PM: suspend exit
+  | [  843.512836] Setting dangerous option exp_pm - tainting kernel
+  | [  843.521641] Setting dangerous option exp_pm - tainting kernel
+  expected: [  843.457268] gc573 0000:07:00.0: system sleep refused: exp_pm: a video stream counts as on, and the PCI core would turn bus mastering off under its DMA
+  expected: [  843.509926] gc573 gc573-sleep: system sleep refused: card 0000:07:00.0: exp_pm: a video stream counts as on, and the PCI core would turn bus mastering off under its DMA
+RESULT 31-sleep-backstop    FAIL (1s, exit 1)
+
+## 22-stop-fault
+  -- STREAMOFF, confirmed, then counted as without INT bit 0 and domain 0 reset
+  stopoff: streamed 120 frames in 4 buffers
+  stopoff: streamoff rc=0
+  stopoff: ioctl LOG_STATUS rc=-1 errno=ENODEV
+  stopoff: ioctl G_EDID rc=-1 errno=ENODEV
+  stopoff: ioctl S_EDID rc=-1 errno=ENODEV
+  stopoff: ioctl REQBUFS0 rc=0
+    | [  846.991136] Setting dangerous option exp_stop_fault - tainting kernel
+    | [  849.235250] gc573 0000:07:00.0: exp_stop_fault 0x3: the video stop was confirmed (INT bit 0 came, domain 0 reset done, VIP_CTRL 0x00000000), counted as no INT bit 0 no domain 0 reset
+    | [  849.235386] gc573 0000:07:00.0: video stop (no INT bit 0, no reset of domain 0) failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+    | [  849.236604] gc573 0000:07:00.0: 16236 KiB of DMA memory kept until reboot: the card did not confirm its DMA stopped (after the stop DMA_RUN 0x00000000 VIP_CTRL 0x00000000)
+    | [  849.237973] Setting dangerous option exp_stop_fault - tainting kernel
+  stop confirmed, then counted as failed; BAR0 idle: DMA_RUN 0x00000000 VIP_CTRL 0x00000000
+  kept: 16236 KiB (kernel log); debugfs once the buffers went back: 16613376 bytes
+  video after it: gc573-cap: STREAMON: No such device
+  audio after it: start: No such device
+  rmmod refused: rmmod: ERROR: Module gc573 is in use
+  bind refused: No such device
+  unbound: PCI enable count 2, bus mastering on
+  runtime PM, control auto: the card active, its port 0000:00:02.6 active (control on)
+  INTx: PCI_COMMAND 0407 (INTx Disable 1), PCI_STATUS 0010 (interrupt status 0); line 22:  0 0 0 0 IO-APIC 22-fasteoi virtio4
+  system sleep refused: /home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy
+    | [  851.629848] Setting dangerous option exp_pm - tainting kernel
+    | [  851.633776] PM: suspend entry (s2idle)
+    | [  851.643848] gc573: exp_pm 0x1: the PM notifiers let this system sleep through, and the sleep backstop alone decides
+    | [  851.647578] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+    | [  851.647582] gc573 gc573-sleep: PM: device_prepare(): gc573_sleep_prepare+0x0/0x200 [gc573] returns -16
+    | [  851.647609] gc573 gc573-sleep: PM: not prepared for power transition: code -16
+    | [  851.647612] PM: Some devices failed to suspend, or early wake event detected
+    | [  851.651303] PM: suspend exit
+    | [  851.651581] Setting dangerous option exp_pm - tainting kernel
+  the backstop alone (notifiers bypassed, pm_test devices): refused for the dead card (/home/dev/gc573-driver/tests/cases/../lib.sh: line 264: echo: write error: Device or resource busy)
+  -- remove and rescan: a new device, refused by the driver's record
+    | [  851.702804] gc573 0000:07:00.0: this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start (bus mastering off after a bring-up): not used; reboot before using the card again
+  the new device: refused, not bound, bus mastering on
+  the failed stop kept the memory and bus mastering, and the card is left until reboot
+  the case left card(s) 0000:07:00.0 dead until reboot: gc573 stays loaded, and the cases after it SKIP
+  -- kernel log (60 lines)
+  | [  844.884565] gc573 0000:07:00.0: probe entry: bus mastering on, RESET 0x00000309, GPIO 0x0001fd70, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: the engines are stopped and checked
+  | [  844.991310] gc573 0000:07:00.0: using MSI, irq 60
+  | [  844.991328] gc573 0000:07:00.0: FPGA version 20200811
+  | [  845.118236] gc573 0000:07:00.0: I2C adapters: bus 0 off, bus 1 off, bus 2 off (parameters i2c_bus1, i2c_bus02)
+  | [  845.119060] gc573 0000:07:00.0: I2C bus 1 0x90 (IT6805): id 54 49 05 68 rev 0xb1
+  | [  845.223144] gc573 0000:07:00.0: IT6805 rev 0xb1: factory 37954 kHz, trim 0x13, 5 V present
+  | [  845.223855] gc573 0000:07:00.0: I2C bus 1 0x58 (splitter): id 54 49 63 66 rev 0x01
+  | [  845.326029] gc573 0000:07:00.0: splitter rev 0x01: rclk 21146 kHz (OTP, OTP record 0x0b0)
+  | [  845.468794] gc573 0000:07:00.0: video device video0
+  | [  845.469031] gc573 0000:07:00.0: audio: ALSA card 1 (GC573)
+  | [  845.492650] gc573 0000:07:00.0: HDMI: signal, not locked
+  | [  846.029323] gc573 0000:07:00.0: HDMI: EDID set, 0 blocks
+  | [  846.990604] gc573-test: 1795899219617141014-10510 stop-fault streamoff
+  | [  846.991136] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  849.235250] gc573 0000:07:00.0: exp_stop_fault 0x3: the video stop was confirmed (INT bit 0 came, domain 0 reset done, VIP_CTRL 0x00000000), counted as no INT bit 0 no domain 0 reset
+  | [  849.235386] gc573 0000:07:00.0: video stop (no INT bit 0, no reset of domain 0) failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+  | [  849.236207] gc573 0000:07:00.0: HDMI: 0x90 bank 0 select failed: -19
+  | [  849.236604] gc573 0000:07:00.0: 16236 KiB of DMA memory kept until reboot: the card did not confirm its DMA stopped (after the stop DMA_RUN 0x00000000 VIP_CTRL 0x00000000)
+  | [  849.237098] gc573 0000:07:00.0: HDMI: 0x58 bank 0 select failed: -19
+  | [  849.237128] gc573 0000:07:00.0: =================  START STATUS  =================
+  | [  849.237402] gc573 0000:07:00.0: ==================  END STATUS  ==================
+  | [  849.237973] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  849.302392] gc573-test: 1795899221929093400-11626 stop-fault unbind
+  | [  849.406458] gc573 0000:07:00.0: HDMI: 0x70 bank 3 select failed: -19
+  | [  849.407456] gc573 0000:07:00.0: HDMI: sp_hpd_low row 0 failed: -19
+  | [  849.408396] gc573 0000:07:00.0: HDMI: 0x90 bank 0 select failed: -19
+  | [  849.409355] gc573 0000:07:00.0: HDMI: 0x58 bank 0 select failed: -19
+  | [  849.410293] gc573 0000:07:00.0: HDMI: 0x70 bank 0 select failed: -19
+  | [  851.617956] PM: suspend entry (s2idle)
+  | [  851.625245] Filesystems sync: 0.007 seconds
+  | [  851.625455] gc573: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  | [  851.625459] random: crng reseeded on system resumption
+  | [  851.625462] PM: suspend exit
+  | [  851.629638] gc573-test: 1795899224256355239-14993 stop-fault backstop
+  | [  851.629848] Setting dangerous option exp_pm - tainting kernel
+  | [  851.633776] PM: suspend entry (s2idle)
+  | [  851.643637] Filesystems sync: 0.009 seconds
+  | [  851.643848] gc573: exp_pm 0x1: the PM notifiers let this system sleep through, and the sleep backstop alone decides
+  | [  851.643984] Freezing user space processes
+  | [  851.645923] Freezing user space processes completed (elapsed 0.001 seconds)
+  | [  851.645935] OOM killer disabled.
+  | [  851.645936] Freezing remaining freezable tasks
+  | [  851.647252] Freezing remaining freezable tasks completed (elapsed 0.001 seconds)
+  | [  851.647263] printk: Suspending console(s) (use no_console_suspend to debug)
+  | [  851.647578] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  | [  851.647582] gc573 gc573-sleep: PM: device_prepare(): gc573_sleep_prepare+0x0/0x200 [gc573] returns -16
+  | [  851.647609] gc573 gc573-sleep: PM: not prepared for power transition: code -16
+  | [  851.647612] PM: Some devices failed to suspend, or early wake event detected
+  | [  851.649136] OOM killer enabled.
+  | [  851.649139] Restarting tasks ... done.
+  | [  851.651293] random: crng reseeded on system resumption
+  | [  851.651303] PM: suspend exit
+  | [  851.651581] Setting dangerous option exp_pm - tainting kernel
+  | [  851.668299] gc573-test: 1795899224295137311-16438 stop-fault rescan
+  | [  851.680159] pci 0000:07:00.0: [1461:0054] type 00 class 0x040000 PCIe Endpoint
+  | [  851.682276] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]
+  | [  851.702529] pci 0000:07:00.0: BAR 0 [mem 0x81600000-0x8167ffff]: assigned
+  | [  851.702804] gc573 0000:07:00.0: this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start (bus mastering off after a bring-up): not used; reboot before using the card again
+  | [  851.725009] Setting dangerous option exp_stop_fault - tainting kernel
+  | [  851.725062] Setting dangerous option exp_pm - tainting kernel
+  expected: [  849.235386] gc573 0000:07:00.0: video stop (no INT bit 0, no reset of domain 0) failed: the card keeps bus mastering and gets no driver until reboot; reboot before using the card again
+  expected: [  849.236207] gc573 0000:07:00.0: HDMI: 0x90 bank 0 select failed: -19
+  expected: [  849.237098] gc573 0000:07:00.0: HDMI: 0x58 bank 0 select failed: -19
+  expected: [  849.406458] gc573 0000:07:00.0: HDMI: 0x70 bank 3 select failed: -19
+  expected: [  849.407456] gc573 0000:07:00.0: HDMI: sp_hpd_low row 0 failed: -19
+  expected: [  849.408396] gc573 0000:07:00.0: HDMI: 0x90 bank 0 select failed: -19
+  expected: [  849.409355] gc573 0000:07:00.0: HDMI: 0x58 bank 0 select failed: -19
+  expected: [  849.410293] gc573 0000:07:00.0: HDMI: 0x70 bank 0 select failed: -19
+  expected: [  851.647578] gc573 gc573-sleep: system sleep refused: 1 card(s) did not confirm their DMA stopped, or were refused at the probe's start (bus mastering off after a bring-up): see dead_cards. The PCI core would turn bus mastering off; reboot first
+  -- bad kernel messages
+  ! [  851.702804] gc573 0000:07:00.0: this card did not confirm its DMA stopped earlier in this boot, or was refused at the probe's start (bus mastering off after a bring-up): not used; reboot before using the card again
+RESULT 22-stop-fault        FAIL (8s, exit 1)
+
+## 27-no-answer-dead
+RESULT 27-no-answer-dead    SKIP (the card is dead until reboot since 22-stop-fault: run this case alone after a reboot)
+
+## 30-probe-entry
+RESULT 30-probe-entry       SKIP (the card is dead until reboot since 22-stop-fault: run this case alone after a reboot)
+
+## kmemleak (whole suite)
+  kmemleak not available on this kernel
+RESULT kmemleak             SKIP 
+
+## debug checkers (whole suite)
+  before: lockdep debug_locks=-, DMA-API error_count=- disabled=-
+  after:  lockdep debug_locks=-, DMA-API error_count=- disabled=-
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+
+## summary
+kernel:  6.8.0-151-generic
+card fw: 20200811 
+input:   none
+RESULT 29-intx              SKIP (not in the default suite: run it by name; bare metal only, with the user present (the card's INTx, spec/open-questions.md #43))
+RESULT 00-kmemleak-selftest SKIP (1s)
+RESULT 01-probe             PASS (2s)
+RESULT 02-load-unload       PASS (44s)
+RESULT 03-chip-id           PASS (2s)
+RESULT 04-i2c-reads         PASS (2s)
+RESULT 05-dkms-build        PASS (2s)
+RESULT 06-hdmi-bringup      PASS (6s)
+RESULT 07-hdmi-edid         PASS (4s)
+RESULT 10-video-capture     PASS (59s)
+RESULT 11-v4l2-compliance   PASS (9s)
+RESULT 12-video-stress      PASS (35s)
+RESULT 13-video-unbind      PASS (7s)
+RESULT 14-exp-slot-bits     PASS (14s)
+RESULT 15-video-returned-buffers PASS (103s)
+RESULT 16-probe-fail-hpd    PASS (4s)
+RESULT 17-audio             PASS (36s)
+RESULT 18-fault-inject      SKIP (0s)
+RESULT 19-surprise-remove   PASS (25s)
+RESULT 20-ioctl-limits      PASS (2s)
+RESULT 21-i2c-bus1-policy   PASS (2s)
+RESULT 23-channel-disarm    PASS (9s)
+RESULT 24-unbind-alsa-held  PASS (1s)
+RESULT 25-card-release      PASS (16s)
+RESULT 26-no-answer         PASS (6s)
+RESULT 28-sleep-guard       PASS (45s)
+RESULT 31-sleep-backstop    FAIL (1s, exit 1)
+RESULT 22-stop-fault        FAIL (8s, exit 1)
+RESULT 27-no-answer-dead    SKIP (the card is dead until reboot since 22-stop-fault: run this case alone after a reboot)
+RESULT 30-probe-entry       SKIP (the card is dead until reboot since 22-stop-fault: run this case alone after a reboot)
+RESULT kmemleak             SKIP 
+RESULT debug-checkers       SKIP (no lockdep or DMA-API debug)
+NOTE: 22-stop-fault left the card dead until reboot: reboot before the next run (in a VM: tools/vms/card-idle.sh first)
+SUMMARY pass=23 fail=2 skip=7

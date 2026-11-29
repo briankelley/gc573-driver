@@ -1,0 +1,6 @@
+# 62463ef tools/uninstall.sh (no --yes) in gc573-alma9 (5.14.0-741.26.1.el9_9.x86_64), the development gc573 loaded with the card, alsa-state.service active (MainPID 2572), 2026-11-29 03:33:07 UTC
+holders of /dev/snd/controlC0: /dev/snd/controlC0: 2572
+the card's audio or I2C nodes are open in alsactl (pid 2572): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again
+uninstall.sh: nothing was changed
+exit 1
+after: gc573 221184 1; bound: gc573; alsa-state: active 2572
