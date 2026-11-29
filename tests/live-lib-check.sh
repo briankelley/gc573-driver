@@ -802,5 +802,94 @@ check live-holders "$(grep -qx '  INFO live-holders 0000:07:00.0: alsactl of als
 	grep -qx "R live-holders FAIL (processes hold the card's nodes at the run's end: 0000:07:00.0: sleep (pid 77): /dev/video0)" <<< "$out" &&
 	grep -qx "R live-holders PASS (no process holds the card's nodes but the sound server's own)" <<< "$out" &&
 	[ "$(grep -c '^  INFO ' <<< "$out")" = 1 ]; echo $?)" "($(tr '\n' ';' <<< "$out" | cut -c1-500))"
+
+# The source settle before drvsoak's segment 0 (ds_settle with
+# source-settle.py), on made-up looks of 12 s (gc573-aud -V -P lines at
+# 60 Hz): settled in the first look (PASS, no restart); after one restart
+# (PASS in look 2); never (FAIL after DS_SETTLE_MAX / DS_SETTLE_TRY = 5
+# looks, a restart between each); the restart failing (FAIL). And
+# source-settle.py itself: steps of 1 for 9.9 s only, then a repeat (exit
+# 1: negative control), an unreadable frame passed over (exit 0), a
+# sequence gap (exit 1), a step back (exit 1), one V line (exit 2)
+syn=$(mktemp -d)
+python3 - "$syn" <<'EOF'
+import sys
+d = sys.argv[1]
+
+
+def write(name, secs, bad):
+    # frame k: the counter 100 + k, but bad[k]: rep (the last frame's
+    # counter again, the source a frame behind from then on), skip (one
+    # ahead), back (5 back), torn (unreadable), gap (a sequence number lost)
+    with open(f'{d}/{name}.txt', 'w') as f:
+        f.write('PARAMS video 1920x1080 YUYV 60.0000 Hz\n')
+        c, seq = 100, 0
+        for k in range(int(secs * 60)):
+            b = bad.get(k)
+            c += {'rep': -1, 'skip': 1, 'back': -6}.get(b, 0)
+            seq += 1 if b == 'gap' else 0
+            ts = 10 ** 12 + round(k * 1e9 / 60)
+            f.write(f'V seq={seq} ts_ns={ts} y=16 c=' + (f'-1 ct={c - 1} cb={c}' if b == 'torn' else f'{c % 65536}') + '\n')
+            c += 1
+            seq += 1
+
+
+slip = {}
+for k in range(30, 720, 150):
+    slip[k], slip[k + 1] = 'rep', 'skip'
+write('clean', 12, {})
+write('slip', 12, slip)
+write('short', 12, {594: 'rep'})
+write('torn', 12, {300: 'torn'})
+write('gap', 12, {300: 'gap'})
+write('back', 12, {300: 'back'})
+with open(f'{d}/one.txt', 'w') as f:
+    f.write('V seq=0 ts_ns=1000000000000 y=16 c=5\n')
+EOF
+cp "$here/source-settle.py" "$syn/"
+ss=""
+for c in clean slip short torn gap back one; do
+	o=$(python3 "$syn/source-settle.py" "$syn/$c.txt" 10 2>&1)
+	ss+="$c rc=$? $o
+"
+done
+out=$(bash -s "$LIVE" "$syn" <<'EOF' 2>&1
+. <(sed -n '/^ds_settle() {/,/^}/p' "$1")
+W=$2 pcm=hw:made-up vdev=/dev/made-up DS_SETTLE=10 DS_SETTLE_TRY=12 DS_SETTLE_MAX=60
+DS_NOTE="the made-up note"
+result() { echo "R $1 $2 $3"; }
+ev() { :; }
+# the looks a case gets, in order (made-up captures), and how many it took
+vm() {
+	case $1 in
+	"rm -f $W/ds-settle.txt; sudo $W/gc573-aud "*)
+		cp "$W/${seen[$taken]:-slip}.txt" "$W/ds-settle.txt"
+		taken=$((taken + 1)) ;;
+	*) bash -c "$1" ;;
+	esac
+}
+ds_av_restart() { echo restart; [ "$rfail" = 0 ]; }
+for c in "first:clean" "second:slip clean" "never:slip slip slip slip slip slip" "restartfail:slip clean"; do
+	read -r -a seen <<< "${c#*:}"
+	taken=0 rfail=0
+	[ "${c%%:*}" != restartfail ] || rfail=1
+	echo "case ${c%%:*}"
+	ds_settle "ds0-${c%%:*}"
+	echo "looks $taken"
+done
+EOF
+)
+rm -rf "$syn"
+check live-drvsoak-settle "$(grep -q '^clean rc=0 settled: 601 frames from 0.00 s to 10.00 s' <<< "$ss" &&
+	grep -q '^slip rc=1 not settled: the longest run with every step +1 2.4' <<< "$ss" &&
+	grep -q '^short rc=1 not settled: the longest run with every step +1 9.88 s (from 0.00 s)' <<< "$ss" &&
+	grep -q '^torn rc=0 settled: .*1 unreadable' <<< "$ss" && grep -q '^gap rc=1 not settled: .* 1 sequence gaps' <<< "$ss" &&
+	grep -q '^back rc=1 not settled: .* 1 steps back' <<< "$ss" && grep -q '^one rc=2 ' <<< "$ss" &&
+	[ "$(tr '\n' '|' <<< "$out" | sed 's/R ds0-[a-z]*-settle \(PASS\|FAIL\) ([^|]*/\1/g')" = \
+	  "case first|PASS|looks 1|case second|restart|PASS|looks 2|case never|restart|restart|restart|restart|FAIL|looks 5|case restartfail|restart|FAIL|looks 1|" ] &&
+	grep -q '^R ds0-second-settle PASS (look 2 of 12 s, [0-9]* s in, the player started again after each look before: settled' <<< "$out" &&
+	grep -q '^R ds0-never-settle FAIL (no 10 s of counter steps of 1 in 5 looks of 12 s within 60 s, the player started again after each; the last: not settled' <<< "$out" &&
+	grep -q '^R ds0-restartfail-settle FAIL (avsync.sh did not start again after look 1: the made-up note)' <<< "$out"; echo $?)" \
+	"($(tr '\n' ';' <<< "$ss" | cut -c1-500); $(tr '\n' ';' <<< "$out" | cut -c1-700))"
 echo "FAILS $fails"
 [ "$fails" = 0 ]

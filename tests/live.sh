@@ -159,7 +159,9 @@
 #             the next change of GC573_DRVSOAK_ROTATION (obssoak's), made
 #             under a stream (gc573-cap -X -r: the stream policy's outcome,
 #             no DMA outside the queued images, the restart): the
-#             relock within obssoak's budget with no recovery, then one
+#             relock within obssoak's budget with no recovery, in segment
+#             0 (after the output comes on) the source settled (ds_settle:
+#             10 s of counter steps of 1, within 60 s), then one
 #             gc573-aud -V -P capture of avsync.sh --pattern for the rest
 #             of the segment, never reopened (live-av.py --exact: sequence
 #             gaps, intervals, A/V offset), the driver's counters, the
@@ -701,7 +703,8 @@ setup() {
 		"$ROOT/tests/obs-av.py" "$ROOT/tests/obs-run.sh" "$ROOT/tests/obs-events.py" \
 		"$ROOT/tests/obsbridge.py" "$ROOT/tests/app-check.py" \
 		"$ROOT/tools/testsrc/scrub.py" "$ROOT/tests/remnant-frames.py" \
-		"$ROOT/tests/card-holders.sh" "$ROOT/tools/card-release.sh" "$W/"
+		"$ROOT/tests/card-holders.sh" "$ROOT/tools/card-release.sh" \
+		"$ROOT/tests/source-settle.py" "$W/"
 }
 
 # At the run's end no process may hold the card's nodes open but the
@@ -2661,6 +2664,12 @@ DS_STABLE=2	# s a relock must hold before it counts
 DS_WAIT=60	# s from the step a relock is waited for, nothing done meanwhile
 DS_MARGIN=15	# s before the next change: the segment's analysis
 DS_MIN_CAP=20	# s, the shortest capture
+# Segment 0's source settled before its capture (ds_settle): DS_SETTLE s of
+# counter steps of exactly 1, looked for in captures of DS_SETTLE_TRY s,
+# for up to DS_SETTLE_MAX s
+DS_SETTLE=10
+DS_SETTLE_TRY=12
+DS_SETTLE_MAX=60
 # The memory sampler (ds_sampler_start): a sample every DS_SAMPLE_EVERY s
 # from DS_SAMPLE_AT s after the soak's start, on the clock (no drift), so
 # that with segments of 60 s or a multiple each lands inside a segment's
@@ -3060,6 +3069,47 @@ ds_av_on() {
 	return 1
 }
 
+# avsync.sh --pattern started again (ds_av_on), for ds_settle
+ds_av_restart() {
+	"$ROOT/tools/testsrc/avsync.sh" --off
+	ds_av_on
+}
+
+# Segment 0's source settled before its capture (tag $1). Segment 0 follows
+# the output's coming on, and after it avsync.sh's player (paced by the
+# HDMI audio clock) has run at half rate for 17 s, shown 1.2 s of black
+# and caught up, then slipped a frame back and forth (a repeat and a skip)
+# until 94 s: 20261129-025225 in gc573-alma9, whose frames the card
+# captured exactly; in 20261129-022023 a counter step of 95 and the
+# segment's one long interval. Looks of DS_SETTLE_TRY s (a gc573-aud -V -P
+# capture each, judged by source-settle.py) until one has the counter step
+# by exactly 1 for DS_SETTLE s straight; after each look that has not, the
+# player starts again (ds_av_restart: its phase to the display's refresh
+# anew). None within DS_SETTLE_MAX s (at most DS_SETTLE_MAX / DS_SETTLE_TRY
+# looks) fails: the segment has no capture
+ds_settle() {
+	local tag=$1 t0 n=0 out="" max=$((DS_SETTLE_MAX / DS_SETTLE_TRY))
+	t0=$(date +%s)
+	while [ "$n" -lt "$max" ] && [ $(($(date +%s) - t0 + DS_SETTLE_TRY)) -le "$DS_SETTLE_MAX" ]; do
+		if [ "$n" -gt 0 ]; then
+			ev "drvsoak: the source not settled in look $n ($out): avsync.sh started again"
+			if ! ds_av_restart; then
+				result "$tag-settle" FAIL "(avsync.sh did not start again after look $n: $DS_NOTE)"
+				return 1
+			fi
+		fi
+		n=$((n + 1))
+		vm "rm -f $W/ds-settle.txt; sudo $W/gc573-aud -D $pcm -t $DS_SETTLE_TRY -V $vdev -P -o /dev/null > $W/ds-settle.txt 2>&1"
+		if out=$(vm "python3 $W/source-settle.py $W/ds-settle.txt $DS_SETTLE" 2>&1); then
+			result "$tag-settle" PASS "(look $n of $DS_SETTLE_TRY s, $(($(date +%s) - t0)) s in$([ "$n" = 1 ] || echo ", the player started again after each look before"): $out)"
+			return 0
+		fi
+		out=$(head -c 300 <<< "$out")
+	done
+	result "$tag-settle" FAIL "(no $DS_SETTLE s of counter steps of 1 in $n looks of $DS_SETTLE_TRY s within $DS_SETTLE_MAX s, the player started again after each; the last: $out)"
+	return 1
+}
+
 # The driver's counters over a capture (segment tag $1; debugfs audio
 # before and after, $2 and $3; the video stream's input counters before
 # and after, $4 and $5): audio late, order, bad_done and stop_missing +0,
@@ -3276,6 +3326,11 @@ step_drvsoak() {
 		fi
 		if ! ds_av_on; then
 			result "$tag-source" FAIL "($DS_NOTE)"
+			lost+=" $k"
+			continue
+		fi
+		# segment 0 follows the output's coming on: its source settled first
+		if [ "$k" = 0 ] && ! ds_settle "$tag"; then
 			lost+=" $k"
 			continue
 		fi
