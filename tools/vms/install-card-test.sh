@@ -391,15 +391,19 @@ else
 fi
 
 echo "=== state-update"
+# the release names the processes that hold the card ("taking the card
+# from gc573 (open now by ...)") and says nothing where none does (a
+# server with no sound service: gc573-ubuntu2604)
+h0=$h
 o=$(vm "$I --this-boot" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 h=$(wait_state_hold); echo "  holders: $h"
 a2=$(svc); echo "  $SVC: $a2"
-if [ $rc = 0 ] && has 'taking the card from gc573' "$o" && svc_lines "$o" &&
+if [ $rc = 0 ] && { [ -z "${h0// /}" ] || has 'taking the card from gc573 (open now by' "$o"; } && svc_lines "$o" &&
 	has 'reloading gc573' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
 	svc_ok "$a1" "$a2" 1 && stream_check; then
-	res state-update PASS "install.sh --this-boot (no --yes): the card taken from the old gc573, which unloaded$([ $svc_on = 0 ] || echo ", with $SVC stopped and started again ($a1 -> $a2)"); the new one has the card$([ $svc_on = 0 ] || echo ", held again"); it streams"
+	res state-update PASS "install.sh --this-boot (no --yes): the card taken from the old gc573$([ -n "${h0// /}" ] || echo " (no process held it)"), which unloaded$([ $svc_on = 0 ] || echo ", with $SVC stopped and started again ($a1 -> $a2)"); the new one has the card$([ $svc_on = 0 ] || echo ", held again"); it streams"
 else
 	res state-update FAIL "exit $rc; holders '$h'; $SVC '$a1' -> '$a2'; $s"
 fi

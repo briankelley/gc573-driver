@@ -1,0 +1,7 @@
+gc573-ubuntu2604	state-prepare	PASS	nothing installed, gc573 not loaded; alsa-state.service: inactive 0 (not in use here: its checks hold trivially); dkms-3.2.2, modprobe_on_install not set
+gc573-ubuntu2604	dkms-no-bind	PASS	install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot
+gc573-ubuntu2604	state-install	PASS	install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it
+gc573-ubuntu2604	state-update	FAIL	exit 0; holders ''; alsa-state.service 'inactive 0' -> 'inactive 0'; driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 6.18.65-061865-generic, x86_64: installed gc573/0.1, 7.0.0-43-generic, x86_64: installed gc573/0.1, 7.0.0-44-generic, x86_64: installed  video: video0  alsa: GC573
+gc573-ubuntu2604	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound; gc573 unloaded, nothing left
+gc573-ubuntu2604	state-reinstall	PASS	install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card; it streams
+gc573-ubuntu2604	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left; the development module next: tools/vmbuild.sh load

@@ -1,0 +1,76 @@
+# install.sh / uninstall.sh with the card, gc573-ubuntu2604
+date: 2026-11-29 08:19:08 UTC  ref: HEAD (7a9e9a509d39)
+vm: Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic
+card: 0000:07:00.0
+=== state-prepare
+  alsa-state.service: inactive 0
+  dkms: dkms-3.2.2, framework.conf: modprobe_on_install not set
+  holders: 
+  no gc573 in DKMS
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  dkms:  video:  alsa: 
+  alsa-state.service: inactive 0
+RESULT	state-prepare	PASS	nothing installed, gc573 not loaded; alsa-state.service: inactive 0 (not in use here: its checks hold trivially); dkms-3.2.2, modprobe_on_install not set
+=== dkms-no-bind
+  building gc573 0.1 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none
+  the card is left alone (--no-bind), now and at boot: gc573 does not load by itself until it has taken the card once. To let it take the card: sudo tools/install.sh
+  driver:  override: (null) persisted:  loaded: no noload: yes state:  dkms: gc573/0.1, 6.18.65-061865-generic, x86_64: installed gc573/0.1, 7.0.0-43-generic, x86_64: installed gc573/0.1, 7.0.0-44-generic, x86_64: installed  video:  alsa: 
+RESULT	dkms-no-bind	PASS	install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot
+=== state-install
+  removing the installed gc573 0.1 from DKMS
+  building gc573 0.1 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 6.18.65-061865-generic, x86_64: installed gc573/0.1, 7.0.0-43-generic, x86_64: installed gc573/0.1, 7.0.0-44-generic, x86_64: installed  video: video0  alsa: GC573
+  holders: 
+  alsa-state.service: inactive 0
+RESULT	state-install	PASS	install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it
+=== state-update
+  removing the installed gc573 0.1 from DKMS
+  building gc573 0.1 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: gc573
+  note: no driverctl override holds the card, so --this-boot changes nothing: installing as usual
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 6.18.65-061865-generic, x86_64: installed gc573/0.1, 7.0.0-43-generic, x86_64: installed gc573/0.1, 7.0.0-44-generic, x86_64: installed  video: video0  alsa: GC573
+  holders: 
+  alsa-state.service: inactive 0
+RESULT	state-update	FAIL	exit 0; holders ''; alsa-state.service 'inactive 0' -> 'inactive 0'; driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 6.18.65-061865-generic, x86_64: installed gc573/0.1, 7.0.0-43-generic, x86_64: installed gc573/0.1, 7.0.0-44-generic, x86_64: installed  video: video0  alsa: GC573
+=== state-uninstall
+  unloaded gc573
+  removing gc573 0.1 from DKMS (all kernels)
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  dkms:  video:  alsa: 
+  alsa-state.service: inactive 0; left: ''
+RESULT	state-uninstall	PASS	uninstall.sh (no --yes) with the card bound; gc573 unloaded, nothing left
+=== state-reinstall
+  building gc573 0.1 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  dkms: gc573/0.1, 6.18.65-061865-generic, x86_64: installed gc573/0.1, 7.0.0-43-generic, x86_64: installed gc573/0.1, 7.0.0-44-generic, x86_64: installed  video: video0  alsa: GC573
+  holders: 
+  alsa-state.service: inactive 0
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	state-reinstall	PASS	install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card; it streams
+=== state-cleanup
+  unloaded gc573
+  removing gc573 0.1 from DKMS (all kernels)
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  dkms:  video:  alsa: ; alsa-state.service: inactive 0; left: ''
+RESULT	state-cleanup	PASS	uninstall.sh (no --yes) again: nothing left; the development module next: tools/vmbuild.sh load
