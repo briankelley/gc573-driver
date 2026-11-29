@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0
 # Test tools/install.sh and tools/uninstall.sh at a git ref in gc573-dev,
-# which holds the card (the matrix VMs have none: install-test.sh). Run on
+# or (--state-only) in the matrix VM that holds the card for its soak
+# (the matrix VMs have none otherwise: install-test.sh). Run on
 # the host; everything it changes is inside gc573-dev, apart from the test
 # pattern on the loopback output (tools/testsrc/show.sh, as tests/live.sh).
 # A persistent driverctl override to vfio-pci plays a host that passes the
@@ -105,16 +106,37 @@
 #                      override back and leaves nothing
 #   cleanup            driverctl purged, as before the test; reboot (then
 #                      tools/vmbuild.sh load for development)
+# --state-only VM: in VM (a matrix VM the card is attached to, the
+# development module loaded or not, no override), with alsa-state.service
+# active (else SKIP): the system sound service, whose alsactl keeps the
+# card's ALSA control node open while a driver has the card
+# (tools/card-release.sh):
+#   state-prepare      the development module released (uninstall.sh
+#                      --yes), nothing installed, the service active
+#   state-install      install.sh: gc573 has the card, alsactl holds it
+#   state-update       install.sh --this-boot without --yes (an update; no
+#                      override: installs as usual): the service stopped and
+#                      started again (another main process), the card taken
+#                      from the old gc573, which unloads; the new one has
+#                      it, alsactl holds it again; the input locks and 30
+#                      frames stream
+#   state-uninstall    uninstall.sh without --yes, the card bound and held:
+#                      the service stopped and started again, gc573
+#                      unloaded, nothing left
+#   state-reinstall    install.sh: the card back with gc573, held by
+#                      alsactl again; it streams
+#   state-cleanup      uninstall.sh again: nothing left, the service active
+#                      (then tools/vmbuild.sh load for the soaks)
 # --pw-only: prepare, then (the override unset) the PipeWire and holder
 # steps and cleanup: no reboot before cleanup, about 12 minutes.
 # --dead-only: prepare, dead-refused and cleanup: two reboots, about 5
 # minutes. --update-only: prepare, the two update steps and cleanup: four
 # reboots
-# Log: tests/logs/install/<UTC>-<sha>/gc573-dev-card.log (+ summary.tsv)
-# Usage: tools/vms/install-card-test.sh [-r REF] [--pw-only | --dead-only | --update-only]
+# Log: tests/logs/install/<UTC>-<sha>/<VM>-card.log (+ summary.tsv)
+# Usage: tools/vms/install-card-test.sh [-r REF] [--pw-only | --dead-only | --update-only | --state-only VM]
 set -uo pipefail
 
-REF=HEAD VM=gc573-dev pw_only=0 dead_only=0 update_only=0
+REF=HEAD VM=gc573-dev pw_only=0 dead_only=0 update_only=0 state_only=0
 OLD=34066fe	# the update steps' older build
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -122,12 +144,18 @@ while [ $# -gt 0 ]; do
 	--pw-only) pw_only=1; shift ;;
 	--dead-only) dead_only=1; shift ;;
 	--update-only) update_only=1; shift ;;
+	--state-only) state_only=1; VM=${2:-}; shift 2 || shift ;;
 	-h|--help) sed -n '3,/^# Usage:/p' "$0"; exit 0 ;;
 	*) echo "unknown argument $1" >&2; exit 2 ;;
 	esac
 done
-[ $((pw_only + dead_only + update_only)) -le 1 ] ||
-	{ echo "--pw-only, --dead-only and --update-only exclude each other" >&2; exit 2; }
+[ $((pw_only + dead_only + update_only + state_only)) -le 1 ] ||
+	{ echo "--pw-only, --dead-only, --update-only and --state-only exclude each other" >&2; exit 2; }
+case $state_only:$VM in
+1:gc573-dev | 1:gc573-ref | 1:)
+	echo "--state-only needs a matrix VM that holds the card (not gc573-dev or gc573-ref)" >&2
+	exit 2 ;;
+esac
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$root" rev-parse --short=12 "$REF^{commit}")
 out=$root/tests/logs/install/$(date -u +%Y%m%dT%H%M%SZ)-$sha
@@ -284,6 +312,110 @@ bdf=$(vm "lspci -D -d 1461:0054 | cut -d' ' -f1")
 echo "card: $bdf"
 [ -n "$bdf" ] || { echo "no card in $VM"; exit 2; }
 
+if [ $state_only = 1 ]; then
+SVC=alsa-state.service
+# the system sound service: active or not, and its main process
+svc() { vm "systemctl is-active $SVC; systemctl show -p MainPID --value $SVC" | paste -sd ' '; }
+wait_state_hold() {	# up to 15 s for alsactl to open the card's control node
+	local h
+	for _ in $(seq 30); do
+		h=$(holders)
+		has alsactl "$h" && break
+		sleep 0.5
+	done
+	echo "$h"
+}
+# $1 the step, then the output, the exit status, what must be in the
+# output (a list), the service before ("active PID") and after: active
+# again, with another main process when the step had to stop it
+svc_ok() {	# $1 before, $2 after, $3 stopped (1/0)
+	[ "${2%% *}" = active ] || return 1
+	[ "$3" = 0 ] || [ "${2#* }" != "${1#* }" ]
+}
+echo "=== state-prepare"
+a0=$(svc); echo "  $SVC: $a0"
+if [ "${a0%% *}" != active ]; then
+	res state-prepare SKIP "$SVC is not active in $VM ('$a0'): nothing to test"
+else
+vm "sudo rmmod gc573 2>/dev/null; true"
+h=$(holders); echo "  holders: $h"
+git -C "$root" archive --prefix=gc573/ "$REF" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-install && mkdir -p ~/gc573-install && tar -x -C ~/gc573-install'
+o=$(vm "$U --yes" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+a1=$(svc); echo "  $SVC: $a1"
+if [ $rc = 0 ] && has 'loaded: no' "$s" && has 'state:  dkms:  video' "$s" && svc_ok "$a0" "$a1" 0; then
+	res state-prepare PASS "nothing installed, gc573 not loaded ($(grep -q 'stopping alsa-state' <<< "$o" && echo "the development module released with $SVC stopped and started again" || echo "nothing held it")); $SVC $a1"
+else
+	res state-prepare FAIL "exit $rc; $SVC '$a1'; $s"
+fi
+
+echo "=== state-install"
+o=$(vm "$I" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+h=$(wait_state_hold); echo "  holders: $h"
+a1=$(svc); echo "  $SVC: $a1"
+if [ $rc = 0 ] && has 'the card is up' "$o" && has 'driver: gc573' "$s" && has alsactl "$h" && svc_ok "$a1" "$a1" 0; then
+	res state-install PASS "no override: gc573 has the card, and $SVC's alsactl holds its control node ($h)"
+else
+	res state-install FAIL "exit $rc; holders '$h'; $SVC '$a1'; $s"
+fi
+
+echo "=== state-update"
+o=$(vm "$I --this-boot" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+h=$(wait_state_hold); echo "  holders: $h"
+a2=$(svc); echo "  $SVC: $a2"
+if [ $rc = 0 ] && has 'taking the card from gc573 (open now by alsactl' "$o" &&
+	has "stopping $SVC, which has the card's control node open" "$o" && has "started $SVC again" "$o" &&
+	has 'reloading gc573' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && has alsactl "$h" &&
+	svc_ok "$a1" "$a2" 1 && stream_check; then
+	res state-update PASS "install.sh --this-boot (no --yes) while $SVC held the card: stopped, the card taken from the old gc573, which unloaded, and started again ($a1 -> $a2); the new one has the card, held again; it streams"
+else
+	res state-update FAIL "exit $rc; holders '$h'; $SVC '$a1' -> '$a2'; $s"
+fi
+
+echo "=== state-uninstall"
+o=$(vm "$U" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+left=$(not_left)
+a3=$(svc); echo "  $SVC: $a3; left: '$left'"
+if [ $rc = 0 ] && has "stopping $SVC, which has the card's control node open" "$o" && has "started $SVC again" "$o" &&
+	has 'unloaded gc573' "$o" && has 'loaded: no' "$s" && [ -z "$left" ] && svc_ok "$a2" "$a3" 1; then
+	res state-uninstall PASS "uninstall.sh (no --yes) with the card bound and held by $SVC: stopped, gc573 unloaded, started again ($a2 -> $a3), nothing left"
+else
+	res state-uninstall FAIL "exit $rc; $SVC '$a2' -> '$a3'; left '$left'; $s"
+fi
+
+echo "=== state-reinstall"
+o=$(vm "$I" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+s=$(state); echo "  $s"
+h=$(wait_state_hold); echo "  holders: $h"
+a4=$(svc); echo "  $SVC: $a4"
+if [ $rc = 0 ] && has 'the card is up' "$o" && has 'driver: gc573' "$s" && has alsactl "$h" && svc_ok "$a3" "$a4" 0 &&
+	stream_check; then
+	res state-reinstall PASS "install.sh again: gc573 has the card, $SVC's alsactl holds it again ($a4); it streams"
+else
+	res state-reinstall FAIL "exit $rc; holders '$h'; $SVC '$a4'; $s"
+fi
+
+echo "=== state-cleanup"
+o=$(vm "$U" 2>&1); rc=$?
+echo "$o" | sed 's/^/  /'
+vm "rm -rf ~/gc573-install"
+s=$(state); left=$(not_left)
+a5=$(svc); echo "  $s; $SVC: $a5; left: '$left'"
+if [ $rc = 0 ] && has "started $SVC again" "$o" && has 'loaded: no' "$s" && [ -z "$left" ] && svc_ok "$a4" "$a5" 1; then
+	res state-cleanup PASS "uninstall.sh (no --yes) again: nothing left, $SVC active ($a5); the development module next: tools/vmbuild.sh load"
+else
+	res state-cleanup FAIL "exit $rc; $SVC '$a5'; left '$left'; $s"
+fi
+fi
+else
 echo "=== prepare"
 vm "pkill -x obs; sleep 2; sudo rmmod gc573 2>/dev/null; true"
 git -C "$root" archive --prefix=gc573/ "$REF" | ssh -o BatchMode=yes "$VM" 'rm -rf ~/gc573-install && mkdir -p ~/gc573-install && tar -x -C ~/gc573-install'
@@ -823,6 +955,7 @@ if has 'override: (null) persisted:  loaded: no noload: no state:  dkms' "$s" &&
 	res cleanup PASS "no override, driverctl purged, rebooted"
 else
 	res cleanup FAIL "$s"
+fi
 fi
 } 2>&1 | tee "$log"
 grep -P '^RESULT\t' "$log" | sed "s/^RESULT\t/$VM\t/" > "$out/summary.tsv"

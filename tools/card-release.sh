@@ -19,6 +19,21 @@
 # i2c-dev users; a gc573 older than this script waits for ALSA files too).
 # gc573 has i2c-dev nodes only with its i2c_bus1 or i2c_bus02 parameter.
 #
+# A system sound service, alsa-state.service (alsa-utils; it runs where
+# /etc/alsa/state-daemon.conf exists, as on AlmaLinux 9), keeps every card's
+# ALSA control node open from the moment the card appears ("alsactl ...
+# rdaemon" or "daemon": udev's alsa-restore rule has it rescan), to store
+# the mixer state as it changes. While it has the node open, gc573 cannot
+# be unloaded, and the unbind of a gc573 older than this script waits for
+# it. So the scripts stop the service before they take the card (its
+# ExecStop stores the state and quits) and start it again afterwards,
+# whatever came of it, from an EXIT trap too if the script ends in
+# between. Only while the service's main process (systemd's MainPID, which
+# only root can make a process, running alsactl) holds the card, and only
+# the card's control nodes: with any other node of the card open it is a
+# holder like any other program. Never a kill of alsactl: the service's
+# own stop.
+#
 # The unbind itself is bounded: if it has not finished after 10 s (a
 # program opened a node after the check, or holds one that no /proc fd
 # shows: in flight in a unix socket), the scripts say so and stop. Its
@@ -58,6 +73,11 @@ GC573_VFIO_CLASS=${GC573_VFIO_CLASS:-$GC573_SYSFS/class/vfio}
 GC573_SCAN_TIMEOUT=${GC573_SCAN_TIMEOUT:-20}
 # the driver_override the driver gives a dead card (src/compat.h)
 GC573_NO_DRIVER=gc573-dead-card
+# the system sound service (above): 1 while gc573_release has it stopped,
+# and the EXIT trap from before that
+GC573_STATE_UNIT=alsa-state.service
+GC573_STATE_STOPPED=0
+GC573_STATE_PREV=
 
 # The card's PCI devices (GC573_PCI_ID), one sysfs dir per line
 gc573_cards() {
@@ -239,6 +259,22 @@ gc573_sound_server() {
 	esac
 }
 
+# The system sound service's process (see the top): the pid of
+# alsa-state.service's main process when it runs alsactl, by systemd's
+# MainPID, which only root can make a process; nothing when there is none
+# (no such unit, not running, no systemd)
+gc573_state_pid() {
+	local m e
+	command -v systemctl > /dev/null 2>&1 || return 0
+	m=$(systemctl show -p MainPID --value "$GC573_STATE_UNIT" 2>/dev/null) || return 0
+	case $m in
+	'' | 0 | *[!0-9]*) return 0 ;;
+	esac
+	e=$(readlink "/proc/$m/exe" 2>/dev/null) || return 0
+	[ "${e##*/}" != alsactl ] || printf '%s\n' "$m"
+	return 0
+}
+
 # "pid node comm" for each node in $1 (gc573_card_nodes output) a process
 # holds open, sorted by pid. Status 2 when the scan did not finish
 gc573_holders_of() {
@@ -272,14 +308,21 @@ gc573_procs() {
 
 # The holders that would lose the card, "pid name", one per process: every
 # process but a sound server's own, and a sound server's too while it
-# holds a PCM node (a stream). $1: gc573_holders output
+# holds a PCM node (a stream); the system sound service's only with a node
+# other than a control node open. $1: gc573_holders output
 gc573_others() {
-	local p f c s
+	local p f c s sp
+	sp=$(gc573_state_pid)
 	while read -r p f c; do
 		[ -n "$p" ] || continue
 		if s=$(gc573_sound_server "$p"); then
 			case $f in
 			/dev/snd/pcmC*) printf '%s %s\n' "$p" "$s, streaming the card's audio" ;;
+			esac
+		elif [ "$p" = "$sp" ]; then
+			case $f in
+			/dev/snd/controlC*) ;;
+			*) printf '%s %s\n' "$p" "$c" ;;
 			esac
 		else
 			printf '%s %s\n' "$p" "$c"
@@ -290,18 +333,36 @@ gc573_others() {
 
 # The holders an unbind would wait for, "pid name": every process but a
 # sound server's own that holds an ALSA or i2c-dev node of the card (a
-# sound server closes its ALSA nodes when the card goes). $1:
-# gc573_holders output
+# sound server closes its ALSA nodes when the card goes), and the system
+# sound service's only for a node other than a control node (gc573_release
+# stops the service first). $1: gc573_holders output
 gc573_blockers() {
-	local p f c
+	local p f c sp
+	sp=$(gc573_state_pid)
 	while read -r p f c; do
 		[ -n "$p" ] || continue
 		case $f in
 		/dev/i2c-*) printf '%s %s\n' "$p" "$c" ;;
+		/dev/snd/controlC*)
+			gc573_sound_server "$p" > /dev/null || [ "$p" = "$sp" ] ||
+				printf '%s %s\n' "$p" "$c" ;;
 		/dev/snd/*) gc573_sound_server "$p" > /dev/null || printf '%s %s\n' "$p" "$c" ;;
 		esac
 	done <<< "$1" | sort -u -k1,1n
 	return 0
+}
+
+# The system sound service among the holders, "pid name": alsa-state's
+# alsactl while it holds the card's control nodes and nothing else of the
+# card (gc573_release stops it and starts it again); nothing otherwise.
+# $1: gc573_holders output
+gc573_services() {
+	local sp
+	sp=$(gc573_state_pid)
+	[ -n "$sp" ] || return 0
+	awk -v p="$sp" -v n="alsactl of $GC573_STATE_UNIT" '
+		$1 == p { k++; if ($2 !~ /^\/dev\/snd\/controlC/) o++ }
+		END { if (k && !o) print p, n }' <<< "$1"
 }
 
 # "name (pid P), ..." for messages; $1: "pid name" lines
@@ -407,7 +468,7 @@ gc573_unload_wait() {
 # GC573_UNBIND_PID. $1: the device
 gc573_unbind() {
 	local u i
-	( echo "$1" > "/sys/bus/pci/drivers/$NAME/unbind" ) < /dev/null > /dev/null 2>&1 &
+	( echo "$1" > "$GC573_SYSFS/bus/pci/drivers/$NAME/unbind" ) < /dev/null > /dev/null 2>&1 &
 	u=$!
 	printf '%s %s %s\n' "$u" "$(gc573_starttime "$u")" "$1" > "$GC573_UNBIND_PID" 2>/dev/null || true
 	for i in $(seq 100); do
@@ -425,21 +486,98 @@ gc573_unbind() {
 # nothing changed) when anything but a sound server holds a node of a card
 # and $1 is not 1 (--yes), always when such a holder has an ALSA or
 # i2c-dev node open (an unbind would wait for it), and when the scan for
-# holders did not finish (gc573_fd_holders). Status 2: the cards were
-# unbound but gc573 could not be unloaded within 5 s (a holder did not let
-# go); then the cards are bound to gc573 again, so that they stay usable.
-# Status 3: an unbind did not finish within 10 s (it goes on, nothing else
-# is done), or one from an earlier run is still pending. Status 4: the
-# DMA stop of an unbind's teardown failed, and the card is dead until
-# reboot (gc573_dead_check): nothing else is done, no rebind either.
+# holders did not finish (gc573_fd_holders). The system sound service
+# (see the top) is stopped before the unbinds, and its stop failing, or
+# its alsactl still running after it, refuses too. Status 2: the cards
+# were unbound but gc573 could not be unloaded within 5 s (a holder did
+# not let go); then the cards are bound to gc573 again, so that they stay
+# usable. Status 3: an unbind did not finish within 10 s (it goes on,
+# nothing else is done), or one from an earlier run is still pending.
+# Status 4: the DMA stop of an unbind's teardown failed, and the card is
+# dead until reboot (gc573_dead_check): nothing else is done, no rebind
+# either. Whatever the status, a service stopped here is started again.
 gc573_release() {
-	local yes=$1 d h o b n why all="" others="" blockers="" bdfs="" hint="" nodes=""
+	local rc=0
+	gc573_release_cards "$1" || rc=$?
+	gc573_state_start
+	return "$rc"
+}
+
+# The system sound service stopped for the release (status 0), with
+# gc573_state_start as an EXIT trap until gc573_release starts it again.
+# Status 1 when its stop fails or its alsactl still runs after it: the
+# card is to be left alone. $1: gc573_services output
+gc573_state_stop() {
+	local p st
+	p=$(awk 'NF { print $1; exit }' <<< "$1")
+	st=$(gc573_starttime "$p")
+	say "stopping $GC573_STATE_UNIT, which has the card's control node open (alsactl, pid $p): it stores the mixer state and quits, and starts again once the card has been taken"
+	gc573_state_trap
+	GC573_STATE_STOPPED=1
+	if ! systemctl stop "$GC573_STATE_UNIT" > /dev/null 2>&1; then
+		say "could not stop $GC573_STATE_UNIT (systemctl stop failed), so the card is left alone. Nothing else was changed"
+		return 1
+	fi
+	if gc573_alive "$p" "$st"; then
+		say "$GC573_STATE_UNIT's alsactl (pid $p) still runs after the service stopped, so the card is left alone. Nothing else was changed"
+		return 1
+	fi
+	return 0
+}
+
+# A process that still runs: there with the start time $2 (gc573_starttime)
+# and not a zombie, whose files are closed. $1: pid
+gc573_alive() {
+	local s want=$2
+	[ -n "$want" ] || return 1
+	s=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+	s=${s##*) }
+	# shellcheck disable=SC2086
+	set -- $s
+	[ "${20:-}" = "$want" ] && [ "$1" != Z ] && [ "$1" != X ]
+}
+
+# The system sound service started again if gc573_release stopped it,
+# whatever came of the release; then the EXIT trap as it was before (not
+# from the trap itself: $1 trap)
+gc573_state_start() {
+	[ "$GC573_STATE_STOPPED" = 1 ] || return 0
+	GC573_STATE_STOPPED=0
+	if systemctl start "$GC573_STATE_UNIT" > /dev/null 2>&1; then
+		say "started $GC573_STATE_UNIT again"
+	else
+		say "warning: could not start $GC573_STATE_UNIT again: sudo systemctl start $GC573_STATE_UNIT"
+	fi
+	[ "${1:-}" != trap ] || return 0
+	if [ -n "$GC573_STATE_PREV" ]; then
+		eval "$GC573_STATE_PREV"
+	else
+		trap - EXIT
+	fi
+	GC573_STATE_PREV=
+}
+
+# gc573_state_start as the EXIT trap, before the caller's own EXIT trap if
+# it has one (trap -p prints "trap -- 'COMMAND' EXIT")
+gc573_state_trap() {
+	GC573_STATE_PREV=$(trap -p EXIT)
+	if [ -n "$GC573_STATE_PREV" ]; then
+		eval "set -- $GC573_STATE_PREV"
+		# shellcheck disable=SC2064
+		trap "gc573_state_start trap; ${3:-}" EXIT
+	else
+		trap 'gc573_state_start trap' EXIT
+	fi
+}
+
+gc573_release_cards() {
+	local yes=$1 d h o b n s why all="" others="" blockers="" bdfs="" hint="" nodes="" svc=""
 	# before anything that takes a device's lock, which waits for that unbind
 	if why=$(gc573_unbind_pending); then
 		say "$why: a program holds the card; it finishes once that program closes it. Nothing was changed"
 		return 3
 	fi
-	for d in /sys/bus/pci/drivers/"$NAME"/0000:*; do
+	for d in "$GC573_SYSFS"/bus/pci/drivers/"$NAME"/0000:*; do
 		[ -e "$d" ] || continue
 		d=$(readlink -f "$d")
 		bdfs="$bdfs $(basename "$d")"
@@ -454,6 +592,8 @@ gc573_release() {
 		[ -z "$o" ] || others="$others$o"$'\n'
 		b=$(gc573_blockers "$h")
 		[ -z "$b" ] || blockers="$blockers$b"$'\n'
+		s=$(gc573_services "$h")
+		[ -z "$s" ] || svc="$svc$s"$'\n'
 	done
 	if [ -n "${blockers//$'\n'/}" ]; then
 		say "the card's audio or I2C nodes are open in $(gc573_names "$blockers"): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again"
@@ -472,6 +612,9 @@ gc573_release() {
 	fi
 	if [ -n "${all//$'\n'/}" ]; then
 		say "taking the card from $NAME (open now by $(gc573_names "$(gc573_procs "$all")"))"
+	fi
+	if [ -n "${svc//$'\n'/}" ]; then
+		gc573_state_stop "$svc" || return 1
 	fi
 	for d in $bdfs; do
 		gc573_unbind "$d" && continue
@@ -501,7 +644,7 @@ gc573_release() {
 	gc573_unload_wait && return 0
 	say "warning: $NAME is still in use 5 s after the card was taken from it, so it cannot be unloaded; the card goes back to it"
 	for d in $bdfs; do
-		echo "$d" > "/sys/bus/pci/drivers/$NAME/bind" 2>/dev/null || true
+		echo "$d" > "$GC573_SYSFS/bus/pci/drivers/$NAME/bind" 2>/dev/null || true
 	done
 	return 2
 }

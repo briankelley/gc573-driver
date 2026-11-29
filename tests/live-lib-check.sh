@@ -775,5 +775,32 @@ check live-stop "$(grep -qx 'term one=1 two=0 player=0 sub=gone child=gone trap=
 	grep -q '^	rm -f "$RUN_SUBFILE"	# a normal end: nothing for run_stop$' "$LIVE" &&
 	[ "$(grep -c "^	trap 'run_stop; " "$LIVE")" = 3 ] && [ "$(grep -c "^	trap '" "$LIVE")" = 3 ] &&
 	grep -q 'module_check "$m_loaded" "$m_built" || ' "$LIVE"; echo $?)" "($(tr '\n' ';' <<< "$out"))"
+
+# live-holders: card-holders.sh's exit 0 with the system sound service's
+# line is INFO and a PASS, its exit 1 with a holder a FAIL (negative
+# control), and nothing printed a PASS
+out=$(bash -s "$LIVE" <<'EOF' 2>&1
+. <(sed -n '/^holders_check() {/,/^}/p' "$1")
+W=/made-up
+result() { echo "R $1 $2 $3"; }
+for c in svc holder none; do
+	vm() {
+		case $c in
+		svc) echo '0000:07:00.0: alsactl of alsa-state.service (pid 2572): /dev/snd/controlC0: a system sound service, which install.sh and uninstall.sh stop and start again' ;;
+		holder) echo '0000:07:00.0: sleep (pid 77): /dev/video0'; return 1 ;;
+		none) return 0 ;;
+		esac
+	}
+	echo "case $c"
+	holders_check
+done
+EOF
+)
+check live-holders "$(grep -qx '  INFO live-holders 0000:07:00.0: alsactl of alsa-state.service (pid 2572): /dev/snd/controlC0: a system sound service, which install.sh and uninstall.sh stop and start again' <<< "$out" &&
+	grep -qx "R live-holders PASS (no process holds the card's nodes but the sound server's own; the system sound service: INFO)" <<< "$out" &&
+	grep -qx '  0000:07:00.0: sleep (pid 77): /dev/video0' <<< "$out" &&
+	grep -qx "R live-holders FAIL (processes hold the card's nodes at the run's end: 0000:07:00.0: sleep (pid 77): /dev/video0)" <<< "$out" &&
+	grep -qx "R live-holders PASS (no process holds the card's nodes but the sound server's own)" <<< "$out" &&
+	[ "$(grep -c '^  INFO ' <<< "$out")" = 1 ]; echo $?)" "($(tr '\n' ';' <<< "$out" | cut -c1-500))"
 echo "FAILS $fails"
 [ "$fails" = 0 ]

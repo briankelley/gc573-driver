@@ -272,7 +272,9 @@
 #   q25back   the filter back: the lock without a reload, and the pattern
 # Every run ends with live-holders: no process may hold the card's nodes
 # open then but the sound server's own (tests/card-holders.sh), so that a
-# test process that outlived its step fails the run. With a driver that
+# test process that outlived its step fails the run; the system sound
+# service (alsa-state.service's alsactl on the card's control node) is
+# INFO, by tools/card-release.sh's rule. With a driver that
 # has the lock-time recheck (spec/hdmi-it6805.md 7.8, open question 45),
 # each step's lock-time re-entries are counted (debugfs hdmi lock_checks,
 # lock_reentries): any beyond the step's own (the poison cases, the Q45
@@ -706,14 +708,20 @@ setup() {
 # sound server's own (tests/card-holders.sh: tools/card-release.sh's scan
 # of open files): a test process that outlived its step, as the OBS bridge
 # did in the VM (2d533cf), holds the module and the card from the next
-# unload, unbind or dead case
+# unload, unbind or dead case. The system sound service, which
+# card-holders.sh prints apart and does not count (exit 0: install.sh and
+# uninstall.sh stop it and start it again), is INFO
 holders_check() {
 	local out rc
 	out=$(vm "sudo $W/card-holders.sh" 2>&1)
 	rc=$?
-	[ -z "$out" ] || sed 's/^/  /' <<< "$out"
+	if [ "$rc" = 0 ]; then
+		[ -z "$out" ] || sed 's/^/  INFO live-holders /' <<< "$out"
+	else
+		[ -z "$out" ] || sed 's/^/  /' <<< "$out"
+	fi
 	case $rc in
-	0) result live-holders PASS "(no process holds the card's nodes but the sound server's own)" ;;
+	0) result live-holders PASS "(no process holds the card's nodes but the sound server's own$([ -z "$out" ] || echo "; the system sound service: INFO"))" ;;
 	1) result live-holders FAIL "(processes hold the card's nodes at the run's end: $(paste -sd ';' <<< "$out"))" ;;
 	3) result live-holders SKIP "(no GC573)" ;;
 	*) result live-holders FAIL "(the scan of open files did not finish, status $rc: $out)" ;;

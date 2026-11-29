@@ -295,7 +295,14 @@ exiting other than 0 or 123, a scan that saw no open file) and a
 (final review F5); a card in gc573's `dead_cards`, or with
 driver_override `gc573-dead-card`, is dead (delta review D2, D8, D16,
 D5); `card-holders.sh`, which ends every `live.sh` run, names a made-up
-card's holder. `logs/20261127-130828_6.8.0-151-generic_card-release-check.log`
+card's holder. The system sound service (`alsa-state.service`'s alsactl,
+which holds every card's control node on EL and Fedora), with a stand-in
+alsactl and a stand-in systemctl: the release stops it before the unbind
+and starts it again after, on every outcome and from the EXIT trap (then
+the caller's own), touches it only while it holds the card's control
+node, and refuses with the card's PCM node open in it or with an
+alsactl that is not the service's MainPID; `card-holders.sh` prints it
+apart, not counted. `logs/20261127-130828_6.8.0-151-generic_card-release-check.log`
 is the scripts before the delta review's fixes,
 `logs/20261127-154406_6.8.0-151-generic_card-release-check.log` before F5.
 

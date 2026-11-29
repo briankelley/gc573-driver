@@ -44,7 +44,10 @@
 # which the new one cannot tell from a cut under running DMA. The script
 # says so; reboot and run it again. The sound server (PipeWire,
 # PulseAudio), which keeps the card's ALSA control node open on a desktop,
-# lets go of it by itself. Any other program with the card open (OBS, a
+# lets go of it by itself. alsa-state.service (alsa-utils' state
+# daemon), whose alsactl keeps that node open too, is stopped while the
+# card is taken (it stores the mixer state) and started again, whatever
+# the outcome. Any other program with the card open (OBS, a
 # capture) would lose the card: the script names it and leaves the card
 # alone, unless --yes. PipeWire streaming the card's audio (OBS's
 # PulseAudio or PipeWire source, pw-record) is named like any other

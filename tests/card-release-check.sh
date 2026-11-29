@@ -46,6 +46,23 @@
 #               the holder and exits 1, with every card or the card's BDF;
 #               0 once the node is another device; 2 with the scan's
 #               message for a bad GC573_SCAN_TIMEOUT; 3 with no card
+#   state-service  the system sound service (alsa-state.service's alsactl,
+#               the M1 alma9 run 20261129-022023): a stand-in alsactl (a
+#               copy of sleep) holding a made-up card's control node and a
+#               stand-in systemctl first in PATH (its MainPID, a stop that
+#               ends the stand-in, a start; every call logged).
+#               gc573_release on a made-up gc573crc with that card (no
+#               module of that name, so nothing is unloaded) stops the
+#               service before the unbind and starts it again after, on
+#               every outcome: 0, the unload failing (2, after the rebind),
+#               the unbind not finished (3), a dead card (4), the stop
+#               failing or leaving alsactl running (1, no unbind), and the
+#               script ending in between (exit, HUP: the EXIT trap, then
+#               the caller's own). Not touched when alsactl holds nothing
+#               of the card; a holder like any other (1, no stop) with the
+#               PCM node open, or when it is not the service's MainPID.
+#               card-holders.sh: a line of its own, exit 0; exit 1 for
+#               the PCM node
 # Usage: sudo tests/card-release-check.sh   (RESULT lines; exit 1 on a FAIL)
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -70,13 +87,15 @@ res() {
 	printf 'RESULT\tcrc-%s\t%s\t%s\n' "$1" "$2" "$3"
 	[ "$2" != FAIL ] || fail=1
 }
-open_pid= opath_pid= locale_bound=0
+open_pid= opath_pid= sd_pid= locale_bound=0
 tmp=$(mktemp -d) || exit 2
 # at any exit: the helpers, the mounts (this namespace's), and mktemp's
 # directory, which is in the caller's /tmp. As PID 1, bash gets INT and
-# TERM only with a handler of its own
+# TERM only with a handler of its own. The helpers end by SIGKILL: with
+# EL9's unshare --fork INT and TERM are ignored from the start, here and
+# in every child (a TERM ended none of them, and their sleeps ran on)
 cleanup() {
-	[ -z "$open_pid$opath_pid" ] || kill $open_pid $opath_pid 2>/dev/null
+	[ -z "$open_pid$opath_pid$sd_pid" ] || kill -KILL $open_pid $opath_pid $sd_pid 2>/dev/null
 	[ "$locale_bound" = 0 ] || umount -l /usr/share/locale
 	! mountpoint -q "$tmp" || umount -l "$tmp"
 	rmdir "$tmp"
@@ -342,5 +361,170 @@ echo 250:251 > "$hc/video4linux/video0/dev"
 hs_res "no holder" 0 "" GC573_SYSFS="$hs"
 hs_res "a bad GC573_SCAN_TIMEOUT" 2 "0000:07:00.0: GC573_SCAN_TIMEOUT is 'x', *" GC573_SYSFS="$hs" GC573_SCAN_TIMEOUT=x
 hs_res "no card" 3 "no GC573" GC573_SYSFS="$tmp/nosys"
+
+# ---- state-service: the system sound service, with stand-ins. From here
+# on /dev/full is open in the stand-in alsactl alone
+kill -KILL $open_pid $opath_pid 2>/dev/null
+wait $open_pid $opath_pid 2>/dev/null
+open_pid= opath_pid=
+st=$tmp/state
+rs=$tmp/rsys
+rc_card=$rs/bus/pci/devices/0000:07:00.0
+rc_drv=$rs/bus/pci/drivers/gc573crc
+mkdir -p "$st" "$tmp/sbin" "$rc_card/video4linux/video0" "$rc_card/sound/card0/controlC0" \
+	"$rc_card/sound/card0/pcmC0D0c" "$rc_drv" "$rs/module/gc573crc/parameters"
+echo 0x1461 > "$rc_card/vendor"
+echo 0x0054 > "$rc_card/device"
+echo 250:251 > "$rc_card/video4linux/video0/dev"
+ln -s ../../drivers/gc573crc "$rc_card/driver"
+ln -s ../../devices/0000:07:00.0 "$rc_drv/0000:07:00.0"
+full=$(printf '%d:%d' "$((16#${rdev%%:*}))" "$((16#${rdev##*:}))")
+cp "$(command -v sleep)" "$tmp/sbin/alsactl"
+# The stand-in systemctl: alsa-state.service's MainPID from $st/mainpid.
+# Its stop records whether the unbind came first, then ends the stand-in
+# alsactl and waits until it has gone (unless stop-fails or stop-leaves),
+# as the service's ExecStop and systemd would; its start records the
+# unbind and the rebind
+cat > "$tmp/sbin/systemctl" <<EOF
+#!/bin/sh
+d=$st
+echo "\$*" >> "\$d/calls"
+case "\$*" in
+"show -p MainPID --value alsa-state.service") cat "\$d/mainpid" ;;
+"stop alsa-state.service")
+	echo "stop unbind=[\$(cat $rc_drv/unbind)]" >> "\$d/order"
+	[ ! -e "\$d/stop-fails" ] || exit 1
+	[ ! -e "\$d/stop-leaves" ] || exit 0
+	p=\$(cat "\$d/mainpid")
+	echo 0 > "\$d/mainpid"
+	kill -KILL "\$p" 2> /dev/null
+	i=0
+	while [ -e "/proc/\$p" ] && [ \$i -lt 50 ]; do sleep 0.1; i=\$((i + 1)); done ;;
+"start alsa-state.service")
+	echo "start unbind=[\$(cat $rc_drv/unbind)] bind=[\$(cat $rc_drv/bind)]" >> "\$d/order" ;;
+*) exit 1 ;;
+esac
+EOF
+chmod +x "$tmp/sbin/systemctl"
+# the stand-in alsactl, running with the device open (a new one if the
+# last has gone); status 1 if it does not come up
+sd_alive() { [ -n "$sd_pid" ] && [ "$(readlink "/proc/$sd_pid/exe" 2>/dev/null)" = "$tmp/sbin/alsactl" ]; }
+sd_start() {
+	! sd_alive || return 0
+	"$tmp/sbin/alsactl" 600 < "$dev" &
+	sd_pid=$!
+	for _ in $(seq 50); do
+		sd_alive && [ "$(LC_ALL=C stat -L -c '%t:%T' "/proc/$sd_pid/fd/0" 2>/dev/null)" = "$rdev" ] && return 0
+		sleep 0.1
+	done
+	return 1
+}
+# the made-up card's nodes: $1 control (the device is its control node),
+# pcm (its capture PCM node) or none
+sd_nodes() {
+	echo 250:252 > "$rc_card/sound/card0/controlC0/dev"
+	echo 250:253 > "$rc_card/sound/card0/pcmC0D0c/dev"
+	case $1 in
+	control) echo "$full" > "$rc_card/sound/card0/controlC0/dev" ;;
+	pcm) echo "$full" > "$rc_card/sound/card0/pcmC0D0c/dev" ;;
+	esac
+}
+# gc573_release 0 in a subshell with an EXIT trap of its own, on the
+# made-up card. $1 the case, $2 sd_nodes' layout, $3 the MainPID (sd: the
+# stand-in alsactl's; none: 0), $4 the stop (ok, fails, leaves), $5 a
+# stand-in for a part of the release (none; unload: gc573 does not
+# unload; unbind3: the unbind does not finish; dead: the teardown's stop
+# fails; exit: the script ends; hup: a HUP, as from a closed terminal or
+# ssh session), $6 the status wanted, $7
+# the stand-in systemctl's stops and starts and the caller's trap wanted
+# (';'-joined, exactly), $8 a part of the output wanted. After a status
+# from gc573_release, the caller's EXIT trap must be back
+sd_case() {
+	local what=$1 lay=$2 mp=$3 stop=$4 part=$5 want_r=$6 want_ord=$7 want_o=$8 o r ord alive
+	: > "$rc_drv/unbind"
+	: > "$rc_drv/bind"
+	: > "$rs/module/gc573crc/parameters/dead_cards"
+	: > "$st/order"
+	rm -f "$st/stop-fails" "$st/stop-leaves"
+	[ "$stop" = ok ] || : > "$st/stop-$stop"
+	sd_nodes "$lay"
+	if ! sd_start; then
+		res state-service FAIL "$what: the stand-in alsactl did not start"
+		return
+	fi
+	if [ "$mp" = sd ]; then echo "$sd_pid" > "$st/mainpid"; else echo 0 > "$st/mainpid"; fi
+	o=$( (
+		PATH=$tmp/sbin:$PATH NAME=gc573crc GC573_SYSFS=$rs GC573_UNBIND_PID=$tmp/unbind.pid
+		case $part in
+		unload) gc573_unload_wait() { return 1; } ;;
+		unbind3) gc573_unbind() { return 3; } ;;
+		dead) gc573_unbind() { echo "$1" > "$GC573_SYSFS/module/$NAME/parameters/dead_cards"; } ;;
+		exit) gc573_unbind() { exit 7; } ;;
+		hup) gc573_unbind() { kill -HUP "$BASHPID"; sleep 5; } ;;
+		esac
+		trap 'echo "caller trap" >> "$st/order"' EXIT
+		gc573_release 0
+		r=$?
+		echo "trap after: $(trap -p EXIT)"
+		exit $r
+	) 2>&1 )
+	r=$?
+	ord=$(paste -sd ';' "$st/order")
+	alive=gone
+	! sd_alive || alive=running
+	if [ "$r" = "$want_r" ] && [ "$ord" = "$want_ord" ] && [[ $o == *"$want_o"* ]] &&
+		{ [ "$r" = 7 ] || [ "$r" = 129 ] || [[ $o == *"trap after: trap -- 'echo \"caller trap\" >> \"\$st/order\"' EXIT"* ]]; }; then
+		res state-service PASS "$what: status $r; $ord; alsactl $alive"
+	else
+		res state-service FAIL "$what: status $r (want $want_r); '$ord' (want '$want_ord'); alsactl $alive; '$(tr '\n' ';' <<< "$o" | cut -c1-600)'"
+	fi
+}
+if ! "$tmp/sbin/alsactl" 0 2>/dev/null; then
+	res state-service SKIP "a copy of sleep does not run under another name here (a multi-call binary?)"
+else
+	B=0000:07:00.0
+	sd_case "the service holds the control node: stopped before the unbind, started after" control sd ok none 0 \
+		"stop unbind=[];start unbind=[$B] bind=[];caller trap" \
+		"stopping alsa-state.service, which has the card's control node open (alsactl, pid"
+	sd_case "alsactl holds nothing of the card: the service not touched" none sd ok none 0 "caller trap" ""
+	sd_case "alsactl holds the PCM node: a holder, refused, no stop" pcm sd ok none 1 "caller trap" \
+		"the card's audio or I2C nodes are open in alsactl (pid"
+	sd_case "alsactl not the service's MainPID: a holder, refused, no stop" control none ok none 1 "caller trap" \
+		"the card's audio or I2C nodes are open in alsactl (pid"
+	sd_case "the stop fails: refused, no unbind, started again" control sd fails none 1 \
+		"stop unbind=[];start unbind=[] bind=[];caller trap" "could not stop alsa-state.service"
+	sd_case "alsactl still runs after the stop: refused, no unbind, started again" control sd leaves none 1 \
+		"stop unbind=[];start unbind=[] bind=[];caller trap" "still runs after the service stopped"
+	sd_case "gc573 does not unload (2): started again after the rebind" control sd ok unload 2 \
+		"stop unbind=[];start unbind=[$B] bind=[$B];caller trap" "the card goes back to it"
+	sd_case "the unbind does not finish (3): started again" control sd ok unbind3 3 \
+		"stop unbind=[];start unbind=[] bind=[];caller trap" "has not finished after 10 s"
+	sd_case "a dead card (4): started again" control sd ok dead 4 \
+		"stop unbind=[];start unbind=[] bind=[];caller trap" "Reboot before using the card again"
+	sd_case "the script ends after the stop: the EXIT trap starts it, then the caller's" control sd ok exit 7 \
+		"stop unbind=[];start unbind=[] bind=[];caller trap" "started alsa-state.service again"
+	# a HUP ignored from the start (as INT and TERM are here on EL9) would
+	# end nothing
+	ign=$(awk '$1 == "SigIgn:" { print $2 }' /proc/$$/status)
+	if [ -n "$ign" ] && (((16#$ign & 1) == 0)); then
+		sd_case "a HUP after the stop: the EXIT trap starts it, then the caller's" control sd ok hup 129 \
+			"stop unbind=[];start unbind=[] bind=[];caller trap" "started alsa-state.service again"
+	else
+		res state-service SKIP "a HUP after the stop: HUP is ignored here (SigIgn ${ign:-unknown})"
+	fi
+	# card-holders.sh: the service's line, not counted; the PCM node counted
+	sd_nodes control
+	if sd_start; then
+		echo "$sd_pid" > "$st/mainpid"
+		hs_res "the system sound service" 0 \
+			"0000:07:00.0: alsactl of alsa-state.service (pid $sd_pid): /dev/snd/controlC0: a system sound service, which install.sh and uninstall.sh stop and start again" \
+			GC573_SYSFS="$rs" PATH="$tmp/sbin:$PATH"
+		sd_nodes pcm
+		hs_res "the service's alsactl with the PCM node open" 1 "0000:07:00.0: alsactl (pid $sd_pid): /dev/snd/pcmC0D0c" \
+			GC573_SYSFS="$rs" PATH="$tmp/sbin:$PATH"
+	else
+		res holders-script FAIL "the stand-in alsactl did not start"
+	fi
+fi
 
 exit $fail
