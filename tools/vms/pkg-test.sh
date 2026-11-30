@@ -46,8 +46,10 @@
 #                    /usr/share/gc573, modprobe.d or /var/lib; the .deb
 #                    then purged
 #   pkcon            (.deb) installed and removed through PackageKit
-#                    (pkcon install-local, the backend of a desktop's
-#                    software installer): the card taken, then let go
+#                    (pkcon install-local, or pkgcli install where
+#                    PackageKit 1.3 has no pkcon: the backend of a
+#                    desktop's software installer): the card taken, then
+#                    let go
 #   upgrade-0.1      0.1's install.sh (OLD) has the card; the package over
 #                    it: 0.1 gone from DKMS and /usr/src, the new gc573 has
 #                    the card; it streams; removal leaves nothing
@@ -280,8 +282,11 @@ fi
 vm "$UR --yes" 2>&1 | sed 's/^/  /'
 vm "sudo rmmod gc573 2>/dev/null; true"
 if [ "$fam" = deb ]; then
-	# pkcon: PackageKit's client (the pkcon step)
-	vm "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q driverctl packagekit-tools" 2>&1 | tail -1 | sed 's/^/  /'
+	vm "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q driverctl" 2>&1 | tail -1 | sed 's/^/  /'
+	# PackageKit's client for the pkcon step: pkcon (packagekit-tools,
+	# PackageKit 1.2), or pkgcli, in packagekit itself from 1.3 (Ubuntu
+	# 26.04), which has no pkcon
+	vm "command -v pkcon > /dev/null || command -v pkgcli > /dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q packagekit-tools > /dev/null 2>&1; true"
 else
 	vm "sudo dnf install -y -q driverctl" 2>&1 | tail -1 | sed 's/^/  /'
 fi
@@ -443,17 +448,23 @@ fi
 
 if [ "$fam" = deb ]; then
 echo "=== pkcon"
-if vm "command -v pkcon > /dev/null"; then
-	o=$(vm "sudo pkcon -y --noninteractive install-local $PD/$PF" 2>&1); rc=$?
+if vm "command -v pkcon > /dev/null || command -v pkgcli > /dev/null"; then
+	if vm "command -v pkcon > /dev/null"; then
+		PKI="sudo pkcon -y --noninteractive install-local $PD/$PF" PKR="sudo pkcon -y --noninteractive remove gc573-dkms"
+	else
+		PKI="sudo pkgcli -y install $PD/$PF" PKR="sudo pkgcli -y remove gc573-dkms"
+	fi
+	echo "  ${PKI#sudo }"
+	o=$(vm "$PKI" 2>&1); rc=$?
 	echo "$o" | grep -vE '^(Percentage|Status|Results|Waiting|Loading|Resolving|Testing|Finished|Downloading|Installing|Running|Committing|Querying|Removing|Transaction|Checking|Starting|Refreshing|Updating|Copying)' | tail -5 | sed 's/^/  /'
 	s=$(state); echo "  $s"
-	o2=$(vm "sudo pkcon -y --noninteractive remove gc573-dkms" 2>&1); rc2=$?
+	o2=$(vm "$PKR" 2>&1); rc2=$?
 	s2=$(state); left=$(not_left); echo "  $s2; left: '$left'"
 	vm "sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q gc573-dkms > /dev/null 2>&1; true"
 	left=$(not_left)
 	if [ $rc = 0 ] && has 'driver: gc573' "$s" && has 'noload: no' "$s" && has 'pkg: ii' "$s" && [ $rc2 = 0 ] &&
 		has 'driver:  override: (null) persisted:  loaded: no' "$s2" && [ -z "$left" ]; then
-		res pkcon PASS "through PackageKit (pkcon install-local, a software installer's backend): installed, the card taken; removed, the card let go; nothing left after the purge"
+		res pkcon PASS "through PackageKit (${PKI#sudo }; a software installer's backend): installed, the card taken; removed, the card let go; nothing left after the purge"
 	else
 		res pkcon FAIL "exit $rc/$rc2; left '$left'; $s / $s2"
 	fi

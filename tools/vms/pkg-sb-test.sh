@@ -10,9 +10,10 @@
 # blue screen) asks to enroll the key with that password. Each install
 # starts with no MOK, as where gc573 is the first DKMS module.
 #   sb-prepare   the card in the VM; Secure Boot on; nothing of gc573
-#                installed; no MOK and nothing queued; PackageKit's pkcon
-#   sb-pkcon     installed through PackageKit (pkcon install-local, the
-#                backend of a desktop's software installer: no terminal,
+#                installed; no MOK and nothing queued
+#   sb-pkcon     installed through PackageKit (pkgcli install, PackageKit
+#                1.3's client; pkcon install-local where there is pkcon:
+#                the backend of a desktop's software installer: no terminal,
 #                debconf cannot ask): exit 0; the key made and gc573 signed
 #                with it; the key not queued; gc573 not loaded, the
 #                no-autoload entry on
@@ -186,9 +187,8 @@ vm "sudo rm -rf $PD && sudo mkdir -p $PD"
 ssh -o BatchMode=yes "$VM" "sudo tee $PD/$PF > /dev/null && sudo chmod 0644 $PD/$PF" < "$pk/$PF"
 [ -n "$PKGDIR" ] || rm -rf "$pk"
 ssh -o BatchMode=yes "$VM" "cat > /tmp/pty-expect.py" < "$root/tests/pty-expect.py"
-[ -n "$only" ] || vm "command -v pkcon > /dev/null || $APT install -y -q packagekit-tools > /dev/null 2>&1"
 s=$(state); m=$(mok); n=$(vm "sudo mokutil --list-new 2>/dev/null | grep -c Subject:")
-echo "  $s; MOK: $m; queued: $n; pkcon: $(vm 'command -v pkcon')"
+echo "  $s; MOK: $m; queued: $n"
 if vm "mokutil --sb-state | grep -q 'SecureBoot enabled'" && has 'driver:  loaded: no noload: no' "$s" &&
 	has 'dkms:  video' "$s" && [ "$m" = "no MOK" ] && [ "$n" = 0 ]; then
 	res sb-prepare PASS "Secure Boot on; nothing of gc573 installed, the card on no driver; no MOK, nothing queued"
@@ -198,13 +198,15 @@ fi
 
 if [ -z "$only" ]; then
 echo "=== sb-pkcon"
-o=$(vm "sudo pkcon -y --noninteractive install-local $PD/$PF" 2>&1); rc=$?
+if vm "command -v pkcon > /dev/null"; then PKI="sudo pkcon -y --noninteractive install-local $PD/$PF"; else PKI="sudo pkgcli -y install $PD/$PF"; fi
+echo "  ${PKI#sudo }"
+o=$(vm "$PKI" 2>&1); rc=$?
 grep -E '^(Fatal|Error)|gc573' <<< "$o" | sort -u | sed 's/^/  /'
 s=$(state); m=$(mok); g=$(signer)
 echo "  exit $rc; $s; MOK: $m; signer: $g"
 if [ $rc = 0 ] && has 'is not enrolled' "$m" && [ "$g" = "$host Secure Boot Module Signature key" ] &&
 	has 'driver:  loaded: no noload: yes' "$s" && has 'pkg: ii' "$s"; then
-	res sb-pkcon PASS "installed through PackageKit (exit 0); DKMS made the key and signed gc573 with it ($g); debconf could not ask, so the key is not queued ($m); gc573 not loaded, the no-autoload entry on"
+	res sb-pkcon PASS "installed through PackageKit (${PKI#sudo }, exit 0); DKMS made the key and signed gc573 with it ($g); debconf could not ask, so the key is not queued ($m); gc573 not loaded, the no-autoload entry on"
 else
 	res sb-pkcon FAIL "exit $rc; MOK '$m'; signer '$g'; $s"
 fi
