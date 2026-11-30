@@ -31,6 +31,7 @@ vm "cd $W && for s in a b; do
 done
 echo '--- .deb'
 diff -rq a/deb b/deb && echo 'deb: same' || echo 'deb: differ'
+diff a/deb/tree/DEBIAN/control b/deb/tree/DEBIAN/control | sed -n 's/^[<>] /  control: /p'
 zdiff a/deb/tree/usr/share/doc/gc573-dkms/changelog.Debian.gz b/deb/tree/usr/share/doc/gc573-dkms/changelog.Debian.gz | sed -n 's/^[<>] /  changelog: /p'
 echo '--- .rpm'
 { diff -rq a/rpm b/rpm; diff a/rpm-meta.txt b/rpm-meta.txt | sed -n 's/^[<>] /  metadata: /p'; } | tee rpm.diff
