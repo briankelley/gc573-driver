@@ -15,8 +15,10 @@
 # Logs: tests/logs/matrix/<UTC>-<sha>/<vm>.log + summary.tsv
 # Usage: tools/vms/matrix-build.sh [-r REF] [-j N] [--load] [--dkms] [VM...]
 #   default VMs: every libvirt domain gc573-* except gc573-ref (vendor driver,
-#   kernel 5.4 is outside the supported range) and gc573-dev (agent bring-up VM).
-#   Those two are refused even when named: both claim the card when they start.
+#   kernel 5.4 is outside the supported range) and gc573-dev (agent bring-up VM),
+#   gc573-build (packaging, no kernel headers) and gc573-ubuntu2604sb (Secure
+#   Boot: ubuntu2604's kernels, and it loads no unsigned module). The first two
+#   are refused even when named: both claim the card when they start.
 # Needs: sudo (virsh), ssh aliases = VM names (tools/vms/create.sh, mint.sh).
 set -euo pipefail
 
@@ -43,7 +45,7 @@ while [ $# -gt 0 ]; do
     -j) J=$2; shift 2 ;;
     --load) LOAD=1; shift ;;
     --dkms) DKMS=1; shift ;;
-    -h|--help) sed -n '3,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,20p' "$0"; exit 0 ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) VMS+=("$1"); shift ;;
   esac
@@ -54,7 +56,7 @@ sha=$(git -C "$root" rev-parse --short=12 "$REF^{commit}")
 # sudo: cached credential, a tty prompt, or SUDO_ASKPASS (used automatically without a tty)
 sudo -n true 2>/dev/null || sudo -v || { echo "sudo: no credential" >&2; exit 2; }
 if [ ${#VMS[@]} -eq 0 ]; then
-  mapfile -t VMS < <(sudo virsh list --all --name | grep '^gc573-' | grep -vx -e gc573-ref -e gc573-dev)
+  mapfile -t VMS < <(sudo virsh list --all --name | grep '^gc573-' | grep -vx -e gc573-ref -e gc573-dev -e gc573-build -e gc573-ubuntu2604sb)
 fi
 for vm in "${VMS[@]}"; do
   case $vm in gc573-dev|gc573-ref) echo "refusing $vm (it claims the card at start; not a matrix VM)" >&2; exit 2 ;; esac

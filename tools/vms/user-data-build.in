@@ -1,0 +1,25 @@
+#cloud-config
+# Packaging VM (tools/pkg/build.sh): builds and lints the release artifacts. Ubuntu.
+# No driver, no card. @NAME@ and @SSH_PUBKEY@ substituted by create.sh.
+hostname: @NAME@
+users:
+  - name: dev
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - @SSH_PUBKEY@
+package_update: true
+package_upgrade: true
+packages:
+  - dpkg-dev                 # dpkg-deb
+  - lintian
+  - rpm                      # rpmbuild
+  - rpmlint
+  - xz-utils
+  - gzip
+runcmd:
+  - touch /etc/cloud/cloud-init.disabled
+power_state:
+  mode: poweroff
+  condition: true
