@@ -269,8 +269,8 @@ fi
 # the key's enrollment; that question would go to the build's output,
 # which this script keeps (for an error): on a terminal nothing would
 # show, and the build would wait for an answer (tests/logs/install:
-# pkg-sb, sb-tty). So the key is made here as DKMS makes it, and the
-# question asked here, on this script's own terminal, once.
+# pkg-sb, sb-tty). So the key is made before the build as DKMS makes it,
+# and the question asked on this script's own terminal, once.
 MOK_DER=/var/lib/shim-signed/mok/MOK.der
 MOK_PRIV=/var/lib/shim-signed/mok/MOK.priv
 shim_mok=0
@@ -292,14 +292,6 @@ mok_enroll() {
 	sbasked=1
 	update-secureboot-policy --enroll-key || true
 }
-if [ "$sb" = on ] && [ "$shim_mok" = 1 ] && [ "$nohdr" = 0 ] && { [ ! -f "$MOK_PRIV" ] || [ ! -f "$MOK_DER" ]; }; then
-	say "Secure Boot is on: making the key DKMS signs $NAME with ($MOK_DER)"
-	rm -f "$MOK_DER"
-	SHIM_NOTRIGGER=y update-secureboot-policy --new-key > /dev/null 2>&1 || true
-	if [ -f "$MOK_DER" ]; then
-		mok_enroll "$MOK_DER"
-	fi
-fi
 
 # ---- build and install with DKMS ----
 src=/usr/src/$NAME-$ver
@@ -327,6 +319,17 @@ dkms add -m "$NAME" -v "$ver" > /dev/null || die "dkms add failed"
 if [ "$nohdr" = 1 ]; then
 	say "note: no headers for the running kernel $krel (/lib/modules/$krel/build), so $NAME is not built for it. Install them with: $hint, then: sudo $self"
 else
+# The key, before the build that signs with it (mok_enroll above); after
+# dkms add, since update-secureboot-policy --enroll-key queues nothing
+# while /var/lib/dkms holds no module ("No DKMS modules installed.")
+if [ "$sb" = on ] && [ "$shim_mok" = 1 ] && { [ ! -f "$MOK_PRIV" ] || [ ! -f "$MOK_DER" ]; }; then
+	say "Secure Boot is on: making the key DKMS signs $NAME with ($MOK_DER)"
+	rm -f "$MOK_DER"
+	SHIM_NOTRIGGER=y update-secureboot-policy --new-key > /dev/null 2>&1 || true
+	if [ -f "$MOK_DER" ]; then
+		mok_enroll "$MOK_DER"
+	fi
+fi
 say "building $NAME $ver for $krel with DKMS (this takes a minute)"
 if ! out=$(dkms build -m "$NAME" -v "$ver" -k "$krel" 2>&1); then
 	printf '%s\n' "$out" | tail -20 >&2
