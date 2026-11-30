@@ -5,11 +5,11 @@ user at a terminal would, and answer what it shows.
 
 Each --step TEXT KEYS SECS waits up to SECS seconds for TEXT (a regular
 expression) to appear in what the command has written to the terminal
-(escape sequences removed) since the step before, then types KEYS (Python
-escapes: \\r Enter, \\t Tab, \\x1b Esc). A step not seen in time is
-reported with the terminal's last line, and then --unblock KEYS is typed
-every 3 s (if given) until the command ends; the remaining steps are
-skipped. At the end the command's
+(escape sequences removed) since the step before, then, once the terminal
+has been quiet for 1.5 s, types KEYS (Python escapes: \\r Enter, \\t
+Tab, \\x1b Esc). A step not seen in time is reported with the terminal's
+last line, and then --unblock KEYS is typed every 3 s (if given) until
+the command ends; the remaining steps are skipped. At the end the command's
 exit status is printed, and the transcript with --transcript FILE.
 
 Prints one line per step, "step N seen at T s: TEXT" or "step N NOT SEEN
@@ -86,7 +86,20 @@ def main():
             if re.search(text, clean(raw[seen_from:])):
                 n += 1
                 print('step %d seen at %.0f s: %s' % (n, now - t0, text), flush=True)
-                time.sleep(0.5)
+                # the screen drawn whole: no output for 1.5 s (at most
+                # 15 s); a key typed while the program still sets up its
+                # terminal can be thrown away (a flush at its mode change)
+                quiet_from = time.monotonic()
+                while time.monotonic() - quiet_from < 1.5 and time.monotonic() - now < 15:
+                    if select.select([fd], [], [], 0.1)[0]:
+                        try:
+                            d = os.read(fd, 65536)
+                        except OSError:
+                            d = b''
+                        if not d:
+                            break
+                        raw += d
+                        quiet_from = time.monotonic()
                 os.write(fd, keys(k))
                 seen_from = len(raw)
                 steps.pop(0)
