@@ -78,6 +78,10 @@ GC573_NO_DRIVER=gc573-dead-card
 GC573_STATE_UNIT=alsa-state.service
 GC573_STATE_STOPPED=0
 GC573_STATE_PREV=
+# How the messages say to try again, and the --yes hint: the caller may set
+# them after sourcing this (a package's maintainer scripts take no --yes)
+GC573_AGAIN="run this again"
+GC573_YES_HINT=", or run this with --yes, and it loses the card"
 
 # The card's PCI devices (GC573_PCI_ID), one sysfs dir per line
 gc573_cards() {
@@ -596,7 +600,7 @@ gc573_release_cards() {
 		[ -z "$s" ] || svc="$svc$s"$'\n'
 	done
 	if [ -n "${blockers//$'\n'/}" ]; then
-		say "the card's audio or I2C nodes are open in $(gc573_names "$blockers"): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and run this again"
+		say "the card's audio or I2C nodes are open in $(gc573_names "$blockers"): an unbind would wait until they close them, so the card is left alone (--yes too). Close them and $GC573_AGAIN"
 		return 1
 	fi
 	if [ -n "${others//$'\n'/}" ]; then
@@ -605,7 +609,7 @@ gc573_release_cards() {
 			*"PipeWire, streaming"* | *"PulseAudio, streaming"*)
 				hint=" (for a sound server: stop what records the card's audio through it)" ;;
 			esac
-			say "the card is in use by $(gc573_names "$others"): close it$hint and run this again, or run this with --yes, and it loses the card"
+			say "the card is in use by $(gc573_names "$others"): close it$hint and $GC573_AGAIN$GC573_YES_HINT"
 			return 1
 		fi
 		say "the card is in use by $(gc573_names "$others"): --yes, so it loses the card now"
@@ -630,7 +634,7 @@ gc573_release_cards() {
 			else
 				h=$(gc573_scan_failed)
 			fi
-			say "the unbind of $d has not finished after 10 s: a program holds the card ($h); it finishes once that program closes it. Run this again after that. Nothing else was changed"
+			say "the unbind of $d has not finished after 10 s: a program holds the card ($h); it finishes once that program closes it. ${GC573_AGAIN^} after that. Nothing else was changed"
 			return 3
 		fi
 		say "warning: could not unbind $d from $NAME"
