@@ -12,7 +12,7 @@ The card has no working Linux driver. Community ports of AVerMedia's old CL511HN
 - HDMI audio, LPCM stereo at 48 kHz, in sync with the video.
 - Signal loss, mode changes, colour changes and EDID changes are each reported with a V4L2 source-change event.
 - The driver never cuts off the card's DMA while it may be running, and the install keeps a crash at the first load from repeating at boot.
-- Packages for Ubuntu, Linux Mint, Fedora and AlmaLinux/RHEL. The driver is rebuilt by itself for each new kernel (DKMS).
+- Packages for Ubuntu, Linux Mint, Fedora and AlmaLinux/RHEL, each tested with the card, Secure Boot included on Ubuntu. The driver is rebuilt by itself for each new kernel (DKMS).
 
 Tested with the card on Linux Mint 22 (bare metal: a 24-hour OBS recording), and in virtual machines on AlmaLinux 9.9 and 10.3, Linux Mint 22.3, Ubuntu 26.04 and Fedora 45 (kernels 5.14 to 7.3). Also tested with a Roku through an HDCP splitter.
 
@@ -51,11 +51,11 @@ sudo dnf install ./gc573-dkms-1.0.0-1.noarch.rpm
 
 **AlmaLinux and RHEL:** `dkms` comes from EPEL, so enable EPEL first (AlmaLinux: `sudo dnf install epel-release`; RHEL: see the EPEL documentation), then install as on Fedora.
 
-The package builds the driver for every installed kernel that has headers, and the driver takes the card at once. From then on it loads by itself at boot. The driver loads at boot only after it has taken the card once without trouble, so a reboot always gets you out of trouble.
+The package builds the driver for every installed kernel that has headers, and the driver takes the card at once. From then on it loads by itself at boot. Until it has taken the card once, it doesn't, so if that first load ever crashed the computer, a reboot gets you out.
 
 **If you pass the card to a virtual machine** with a `driverctl` override, the package installs the driver but leaves the card alone. To take the card:
 - `sudo /usr/share/gc573/install.sh --this-boot` until the next reboot, which gives the card back to the virtual machine;
-- `sudo /usr/share/gc573/install.sh --permanent --yes` for good. Removing the package puts the override back.
+- `sudo /usr/share/gc573/install.sh --permanent` for good (it asks first). Removing the package puts the override back.
 
 **If a program has the card open** during an update or a removal, the package changes nothing on the card and names the program. Close it, then:
 - after an install or update on Ubuntu or Mint: `sudo dpkg --configure -a`;

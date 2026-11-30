@@ -58,6 +58,22 @@ The distribution kernels were tested in virtual machines with the card passed th
 
 v4l2-compliance: 55 of 55, no warnings, with the Roku's input.
 
+#### The packages
+
+Each package was tested with the card, in the virtual machines above (`tools/vms/pkg-test.sh`; logs in `tests/logs/install/`), installing without a terminal as a software installer does: install, the driver's first load, streaming, a reboot, reinstall, a program holding the card (an update and a removal stop and name it), removal and purge leaving nothing, updates over 0.1 (by the package and by `install.sh`), a card kept for a virtual machine by a driverctl override (this boot only, permanent, and over 0.1), an install interrupted in its first load (after the reboot the driver stays off and the package's retry leaves the card alone), and a card the driver has given up on (removal refused until a reboot).
+
+| Package | Distribution | Kernel | dkms | Steps passed |
+|---|---|---|---|---|
+| `.deb` | Ubuntu 26.04 | 7.0.0-44 (also built for 7.0.0-43 and 6.18.65) | 3.2.2 | 20 of 20 |
+| `.deb` | Linux Mint 22.3 | 6.14.0-37 (also built for 6.17.0-14) | 3.0.11 | 20 of 20 |
+| `.rpm` | Fedora 45 | 7.3.4-300.fc45 | 3.4.4 | 19 of 19 |
+| `.rpm` | AlmaLinux 9.9 | 5.14.0-741.26.1.el9_9 | 3.4.4 (EPEL) | 19 of 19 |
+| `.rpm` | AlmaLinux 10.3 | 6.12.0-264.20.1.el10_3 | 3.4.4 (EPEL) | 19 of 19 |
+
+Ubuntu 24.04 is covered by Linux Mint 22.3, which is built on it. The `.deb` runs also installed the package through PackageKit, the service behind software installers. On Fedora and AlmaLinux, `dkms` loads a module as soon as it has installed it; a plain DKMS package there made the driver's first load itself, without the crash guard (`tests/pkg-control`, the control runs in the same logs). The packages make that first load themselves, with the guard in place.
+
+The `.deb` was also tested under Secure Boot (Ubuntu 26.04, `tools/vms/pkg-sb-test.sh`): through PackageKit, at a terminal, and with a preseeded password; the key's enrollment at the MOK manager after a reboot; then the first load, streaming, a reboot and the removal. All 11 steps passed.
+
 ### Not in 1.0
 
 - **4K, HDR, scaling and picture controls:** planned next. 4K comes first.
