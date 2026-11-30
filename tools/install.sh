@@ -64,6 +64,13 @@
 # Other ways of reserving the card (vfio-pci.ids on the kernel command
 # line or in modprobe.d) are reported, not changed.
 #
+# Secure Boot: where DKMS signs with the shim-signed machine owner key
+# (Ubuntu, Mint), a missing key is made before the build and its
+# enrollment queued (update-secureboot-policy: debconf asks for a password
+# on this script's terminal, once), as is a key neither enrolled nor
+# queued when the kernel rejects the module. The note then says to reboot
+# and enroll it in the MOK manager, and to run this script again.
+#
 # The gc573-dkms package (.deb, .rpm; tools/pkg/build.sh) carries a copy of
 # this script in /usr/share/gc573, next to a file named "packaged". That
 # copy installs the package's own DKMS tree (/usr/src/gc573-VERSION) in
@@ -73,14 +80,12 @@
 # left alone (sudo /usr/share/gc573/install.sh --this-boot or --permanent
 # takes it). There, a missing header package for the running kernel, or
 # a module that Secure Boot rejects until its key is enrolled, ends the
-# script with a note (status 0); on the Debian family the enrollment is
-# queued through update-secureboot-policy, which asks for a password
-# once. The probe it makes is recorded before it starts
-# (/var/lib/gc573-install/first-probe) and the record removed when it has
-# ended: a later run with --from-package that finds it (the system went
-# down during that probe, and dpkg --configure -a runs the package's
-# script again, as unattended-upgrades does after an interrupted dpkg)
-# leaves the card alone. While the package is installed, this script
+# script with a note (status 0). The probe it makes is recorded before
+# it starts (/var/lib/gc573-install/first-probe) and the record removed
+# when it has ended: a later run with --from-package that finds it (the
+# system went down during that probe, and dpkg --configure -a runs the
+# package's script again, as unattended-upgrades does after an
+# interrupted dpkg) leaves the card alone. While the package is installed, this script
 # from a source tree refuses: it would replace the package's files.
 #
 # Usage: sudo tools/install.sh [--this-boot | --permanent | --no-bind] [--yes]
@@ -252,6 +257,50 @@ owned() {
 		{ command -v rpm > /dev/null && rpm -qf "$1" > /dev/null 2>&1; }
 }
 
+# ---- Secure Boot ----
+sb=off
+if command -v mokutil > /dev/null && mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'; then
+	sb=on
+fi
+# Where DKMS signs with the shim-signed machine owner key (MOK): on Ubuntu
+# and the distributions that name it in ID_LIKE (Mint, Pop!_OS), unless
+# its framework configuration names a key of its own. Its build makes the
+# key when it is missing and asks, through debconf, for the password of
+# the key's enrollment; that question would go to the build's output,
+# which this script keeps (for an error): on a terminal nothing would
+# show, and the build would wait for an answer (tests/logs/install:
+# pkg-sb, sb-tty). So the key is made here as DKMS makes it, and the
+# question asked here, on this script's own terminal, once.
+MOK_DER=/var/lib/shim-signed/mok/MOK.der
+MOK_PRIV=/var/lib/shim-signed/mok/MOK.priv
+shim_mok=0
+if command -v update-secureboot-policy > /dev/null &&
+	! grep -qs '^[[:space:]]*mok_signing_key=' /etc/dkms/framework.conf /etc/dkms/framework.conf.d/*.conf; then
+	case $(. /etc/os-release 2> /dev/null; if [ "${ID:-}" = ubuntu ]; then echo ubuntu; else echo "${ID_LIKE:-${ID:-}}"; fi) in
+	ubuntu*) shim_mok=1 ;;
+	esac
+fi
+sbasked=0
+# $1: the key; queues its enrollment unless it is enrolled or queued (the
+# debconf question; without a terminal and no answer preseeded,
+# update-secureboot-policy does nothing)
+mok_enroll() {
+	local t
+	[ "$sbasked" = 0 ] || return 0
+	t=$(mokutil --test-key "$1" 2> /dev/null || :)
+	case $t in *"is not enrolled"*) ;; *) return 0 ;; esac
+	sbasked=1
+	update-secureboot-policy --enroll-key || true
+}
+if [ "$sb" = on ] && [ "$shim_mok" = 1 ] && [ "$nohdr" = 0 ] && { [ ! -f "$MOK_PRIV" ] || [ ! -f "$MOK_DER" ]; }; then
+	say "Secure Boot is on: making the key DKMS signs $NAME with ($MOK_DER)"
+	rm -f "$MOK_DER"
+	SHIM_NOTRIGGER=y update-secureboot-policy --new-key > /dev/null 2>&1 || true
+	if [ -f "$MOK_DER" ]; then
+		mok_enroll "$MOK_DER"
+	fi
+fi
+
 # ---- build and install with DKMS ----
 src=/usr/src/$NAME-$ver
 [ -z "$pkg" ] || [ "$root" = "$src" ] || die "$here/packaged names $root, not $src: reinstall the package"
@@ -334,12 +383,6 @@ rpm)
 		say "note: kernel-devel is not installed as a package, so kernel updates may come without headers and DKMS cannot rebuild the module for them: sudo dnf install kernel-devel" ;;
 esac
 
-# ---- Secure Boot ----
-sb=off
-if command -v mokutil > /dev/null && mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'; then
-	sb=on
-fi
-
 # ---- the card ----
 dev=
 for d in /sys/bus/pci/devices/*; do
@@ -415,10 +458,9 @@ vm_busy() {
 bound() { if [ -L "$dev/driver" ]; then basename "$(readlink "$dev/driver")"; fi; }
 
 # A load that Secure Boot refused (sbkey=1): the key DKMS signed the module
-# with is not enrolled yet. The package's own run on the Debian family
-# queues the enrollment the way DKMS does when it makes that key
-# (update-secureboot-policy --enroll-key: debconf asks for a password once,
-# and only while the key is neither enrolled nor queued)
+# with is not enrolled yet. Where that is the shim-signed MOK, its
+# enrollment is queued as DKMS queues it when it makes that key (once a
+# run, and only while the key is neither enrolled nor queued: mok_enroll)
 sbkey=0
 # Load the new module. An older copy loaded without the card (a failed
 # probe, or the card elsewhere) goes first, so that the new one is what
@@ -437,11 +479,11 @@ load_module() {
 			case $out in
 			*"Key was rejected"* | *"Required key not available"*) sbkey=1 ;;
 			esac
-			if [ "$sbkey" = 1 ] && [ "$frompkg" = 1 ] && [ "$pkgfmt" = deb ] &&
-			   [ "$key" = /var/lib/shim-signed/mok/MOK.der ] && command -v update-secureboot-policy > /dev/null; then
-				update-secureboot-policy --enroll-key || true
+			# mokutil --test-key exits 1 for a key in the enrollment request
+			if [ "$sbkey" = 1 ] && [ "$shim_mok" = 1 ] && [ "$key" = "$MOK_DER" ]; then
+				mok_enroll "$MOK_DER"
 			fi
-			t=$(mokutil --test-key "$key" 2>/dev/null) || t=
+			t=$(mokutil --test-key "$key" 2>/dev/null || :)
 			case $t in
 			*"enrollment request"*)
 				say "Secure Boot is on, and the kernel loads only modules signed with a key it trusts. DKMS signed $NAME with this computer's own key ($key), and its enrollment is queued. Reboot: the blue MOK manager screen asks for it (Enroll MOK, Continue, Yes, then the password set for it). Then: sudo $self" ;;
