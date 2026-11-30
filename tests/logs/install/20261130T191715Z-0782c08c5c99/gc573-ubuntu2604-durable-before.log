@@ -1,0 +1,42 @@
+# tests/noload-durable.sh (0782c08 = 0782c08c5c99) on the install.sh of 146e359 (146e359bf9f9), gc573-ubuntu2604
+date: 2026-11-30 19:17:15 UTC
+vm: Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic
+card: 0000:07:00.0
+driverctl: /usr/sbin/driverctl
+before: 
+=== durable-noload
+  building gc573 0.1 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none
+  modprobe gc573 failed: modprobe: ERROR: Error running install command '/var/tmp/gc573-durable/hook.sh' for module gc573: retcode 1
+  modprobe: ERROR: could not insert 'gc573': Invalid argument
+  gc573 does not load by itself until it has taken the card once: run this script again after fixing that (/etc/modprobe.d/gc573-no-autoload.conf)
+  at the probe the disk held: copy:yes noload:no state:none probe:no (install.sh exit 1)
+  uninstall: removing gc573 0.1 from DKMS (all kernels)
+  uninstall: done
+RESULT	durable-noload	FAIL	at the probe the disk held: copy:yes noload:no state:none probe:no: a crash there would boot without the no-autoload entry, and gc573 would load by its alias and probe the card again
+=== durable-permanent
+  building gc573 0.1 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+  uninstall.sh offers to put it back.
+  modprobe gc573 failed: modprobe: ERROR: Error running install command '/var/tmp/gc573-durable/hook.sh' for module gc573: retcode 1
+  modprobe: ERROR: could not insert 'gc573': Invalid argument
+  gc573 does not load by itself until it has taken the card once: run this script again after fixing that (/etc/modprobe.d/gc573-no-autoload.conf)
+  at the probe the disk held: copy:yes noload:no state:none probe:no (install.sh exit 1)
+  uninstall: 
+  uninstall: install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+  uninstall: override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+  uninstall: removing gc573 0.1 from DKMS (all kernels)
+  uninstall: done
+  override after the uninstall: vfio-pci
+RESULT	durable-permanent	FAIL	at the probe the disk held: copy:yes noload:no state:none probe:no: a crash there would lose the record of the removed override (uninstall.sh could not put it back) or the no-autoload entry
+after: /etc/driverctl.d/: 
