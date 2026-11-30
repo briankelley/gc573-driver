@@ -129,6 +129,10 @@ def main():
             status = st
             break
         time.sleep(0.2)
+    # steps still waiting when the command ended
+    for st in steps:
+        n += 1
+        print('step %d NOT SEEN before the command ended: %s' % (n, st[0]), flush=True)
     if a.transcript:
         with open(a.transcript, 'w') as f:
             f.write(clean(raw))
