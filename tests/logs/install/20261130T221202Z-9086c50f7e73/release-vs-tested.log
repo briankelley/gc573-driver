@@ -1,0 +1,62 @@
+# the release candidates built at 9086c50 (9086c50f7e73), against the packages tested (built at cb2d9e4)
+date: 2026-11-30 22:12:02 UTC
+--- tools/pkg/build.sh -r 9086c50 --twice
+  ref 9086c50 = 9086c50f7e73084aa1599ef44b4dfb9fdbdf9d05, version 1.0.0-1, SOURCE_DATE_EPOCH 1796076712 (2026-11-30 22:11:52 UTC)
+  second build: gc573-1.0.0.tar.gz 590a07122a9618166ad3e12925cf098be349c176167926c0ebed2048d7ea941f same
+  second build: gc573-dkms_1.0.0-1_all.deb 27914bb44a8e666e01db8cabae7bdc7c004575b4c2aa8d7cc53f4952211e3cb6 same
+  second build: gc573-dkms-1.0.0-1.noarch.rpm 693239b18b2013f7d90e340bd38c33af0aa2d4ce0b406b39eda5750ce4c27a9d same
+  commit: 9086c50f7e73084aa1599ef44b4dfb9fdbdf9d05
+  version: 1.0.0-1
+  SOURCE_DATE_EPOCH: 1796076712 (2026-11-30 22:11:52 UTC)
+  tarball: git archive --format=tar --prefix=gc573-1.0.0/ 9086c50f7e73084aa1599ef44b4dfb9fdbdf9d05 | gzip -9n (gzip 1.12)
+  built in: Ubuntu 26.04.1 LTS
+  second build identical: yes
+  590a07122a9618166ad3e12925cf098be349c176167926c0ebed2048d7ea941f  gc573-1.0.0.tar.gz
+  27914bb44a8e666e01db8cabae7bdc7c004575b4c2aa8d7cc53f4952211e3cb6  gc573-dkms_1.0.0-1_all.deb
+  693239b18b2013f7d90e340bd38c33af0aa2d4ce0b406b39eda5750ce4c27a9d  gc573-dkms-1.0.0-1.noarch.rpm
+  artifacts: <scratch>/pkg-9086c50
+--- tested (cb2d9e4):
+  3f5b8531740f75c676eaa1bf77dda06cc440b1a03ece87c6d10507afef3fbee2  gc573-1.0.0.tar.gz
+  14bcc119c9488515fe380e0c95c0e7d5013b39a582467ae1912cd3f8ec92231b  gc573-dkms_1.0.0-1_all.deb
+  6db66ac09f8f5abfa7cdfdffe6067bf5d9917de47339781854d19bc054ff19fb  gc573-dkms-1.0.0-1.noarch.rpm
+--- lintian (the candidates)
+  W: gc573-dkms: initial-upload-closes-no-bugs [usr/share/doc/gc573-dkms/changelog.Debian.gz:1]
+  P: gc573-dkms: repeated-path-segment src [usr/src/gc573-1.0.0/src/]
+--- rpmlint (the candidates)
+  gc573-dkms.noarch: E: spelling-error ('driverctl', '%description -l en_US driverctl -> directly, trifecta, trifectas')
+  gc573-dkms.noarch: E: no-signature
+  gc573-dkms.noarch: E: no-packager-tag
+  gc573-dkms.noarch: E: no-group-tag
+  gc573-dkms.noarch: W: invalid-license GPL-2.0-only
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/compat.h
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573.h
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_audio.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_chip.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_chip.h
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_core.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_hdmi.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_i2c.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_it6805.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_seq.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_seq.h
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_splitter.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_vb2.c
+  gc573-dkms.noarch: W: devel-file-in-non-devel-package /usr/src/gc573-1.0.0/src/gc573_video.c
+  gc573-dkms.noarch: W: dangerous-command-in-%pre rm
+   1 packages and 0 specfiles checked; 4 errors, 16 warnings, 0 filtered, 4 badness; has taken 0.0 s 
+--- tools/pkg/compare.sh tested candidates
+  --- .deb
+  Files a/deb/tree/DEBIAN/control and b/deb/tree/DEBIAN/control differ
+  Files a/deb/tree/DEBIAN/md5sums and b/deb/tree/DEBIAN/md5sums differ
+  Files a/deb/tree/usr/share/doc/gc573-dkms/RELEASE-NOTES.md.gz and b/deb/tree/usr/share/doc/gc573-dkms/RELEASE-NOTES.md.gz differ
+  Files a/deb/tree/usr/share/doc/gc573-dkms/changelog.Debian.gz and b/deb/tree/usr/share/doc/gc573-dkms/changelog.Debian.gz differ
+  deb: differ
+    control: Installed-Size: 511
+    control: Installed-Size: 512
+    changelog:  -- Brian Kelley <941328+briankelley@users.noreply.github.com>  Mon, 30 Nov 2026 19:53:00 +0000
+    changelog:  -- Brian Kelley <941328+briankelley@users.noreply.github.com>  Mon, 30 Nov 2026 22:11:52 +0000
+  --- .rpm
+  Files a/rpm/usr/share/doc/gc573-dkms/RELEASE-NOTES.md and b/rpm/usr/share/doc/gc573-dkms/RELEASE-NOTES.md differ
+    metadata: Size        : 525655
+    metadata: Size        : 527625
+  rpm: differ

@@ -1,0 +1,20 @@
+gc573-ubuntu2604	prepare	PASS	nothing of gc573 installed or loaded, the card on no driver, no override; driverctl installed
+gc573-ubuntu2604	durable-noload	PASS	at the probe the disk held the no-autoload entry and the probe record: copy:yes noload:yes state:none probe:yes
+gc573-ubuntu2604	durable-permanent	PASS	at the probe the disk held the override's record and the no-autoload entry: copy:yes noload:yes state:bind permanent 0000:07:00.0 vfio-pci probe:yes
+gc573-ubuntu2604	fresh	PASS	installed (exit 0), built for 3 of 3 kernels with headers; install.sh's probe took the card (the card is up: video /dev/video0, ALSA card GC573), autoload on after it
+gc573-ubuntu2604	noload-dkms	PASS	the package's DKMS install loaded no gc573 (driver now: none; modprobe_on_install not set): the one probe was install.sh's, with the no-autoload entry in place
+gc573-ubuntu2604	stream	PASS	input locked at 1920x1080; 30 frames streamed
+gc573-ubuntu2604	reboot	PASS	gc573 loaded by its alias at boot and has the card; input locked at 1920x1080; 30 frames streamed
+gc573-ubuntu2604	reinstall	PASS	the package again (exit 0): the card taken from the loaded gc573, rebuilt and reloaded; it streams
+gc573-ubuntu2604	holder	PASS	sleep (pid 5624) with /dev/video0 open: the reinstall refused (exit 100) and the removal refused (exit 100), both naming it; the card stayed with gc573, the package installed; once sleep ended, 'DEBIAN_FRONTEND=noninteractive dpkg --configure -a' took the card
+gc573-ubuntu2604	source-refused	PASS	tools/install.sh and tools/uninstall.sh from a source tree, and /usr/share/gc573/uninstall.sh by hand, refused (exit 1) and named the package's removal; nothing changed
+gc573-ubuntu2604	remove	PASS	removed (exit 0) and purged: gc573 unloaded, the card on no driver, nothing left in DKMS, /lib/modules, /usr/src, /usr/share/gc573, modprobe.d, /var/lib, the package database
+gc573-ubuntu2604	pkcon	PASS	through PackageKit (pkgcli -y install /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb; a software installer's backend): installed, the card taken; removed, the card let go; nothing left after the purge
+gc573-ubuntu2604	upgrade-0.1	PASS	0.1's install.sh had the card; the package over it: 0.1 gone from DKMS and /usr/src, the card taken from 0.1's gc573 and given to 1.0.0's; it streams; the removal left nothing
+gc573-ubuntu2604	install-0.1	PASS	0.1's install.sh, then tools/install.sh 1.0.0 over it: 0.1 gone from DKMS and /usr/src, 1.0.0's gc573 has the card, it streams; tools/uninstall.sh left nothing
+gc573-ubuntu2604	override	PASS	override saved: the package left the card alone and named install.sh --this-boot and --permanent; after a reboot gc573 not loaded, never probed; install.sh --this-boot: gc573 had the card, it streamed; the removal loaded the override again, nothing left
+gc573-ubuntu2604	override-permanent	PASS	the package left the card alone; install.sh --permanent --yes removed the override and recorded it; the removal put it back without a question, nothing left
+gc573-ubuntu2604	override-0.1	PASS	0.1's install.sh --permanent --yes removed the override and recorded it; the package over it kept the record, 1.0.0's gc573 took the card; the removal put the override back, nothing left
+gc573-ubuntu2604	probe-record	PASS	install.sh killed in a probe that did not end: after a reboot gc573 not loaded, the record there; 'DEBIAN_FRONTEND=noninteractive dpkg --configure -a' ran the package's script again: it left the card alone and said why; /usr/share/gc573/install.sh by hand took the card, it streams
+gc573-ubuntu2604	dead	PASS	a teardown stop counted as failed (exp_stop_fault=4) in the removal's unbind: the removal refused (Reboot first), the package still installed; a reinstall refused before anything was unpacked, the removal again refused at once; after a reboot the removal left nothing
+gc573-ubuntu2604	cleanup	PASS	driverctl removed; nothing of gc573 left
