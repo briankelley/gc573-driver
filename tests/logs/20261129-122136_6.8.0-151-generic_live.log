@@ -1,0 +1,129 @@
+# GC573 live-input suite (the Roku)
+date:    2026-11-29 12:21:36 UTC
+driver:  this host (local mode), kernel 6.8.0-151-generic
+rev:     7212221dae9d
+source:  the Roku (model Ultra 4850X, software 16.0.4 build 853), go 1
+steps:   rokusoakany
+module:  srcversion 5C118999B3E3CFDF75A7680 loaded, /lib/modules/6.8.0-151-generic/updates/dkms/gc573.ko.zst 5C118999B3E3CFDF75A7680, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+
+## rokusoakany
+  the card: power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; the lock: HDMI: locked: 1920x1080p, 148500000 Hz; rotation sleep,edid-same,edid-new,idle,reopen-video,edid-default,reopen-audio
+RESULT roku-soak-driver-first-capture PASS (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=2880000 secs=59.990 rate=47999.972 xruns=0 restarts=0 )
+RESULT roku-soak-driver-first-duration PASS (60.0 s, 2880000 frames, minimum 54 s)
+RESULT roku-soak-driver-first-xruns PASS (0 overruns)
+RESULT roku-soak-driver-first-rate PASS (47999.972 Hz against CLOCK_MONOTONIC, -0.6 ppm)
+RESULT roku-soak-driver-first-gaps PASS (per-second medians move <= 0.05 ms from one second to the next; within 0.05 ms of one line over the run; single reads within 0.11 ms of it; 6000 reads)
+RESULT roku-soak-driver-first-video PASS (3592 frames, 0 sequence gaps, interval 16.683 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO roku-soak-driver-first-picture 3592 frames; their grid luma took 44 values and changed between 310 of 3591 frame pairs
+  OBS started minimized to the tray (pid 3223216, profile gc573, recording format hybrid_mp4; 0 windows visible)
+  OBS sources: GC573 video on /dev/v4l/by-path/pci-0000:07:00.0-video-index0, GC573 audio on hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0, scene 'Scene', canvas 1920x1080 at 60/1 fps; no other inputs
+  SETTINGS saved: GC573 video: color_range=0; GC573 audio: device_id=__custom__ custom_pcm=hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0
+RESULT roku-soak-record-start     PASS (STARTED )
+  rokusoak: 1800 s from 12:22:47 UTC, a change every 180 s
+  POINT 0 start: locked (5 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.622 to 16.765, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 112-113; 2 of 2 differ from the one before (mean 9.7 codes))
+  POINT 1 before sleep: locked (4 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.682 ms, 16.620 to 16.750, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 78-88; 2 of 2 differ from the one before (mean 58.7 codes))
+  CHANGE 1 sleep: INFO not exercised: the signal held 20 s after PowerOff and the Roku reports PowerOn (it ignores ECP PowerOff); no Home, no sleep in the rest of the soak
+  POINT 1 after sleep: locked (4 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.682 ms, 16.619 to 16.750, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 31-55; 2 of 2 differ from the one before (mean 36.3 codes))
+  POINT 2 before edid-same: locked (4 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.624 to 16.748, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 91-102; 2 of 2 differ from the one before (mean 44.7 codes))
+  CHANGE 2 edid-same: the input held 10 s
+  POINT 2 after edid-same: locked (16 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.684 ms, 16.605 to 16.770, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 93-93; 2 of 2 differ from the one before (mean 12.0 codes))
+  POINT 3 before edid-new: locked (6 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.620 to 16.737, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 84-84; 0 of 2 differ from the one before (mean 0.1 codes); a still picture: a freeze would look the same, so these shots cannot catch one)
+  CHANGE 3 edid-new: the input lost
+  POINT 3 after edid-new: locked (2584 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.593 to 16.782, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 84-84; 0 of 2 differ from the one before (mean 0.1 codes); a still picture: a freeze would look the same, so these shots cannot catch one)
+  POINT 4 before idle: locked (19 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.597 to 16.774, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 84-84; 0 of 2 differ from the one before (mean 0.1 codes); a still picture: a freeze would look the same, so these shots cannot catch one)
+  CHANGE 4 idle
+  POINT 4 after idle: locked (4 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.620 to 16.751, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 84-84; 0 of 2 differ from the one before (mean 0.1 codes); a still picture: a freeze would look the same, so these shots cannot catch one)
+  POINT 5 before reopen-video: locked (15 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.619 to 16.751, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 41-42; 2 of 2 differ from the one before (mean 18.9 codes))
+  CHANGE 5 reopen-video
+  POINT 5 after reopen-video: locked (5 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.685 ms, 16.606 to 16.757, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 40-40; 2 of 2 differ from the one before (mean 17.0 codes))
+  POINT 6 before edid-default: locked (5 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.682 ms, 16.626 to 16.754, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 37-38; 2 of 2 differ from the one before (mean 14.0 codes))
+  CHANGE 6 edid-default: the input lost
+  POINT 6 after edid-default: locked (2566 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.624 to 16.748, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 36-36; 2 of 2 differ from the one before (mean 13.7 codes))
+  POINT 7 before reopen-audio: locked (7 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.685 ms, 16.630 to 16.738, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 36-36; 2 of 2 differ from the one before (mean 11.0 codes))
+  CHANGE 7 reopen-audio: INFO custom_pcm hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 -> hw:CARD=/dev/snd/by-path/pci-0000:07:00.0 
+  POINT 7 after reopen-audio: locked (6 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.624 to 16.744, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 35-36; 2 of 2 differ from the one before (mean 12.7 codes))
+  POINT 8 before sleep: locked (4 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.685 ms, 16.620 to 16.741, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 37-37; 2 of 2 differ from the one before (mean 12.6 codes))
+  CHANGE 8 sleep: left out (PowerOff refused or ignored earlier)
+  POINT 8 after sleep: locked (4 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.682 ms, 16.622 to 16.751, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 38-38; 2 of 2 differ from the one before (mean 13.2 codes))
+  POINT 9 before edid-same: locked (13 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.683 ms, 16.629 to 16.738, 0 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 39-40; 2 of 2 differ from the one before (mean 13.4 codes))
+  CHANGE 9 edid-same: the input held 10 s
+  POINT 9 after edid-same: locked (20 ms) power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00; ring 31 intervals, median 16.682 ms, 16.622 to 908.995, 1 off by more than half a period; OBS PASS (3 of 3 screenshots 1920x1080, 0 failed; luma 0-0; 0 of 2 differ from the one before (mean 0.0 codes); a still picture: a freeze would look the same, so these shots cannot catch one)
+  POINT 10 before edid-new: INFO no signal from the Roku within 60 s: power 1 signal 0 locked 0 colour 0 vic 0 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS failed: Link has been severed; AVI 00 40 a8 00 10 00
+  CHANGE 10 edid-new: the input lost
+  POINT 10 after edid-new: INFO no signal from the Roku within 60 s: power 1 signal 0 locked 0 colour 0 vic 0 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS failed: Link has been severed; AVI 00 40 a8 00 10 00
+  POINT end: INFO no signal from the Roku within 60 s: power 1 signal 0 locked 0 colour 0 vic 0 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS failed: Link has been severed; AVI 00 40 a8 00 10 00
+  OBS at the start: STATS activeFps=60.0000024000001 renderTotalFrames=523 renderSkippedFrames=0 outputTotalFrames=10 outputSkippedFrames=0 cpuUsage=2.412280701754386 memoryUsage=450.6171875
+  OBS at the end:   STATS activeFps=60.0000024000001 renderTotalFrames=112957 renderSkippedFrames=5 outputTotalFrames=112444 outputSkippedFrames=0 cpuUsage=8.064353309497127 memoryUsage=1440.0625
+  STATS renderSkippedFrames=5 renderTotalFrames=112449 outputSkippedFrames=0 outputTotalFrames=112447
+  INFO recording: 1920x1080, 1874.1 s, 112447 video frames at 60.000 fps (-0 against length x rate)
+RESULT roku-soak-record           PASS (record-stop exit 0; OBS over the recording: STATS renderSkippedFrames=5 renderTotalFrames=112449 outputSkippedFrames=0 outputTotalFrames=112447;INFO recording: 1920x1080, 1874.1 s, 112447 video frames at 60.000 fps (-0 against length x rate))
+  SETTINGS put back (GC573 video, GC573 audio): GC573 video: color_range=0; GC573 audio: device_id=__custom__ custom_pcm=hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0
+RESULT roku-soak-driver-last-capture FAIL ()
+  
+RESULT roku-soak-driver-last-check FAIL (the checker gave no RESULT line: no output)
+  the first frame at 0; the first audio read at +0.000 s
+  the driver after: stream: running 0 live 0 input_restarts 5 input_stops 0 input_holds 0 held 0 start_pending 0 fmt YUYV little-endian (0x56595559) 1920x1080 sizeimage 4147200 exp_slot_mode 0 next_arm 0 ch_ctrl written: ch1 0x0 ch2 0x0;stats: irqs 0 frames 0 skipped 0 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 1 term_missing 0 underruns 0
+  INFO roku-soak-driver-last-picture 0 frames; their grid luma took 0 values and changed between 0 of -1 frame pairs
+RESULT roku-soak-length           PASS (the whole 1800 s: 10 changes; 12:55:20 UTC now)
+RESULT roku-soak-lock             PASS (22 check points: 0 without a lock within 60 s while the Roku sent a signal; 3 without a signal from the Roku (INFO))
+RESULT roku-soak-stream           PASS (the driver's stream delivering to OBS at every point but 0: 0 of them with no lock in other timings, 0 not back after OBS's reopen)
+RESULT roku-soak-intervals        FAIL (the driver's last 32 frame intervals at each point within half a period of their median: 1 points not; medians 16.682-16.685 ms)
+RESULT roku-soak-obs-shots        PASS (OBS's screenshots at every point: 0 points with one failed or of another size)
+  INFO roku-soak-picture OBS's picture moved between screenshots 2 s apart at 14 points (the screen saver animating: OBS not frozen there) and stood still at 5 (a still screen or a freeze: not told apart; the driver's frames moved at every point unless roku-soak-stream says otherwise)
+  obs: 19 select timeouts, 0 dequeue failures, 2 device opens
+  obs log: 05:22:47.004: ==== Recording Start ===============================================
+  obs log: 05:54:02.003: Output 'simple_file_output': Total frames output: 112449
+  obs log: 05:54:02.003: Output 'simple_file_output': Total drawn frames: 112495 (112500 attempted)
+  obs log: 05:54:02.003: Output 'simple_file_output': Number of lagged frames due to rendering lag/stalls: 5 (0.0%)
+  obs log: 05:54:02.003: ==== Recording Stop ================================================
+  INFO memory-kmalloc live objects in the kmalloc caches: 163691 kB before OBS started, 164259 kB after OBS exited and the recording was deleted, +568 kB (every program's); SUnreclaim 576128 -> 575756 kB (-372)
+RESULT roku-soak-memory           PASS (the driver's own buffer memory, debugfs video "mem": before OBS bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0; after OBS exited bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT roku-soak-cpu              PASS (report only: OBS 193.1 % of one CPU, the IRQ thread 0.43 %, the host 10.4 % of its CPUs, over 1880 s)
+RESULT roku-soak-driver-counters  PASS (over the soak, 33 samples: v_underruns +1 v_skipped +6 a_silent +41188 v_terms +5 v_input_restarts +5 a_stops +1 it_losses +3 it_releases +2 it_entries +2 v_frames +111773 h_runs +4567 h_fpga_rejects +4 a_periods +188061 a_starts +1 a_pauses +3; kernel log: 319 lines, 315 of the driver, 0 bad)
+  mem: 1795954962 62500204 1329672 579704 176112 31776 292948 95 690 38642454:437903642 0 0 0
+  mem: 1795955504 61308768 1340508 580756 177200 31776 1421744 90634 919 38765433:439075333 96 92 0
+  mem: 1795956107 61404560 1351856 580388 176736 31776 1463072 220683 1160 38924085:440355710 188 184 0
+  mem: 1795956711 61392380 1363820 580644 176864 31776 1474544 340718 1433 39077056:441641715 319 315 0
+  INFO memory from minute 5 to the end: SUnreclaim -480 kB (the recording's page cache counts), Slab -4616 kB, VmallocUsed -544 kB, MemAvailable +812900 kB, OBS RSS -841220 kB
+  INFO rokusoakany-recheck lock-time checks +2, re-entries +0 (0 the step's own); locks +2, 1.0 checks per lock
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 1 steps; lock-time checks 2)
+INFO lock-checks-per-lock over the run's steps: 2 checks for 2 locks: 1.0 checks per lock
+
+## card holders
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+
+## test source
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+
+## kernel log
+  kernel log: 316 driver lines
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+
+## summary
+RESULT roku-soak-driver-first-capture PASS (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=2880000 secs=59.990 rate=47999.972 xruns=0 restarts=0 )
+RESULT roku-soak-driver-first-duration PASS (60.0 s, 2880000 frames, minimum 54 s)
+RESULT roku-soak-driver-first-xruns PASS (0 overruns)
+RESULT roku-soak-driver-first-rate PASS (47999.972 Hz against CLOCK_MONOTONIC, -0.6 ppm)
+RESULT roku-soak-driver-first-gaps PASS (per-second medians move <= 0.05 ms from one second to the next; within 0.05 ms of one line over the run; single reads within 0.11 ms of it; 6000 reads)
+RESULT roku-soak-driver-first-video PASS (3592 frames, 0 sequence gaps, interval 16.683 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT roku-soak-record-start     PASS (STARTED )
+RESULT roku-soak-record           PASS (record-stop exit 0; OBS over the recording: STATS renderSkippedFrames=5 renderTotalFrames=112449 outputSkippedFrames=0 outputTotalFrames=112447;INFO recording: 1920x1080, 1874.1 s, 112447 video frames at 60.000 fps (-0 against length x rate))
+RESULT roku-soak-driver-last-capture FAIL ()
+RESULT roku-soak-driver-last-check FAIL (the checker gave no RESULT line: no output)
+RESULT roku-soak-length           PASS (the whole 1800 s: 10 changes; 12:55:20 UTC now)
+RESULT roku-soak-lock             PASS (22 check points: 0 without a lock within 60 s while the Roku sent a signal; 3 without a signal from the Roku (INFO))
+RESULT roku-soak-stream           PASS (the driver's stream delivering to OBS at every point but 0: 0 of them with no lock in other timings, 0 not back after OBS's reopen)
+RESULT roku-soak-intervals        FAIL (the driver's last 32 frame intervals at each point within half a period of their median: 1 points not; medians 16.682-16.685 ms)
+RESULT roku-soak-obs-shots        PASS (OBS's screenshots at every point: 0 points with one failed or of another size)
+RESULT roku-soak-memory           PASS (the driver's own buffer memory, debugfs video "mem": before OBS bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0; after OBS exited bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT roku-soak-cpu              PASS (report only: OBS 193.1 % of one CPU, the IRQ thread 0.43 %, the host 10.4 % of its CPUs, over 1880 s)
+RESULT roku-soak-driver-counters  PASS (over the soak, 33 samples: v_underruns +1 v_skipped +6 a_silent +41188 v_terms +5 v_input_restarts +5 a_stops +1 it_losses +3 it_releases +2 it_entries +2 v_frames +111773 h_runs +4567 h_fpga_rejects +4 a_periods +188061 a_starts +1 a_pauses +3; kernel log: 319 lines, 315 of the driver, 0 bad)
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 1 steps; lock-time checks 2)
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+SUMMARY pass=20 fail=3 skip=1

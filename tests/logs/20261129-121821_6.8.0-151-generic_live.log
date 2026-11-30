@@ -1,0 +1,86 @@
+# GC573 live-input suite (the Roku)
+date:    2026-11-29 12:18:21 UTC
+driver:  this host (local mode), kernel 6.8.0-151-generic
+rev:     7212221dae9d
+source:  the Roku (model Ultra 4850X, software 16.0.4 build 853), go 1
+steps:   rokuobsany rokusleep
+module:  srcversion 5C118999B3E3CFDF75A7680 loaded, /lib/modules/6.8.0-151-generic/updates/dkms/gc573.ko.zst 5C118999B3E3CFDF75A7680, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+
+## rokuobsany
+  OBS started minimized to the tray (pid 3208498, profile gc573, recording format hybrid_mp4; 0 windows visible)
+  OBS sources: GC573 video on /dev/v4l/by-path/pci-0000:07:00.0-video-index0, GC573 audio on hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0, scene 'Scene', canvas 1920x1080 at 60/1 fps; no other inputs
+  SETTINGS saved: GC573 video: color_range=0; GC573 audio: device_id=__custom__ custom_pcm=hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0
+RESULT roku-obsany-stream         PASS (the driver's stream with OBS reading it: frames delivered over 2 s; power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00)
+RESULT roku-obsany-any-shots      PASS (10 of 10 screenshots 1920x1080, 0 failed; luma 86-115; 8 of 9 differ from the one before (mean 43.9 codes))
+RESULT roku-obsany-any-meters     PASS (399 InputVolumeMeters events in 20 s, 399 with the audio source; peak L -18.3 R -18.5 dBFS, mean L -25.5 R -25.7 dBFS)
+  STATS renderSkippedFrames=4 renderTotalFrames=3613 outputSkippedFrames=0 outputTotalFrames=3612
+  INFO recording: 1920x1080, 60.2 s, 3612 video frames at 60.000 fps (+0 against length x rate)
+RESULT roku-obsany-record         PASS (record-stop exit 0; STATS renderSkippedFrames=4 renderTotalFrames=3613 outputSkippedFrames=0 outputTotalFrames=3612;INFO recording: 1920x1080, 60.2 s, 3612 video frames at 60.000 fps (+0 against length x rate))
+RESULT roku-obsany-intervals      PASS (the driver's last frame interrupts while OBS read it: 31 intervals, median 16.684 ms, 16.616 to 16.745, 0 off by more than half a period)
+RESULT roku-obsany-counters       PASS (the driver's video counters: before irqs 491 frames 490 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0; after irqs 6424 frames 6423 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0)
+  OBS: STATS activeFps=60.0000024000001 renderTotalFrames=6454 renderSkippedFrames=4 outputTotalFrames=3663 outputSkippedFrames=0 cpuUsage=5.946969696969697 memoryUsage=543.44921875
+  SETTINGS unchanged: GC573 video: color_range=0; GC573 audio: device_id=__custom__ custom_pcm=hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0
+  INFO rokuobsany-recheck lock-time checks +0, re-entries +0 (0 the step's own); locks +0
+
+## rokusleep
+RESULT roku-sleep-before-capture  PASS (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=480000 secs=9.990 rate=47999.737 xruns=0 restarts=0 )
+RESULT roku-sleep-before-duration PASS (10.0 s, 480000 frames, minimum 9 s)
+RESULT roku-sleep-before-xruns    PASS (0 overruns)
+RESULT roku-sleep-before-rate     PASS (47999.737 Hz against CLOCK_MONOTONIC, -5.5 ppm)
+RESULT roku-sleep-before-gaps     PASS (per-second medians move <= 0.05 ms from one second to the next; within 0.05 ms of one line over the run; single reads within 0.09 ms of it; 1000 reads)
+RESULT roku-sleep-before-video    PASS (595 frames, 0 sequence gaps, interval 16.683 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO roku-sleep-before-picture 595 frames; their grid luma took 10 values and changed between 38 of 594 frame pairs
+  before: the Roku's power mode PowerOn; the card: power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00
+  PowerOff sent; the card for 30 s, a line at each change:
+  +0 s: power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00
+  30 s after PowerOff: the Roku's power mode PowerOn
+RESULT roku-sleep                 SKIP (not exercised: the card kept the Roku's signal for 30 s after PowerOff, and the Roku reports power mode PowerOn: this player ignores ECP PowerOff; nothing more sent)
+RESULT roku-sleep-after-capture   PASS (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=480000 secs=9.990 rate=47999.802 xruns=0 restarts=0 )
+RESULT roku-sleep-after-duration  PASS (10.0 s, 480000 frames, minimum 9 s)
+RESULT roku-sleep-after-xruns     PASS (0 overruns)
+RESULT roku-sleep-after-rate      PASS (47999.802 Hz against CLOCK_MONOTONIC, -4.1 ppm)
+RESULT roku-sleep-after-gaps      PASS (per-second medians move <= 0.03 ms from one second to the next; within 0.03 ms of one line over the run; single reads within 0.07 ms of it; 1000 reads)
+RESULT roku-sleep-after-video     PASS (595 frames, 0 sequence gaps, interval 16.684 ms, 0 off by more than half a period, 0 by more than 10 %)
+  INFO roku-sleep-after-picture 595 frames; their grid luma took 5 values and changed between 12 of 594 frame pairs
+  INFO rokusleep-recheck lock-time checks +0, re-entries +0 (0 the step's own); locks +0
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 2 steps; lock-time checks 0)
+
+## card holders
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+
+## test source
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+
+## kernel log
+  kernel log: 1 driver lines
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+
+## summary
+RESULT roku-obsany-stream         PASS (the driver's stream with OBS reading it: frames delivered over 2 s; power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0; QUERY_DV_TIMINGS Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; AVI 00 40 a8 00 10 00)
+RESULT roku-obsany-any-shots      PASS (10 of 10 screenshots 1920x1080, 0 failed; luma 86-115; 8 of 9 differ from the one before (mean 43.9 codes))
+RESULT roku-obsany-any-meters     PASS (399 InputVolumeMeters events in 20 s, 399 with the audio source; peak L -18.3 R -18.5 dBFS, mean L -25.5 R -25.7 dBFS)
+RESULT roku-obsany-record         PASS (record-stop exit 0; STATS renderSkippedFrames=4 renderTotalFrames=3613 outputSkippedFrames=0 outputTotalFrames=3612;INFO recording: 1920x1080, 60.2 s, 3612 video frames at 60.000 fps (+0 against length x rate))
+RESULT roku-obsany-intervals      PASS (the driver's last frame interrupts while OBS read it: 31 intervals, median 16.684 ms, 16.616 to 16.745, 0 off by more than half a period)
+RESULT roku-obsany-counters       PASS (the driver's video counters: before irqs 491 frames 490 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0; after irqs 6424 frames 6423 skipped 1 multi 0 unarmed 0 order 0 bad_status 0 stale 0 terms 0 term_missing 0 underruns 0)
+RESULT roku-sleep-before-capture  PASS (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=480000 secs=9.990 rate=47999.737 xruns=0 restarts=0 )
+RESULT roku-sleep-before-duration PASS (10.0 s, 480000 frames, minimum 9 s)
+RESULT roku-sleep-before-xruns    PASS (0 overruns)
+RESULT roku-sleep-before-rate     PASS (47999.737 Hz against CLOCK_MONOTONIC, -5.5 ppm)
+RESULT roku-sleep-before-gaps     PASS (per-second medians move <= 0.05 ms from one second to the next; within 0.05 ms of one line over the run; single reads within 0.09 ms of it; 1000 reads)
+RESULT roku-sleep-before-video    PASS (595 frames, 0 sequence gaps, interval 16.683 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT roku-sleep                 SKIP (not exercised: the card kept the Roku's signal for 30 s after PowerOff, and the Roku reports power mode PowerOn: this player ignores ECP PowerOff; nothing more sent)
+RESULT roku-sleep-after-capture   PASS (PARAMS video 1920x1080 YUYV 60.0000 Hz PARAMS audio hw:CARD=/dev/snd/by-path/pci-0000:07:00.0,DEV=0 rate=48000 channels=2 period=480 buffer=9600 RESULT audio frames=480000 secs=9.990 rate=47999.802 xruns=0 restarts=0 )
+RESULT roku-sleep-after-duration  PASS (10.0 s, 480000 frames, minimum 9 s)
+RESULT roku-sleep-after-xruns     PASS (0 overruns)
+RESULT roku-sleep-after-rate      PASS (47999.802 Hz against CLOCK_MONOTONIC, -4.1 ppm)
+RESULT roku-sleep-after-gaps      PASS (per-second medians move <= 0.03 ms from one second to the next; within 0.03 ms of one line over the run; single reads within 0.07 ms of it; 1000 reads)
+RESULT roku-sleep-after-video     PASS (595 frames, 0 sequence gaps, interval 16.684 ms, 0 off by more than half a period, 0 by more than 10 %)
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 2 steps; lock-time checks 0)
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+SUMMARY pass=23 fail=0 skip=2

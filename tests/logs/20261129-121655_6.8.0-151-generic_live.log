@@ -1,0 +1,48 @@
+# GC573 live-input suite (the Roku)
+date:    2026-11-29 12:16:55 UTC
+driver:  this host (local mode), kernel 6.8.0-151-generic
+rev:     7212221dae9d
+source:  the Roku (model Ultra 4850X, software 16.0.4 build 853), go 0
+steps:   rokulock rokucompliance
+module:  srcversion 5C118999B3E3CFDF75A7680 loaded, /lib/modules/6.8.0-151-generic/updates/dkms/gc573.ko.zst 5C118999B3E3CFDF75A7680, /dev/v4l/by-path/pci-0000:07:00.0-video-index0
+
+## rokulock
+  Roku: model Ultra 4850X, software 16.0.4 build 853
+  	Active width: 1920
+  	Active height: 1080
+  	Frame format: progressive
+  	Pixelclock: 148500000 Hz (60.00 frames per second)
+  	Standards: CTA-861, DMT
+  	CTA-861 VIC: 16
+  	Flags: framerate can be reduced by 1/1.001, framerate is reduced by 1/1.001, can detect reduced framerates, CE-video, has CTA-861 VIC
+RESULT roku-lock                  PASS (locked within 4 ms; Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0)
+  INFO rokulock-recheck lock-time checks +0, re-entries +0 (0 the step's own); locks +0
+
+## rokucompliance
+  Total for gc573 device /dev/v4l/by-path/pci-0000:07:00.0-video-index0: 55, Succeeded: 55, Failed: 0, Warnings: 0
+RESULT roku-compliance            PASS (Total for gc573 device /dev/v4l/by-path/pci-0000:07:00.0-video-index0: 55, Succeeded: 55, Failed: 0, Warnings: 0)
+  INFO rokucompliance-recheck lock-time checks +0, re-entries +0 (0 the step's own); locks +0
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 2 steps; lock-time checks 0)
+
+## card holders
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+
+## test source
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+
+## kernel log
+  kernel log: 21 driver lines
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+
+## summary
+RESULT roku-lock                  PASS (locked within 4 ms; Active width: 1920,Active height: 1080,Pixelclock: 148500000 Hz; power 1 signal 1 locked 1 colour 2 vic 16 full_range 0 enc 0 dvi 0)
+RESULT roku-compliance            PASS (Total for gc573 device /dev/v4l/by-path/pci-0000:07:00.0-video-index0: 55, Succeeded: 55, Failed: 0, Warnings: 0)
+RESULT lock-reentries             PASS (no lock-time re-entry but the steps' own (0: the poison cases, the Q45 cases) in 2 steps; lock-time checks 0)
+RESULT live-holders               PASS (no process holds the card's nodes but the sound server's own)
+RESULT testsrc-closed             PASS (ffplay of show.sh or avsync.sh still running: none)
+RESULT driver-mem                 PASS (live after the steps: bufs 0 pages 0 vmaps 0 dlists 0 dl_bytes 0)
+RESULT kernel-log                 PASS (6.8.0-151-generic)
+RESULT kmemleak                   SKIP (no kmemleak on 6.8.0-151-generic)
+SUMMARY pass=7 fail=0 skip=1
