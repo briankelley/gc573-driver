@@ -1,0 +1,87 @@
+# the gc573-dkms package with the card, gc573-ubuntu2604
+date: 2026-11-30 22:09:54 UTC  ref: cb2d9e4 (cb2d9e4140ba)  0.1: 146e359
+  card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  card now in: gc573-ubuntu2604
+vm: Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic
+card: 0000:07:00.0; packages: deb
+dkms: dkms-3.2.2, framework.conf: modprobe_on_install not set
+kernels with headers: 6.18.65-061865-generic 7.0.0-43-generic 7.0.0-44-generic 
+  build: ref cb2d9e4 = cb2d9e4140ba2227a4da159384f8e934ffc1948e, version 1.0.0-0control, SOURCE_DATE_EPOCH 1796068380 (2026-11-30 19:53:00 UTC)
+  build: commit: cb2d9e4140ba2227a4da159384f8e934ffc1948e
+  build: version: 1.0.0-0control
+  build: SOURCE_DATE_EPOCH: 1796068380 (2026-11-30 19:53:00 UTC)
+  build: tarball: git archive --format=tar --prefix=gc573-1.0.0/ cb2d9e4140ba2227a4da159384f8e934ffc1948e | gzip -9n (gzip 1.12)
+  build: built in: Ubuntu 26.04.1 LTS
+  build: Debian 'dpkg-deb' package archive backend version 1.23.7 (amd64).
+  build: RPM version 6.0.1
+  build: gzip 1.14
+  build: xz (XZ Utils) 5.8.3
+  build: tar (GNU tar) 1.35
+  build: Lintian v2.129.0ubuntu2.2
+  build: rpmlint 2.7.0
+  build: 3f5b8531740f75c676eaa1bf77dda06cc440b1a03ece87c6d10507afef3fbee2  gc573-1.0.0.tar.gz
+  build: e667116acafc2f7ade7a50d9fd609649219d04a17d85309f50d05a8a71298002  gc573-dkms_1.0.0-0control_all.deb
+  build: 6d4f406240e5518c15f64caf5c3b80dfaccb52f49bc983fac68025a2d6d7bf2d  gc573-dkms-1.0.0-0control.noarch.rpm
+  build: artifacts: /tmp/gc573-pkgtest.yRXMzr
+package: gc573-dkms_1.0.0-0control_all.deb sha256 e667116acafc2f7ade7a50d9fd609649219d04a17d85309f50d05a8a71298002
+=== prepare
+  no gc573 in DKMS
+  done
+  No VM guests are running outdated hypervisor (qemu) binaries on this host.
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+RESULT	prepare	PASS	nothing of gc573 installed or loaded, the card on no driver, no override; driverctl installed
+=== noload-dkms
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  Solving dependencies...
+  The following NEW packages will be installed:
+    gc573-dkms
+  0 upgraded, 1 newly installed, 0 to remove and 1 not upgraded.
+  Need to get 0 B/116 kB of archives.
+  After this operation, 523 kB of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-0control_all.deb gc573-dkms all 1.0.0-0control [116 kB]
+  Selecting previously unselected package gc573-dkms.
+  Preparing to unpack .../gc573-dkms_1.0.0-0control_all.deb ...
+  Unpacking gc573-dkms (1.0.0-0control) ...
+  Setting up gc573-dkms (1.0.0-0control) ...
+  Sign command: /usr/bin/kmodsign
+  Signing key: /var/lib/shim-signed/mok/MOK.priv
+  Public certificate (MOK): /var/lib/shim-signed/mok/MOK.der
+  
+  Building module(s)... done.
+  Signing module /var/lib/dkms/gc573/1.0.0/build/gc573.ko
+  Installing /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  Running depmod... done.
+  Running kernel seems to be up-to-date.
+  No services need to be restarted.
+  No containers need to be restarted.
+  No user sessions are running outdated binaries.
+  No VM guests are running outdated hypervisor (qemu) binaries on this host.
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms: gc573/1.0.0, 7.0.0-44-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+  kernel: 
+RESULT	noload-dkms	PASS	a plain DKMS package's install (exit 0) loaded no gc573 here (modprobe_on_install not set): the card stays on no driver
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  Solving dependencies...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 1 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-0control) ...
+  Module gc573/1.0.0 for kernel 7.0.0-44-generic (x86_64):
+  Before uninstall, this module version was ACTIVE on this kernel.
+  Deleting /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  Running depmod... done.
+  
+  Deleting module gc573/1.0.0 completely from the DKMS tree.
+  no gc573 in DKMS
+  done
+=== cleanup
+  Processing triggers for man-db (2.13.1-1build1) ...
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+RESULT	cleanup	PASS	driverctl removed; nothing of gc573 left

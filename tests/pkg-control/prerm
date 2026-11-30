@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# A plain DKMS package's prerm (see postinst here): the negative control of
+# tools/vms/pkg-test.sh --control. Never released.
+set -e
+case "$1" in
+remove | upgrade | deconfigure)
+	dkms remove -m gc573 -v #VERSION# --all || true
+	;;
+esac
+exit 0

@@ -1,0 +1,632 @@
+# the gc573-dkms package with the card, gc573-fedora45
+date: 2026-11-30 22:21:14 UTC  ref: 9086c50 (9086c50f7e73)  0.1: 146e359
+  card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  card now in: gc573-fedora45
+vm: Fedora Linux 45 (Cloud Edition), kernel 7.3.4-300.fc45.x86_64
+card: 0000:07:00.0; packages: rpm
+dkms: dkms-3.4.4, framework.conf: modprobe_on_install="true"
+kernels with headers: 7.3.4-300.fc45.x86_64 
+package: gc573-dkms-1.0.0-1.noarch.rpm sha256 693239b18b2013f7d90e340bd38c33af0aa2d4ce0b406b39eda5750ce4c27a9d
+=== prepare
+  no gc573 in DKMS
+  done
+  [3/3] Installing driverctl-0:0.121-3.fc 100% | 161.0 KiB/s |  43.6 KiB |  00m00s
+  /usr/sbin/driverctl: line 170: /sys/module/vfio_pci/drivers/pci:vfio-pci/remove_id: No such file or directory
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+RESULT	prepare	PASS	nothing of gc573 installed or loaded, the card on no driver, no override; driverctl installed
+=== durable
+  === durable-noload
+    building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+    installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+    card: 0000:07:00.0, driver now: none
+    modprobe gc573 failed: modprobe: ERROR: libkmod/libkmod-module.c:796 command_do() Error running install command '/var/tmp/gc573-durable/hook.sh' for module gc573: retcode 1
+    modprobe: ERROR: could not insert 'gc573': Invalid argument
+    gc573 does not load by itself until it has taken the card once: run this again after fixing that (/etc/modprobe.d/gc573-no-autoload.conf)
+    at the probe the disk held: copy:yes noload:yes state:none probe:yes (install.sh exit 1)
+    uninstall: removing gc573 1.0.0 from DKMS (all kernels)
+    uninstall: done
+  === durable-permanent
+    building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+    installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+    card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+    
+    A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+    This is how the card is passed to a virtual machine (VFIO).
+    override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+    uninstall.sh offers to put it back.
+    modprobe gc573 failed: modprobe: ERROR: libkmod/libkmod-module.c:796 command_do() Error running install command '/var/tmp/gc573-durable/hook.sh' for module gc573: retcode 1
+    modprobe: ERROR: could not insert 'gc573': Invalid argument
+    gc573 does not load by itself until it has taken the card once: run this again after fixing that (/etc/modprobe.d/gc573-no-autoload.conf)
+    at the probe the disk held: copy:yes noload:yes state:bind permanent 0000:07:00.0 vfio-pci probe:yes (install.sh exit 1)
+    uninstall: 
+    uninstall: install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+    uninstall: override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+    uninstall: removing gc573 1.0.0 from DKMS (all kernels)
+    uninstall: done
+    override after the uninstall: vfio-pci
+RESULT	durable-noload	PASS	at the probe the disk held the no-autoload entry and the probe record: copy:yes noload:yes state:none probe:yes
+RESULT	durable-permanent	PASS	at the probe the disk held the override's record and the no-autoload entry: copy:yes noload:yes state:bind permanent 0000:07:00.0 vfio-pci probe:yes
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+=== fresh
+  Updating and loading repositories:
+  Last metadata expiration check: 3:19:04 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package     Arch   Version   Repository        Size
+  Installing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Installing:         1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 515 KiB extra will be used (install 515 KiB, remove 0 B).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: none
+  >>> the card is up: video /dev/video0, ALSA card GC573
+  >>> gc573 loads by itself from now on whenever the card is present
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+RESULT	fresh	PASS	installed (exit 0), built for 1 of 1 kernels with headers; install.sh's probe took the card (the card is up: video /dev/video0, ALSA card GC573), autoload on after it
+RESULT	noload-dkms	PASS	the package's DKMS install loaded no gc573 (driver now: none; modprobe_on_install="true"): the one probe was install.sh's, with the no-autoload entry in place
+=== stream
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	stream	PASS	input locked at 1920x1080; 30 frames streamed
+=== reboot
+card-idle: 0000:07:00.0: gc573 has it: its shutdown, teardown and remove stop the DMA, confirmed, before bus mastering goes off: safe
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	reboot	PASS	gc573 loaded by its alias at boot and has the card; input locked at 1920x1080; 30 frames streamed
+=== reinstall
+  holders: 695 alsactl ; alsa-state: active 695
+  Updating and loading repositories:
+  Last metadata expiration check: 3:19:58 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package                 Arch   Version   Repository        Size
+  Reinstalling:
+   gc573-dkms             noarch 0:1.0.0-1 @commandline 515.3 KiB
+     replacing gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Reinstalling:       1 package
+   Replacing:          1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 0 B extra will be used (install 515 KiB, remove 515 KiB).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: gc573
+  >>> taking the card from gc573 (open now by alsactl (pid 695))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 695): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> reloading gc573
+  >>> the card is up: video /dev/video0, ALSA card GC573
+  >>> gc573 loads by itself from now on whenever the card is present
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii; alsa-state: active 8001
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	reinstall	PASS	the package again (exit 0): the card taken from the loaded gc573 (held by 695 alsactl : >>> taking the card from gc573 (open now by alsactl (pid 695)) >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 695): it stores the mixer state and quits, and starts again once the card has been taken >>> started alsa-state.service again ), rebuilt and reloaded; it streams
+=== holder
+  holders: 8001 alsactl 8423 sleep 
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Error in %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> the card is in use by sleep (pid 8423): close it and run the removal again (sudo dnf remove gc573-dkms)
+  >>> uninstall.sh: nothing was changed
+  >>> 
+  >>> [RPM] %preun(gc573-dkms-1.0.0-1.noarch) scriptlet failed, exit status 1
+  Transaction failed: Rpm transaction failed.
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Updating and loading repositories:
+  Last metadata expiration check: 3:20:56 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package                 Arch   Version   Repository        Size
+  Reinstalling:
+   gc573-dkms             noarch 0:1.0.0-1 @commandline 515.3 KiB
+     replacing gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Reinstalling:       1 package
+   Replacing:          1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 0 B extra will be used (install 515 KiB, remove 515 KiB).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Non-critical error in %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: gc573
+  >>> the card is in use by sleep (pid 8423): close it and run: sudo /usr/share/gc573/install.sh
+  >>> the older gc573 keeps the card: the new one takes over after a reboot, or once the card is free and you run: sudo /usr/share/gc573/install.sh
+  >>> 
+  >>> [RPM] %posttrans(gc573-dkms-1.0.0-1.noarch) scriptlet failed, exit status 1
+  Transaction failed: Rpm transaction failed.
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by alsactl (pid 8001))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 8001): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+RESULT	holder	PASS	sleep (pid 8423) with /dev/video0 open: the reinstall refused (exit 1) and the removal refused (exit 1), both naming it; the card stayed with gc573, the package installed; once sleep ended, '/usr/share/gc573/install.sh' took the card
+=== source-refused
+  install.sh: the gc573-dkms package is installed, and this would replace its files. Use the package's own copy (sudo /usr/share/gc573/install.sh), or remove the package first (sudo dnf remove gc573-dkms); nothing was changed
+  uninstall.sh: the gc573-dkms package is installed: remove it instead (sudo dnf remove gc573-dkms); this would remove its files from under it. Nothing was changed
+  uninstall.sh: this is the gc573-dkms package's copy: remove the package instead (sudo dnf remove gc573-dkms), which runs it; nothing was changed
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+RESULT	source-refused	PASS	tools/install.sh and tools/uninstall.sh from a source tree, and /usr/share/gc573/uninstall.sh by hand, refused (exit 1) and named the package's removal; nothing changed
+=== remove
+  holders: 22509 alsactl 
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 22509))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 22509): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> unloaded gc573
+  >>> removing gc573 1.0.0 from DKMS (all kernels)
+  >>> done
+  >>> 
+  Complete!
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+  left: ''
+RESULT	remove	PASS	removed (exit 0): gc573 unloaded (>>> taking the card from gc573 (open now by alsactl (pid 22509)) >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 22509): it stores the mixer state and quits, and starts again once the card has been taken >>> started alsa-state.service again ), the card on no driver, nothing left in DKMS, /lib/modules, /usr/src, /usr/share/gc573, modprobe.d, /var/lib, the package database
+=== upgrade-0.1
+  building gc573 0.1 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/0.1, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  Updating and loading repositories:
+  Last metadata expiration check: 3:23:34 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package     Arch   Version   Repository        Size
+  Installing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Installing:         1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 515 KiB extra will be used (install 515 KiB, remove 0 B).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> removing the installed gc573 0.1 from DKMS
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: gc573
+  >>> taking the card from gc573 (open now by alsactl (pid 23362))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 23362): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> reloading gc573
+  >>> the card is up: video /dev/video0, ALSA card GC573
+  >>> gc573 loads by itself from now on whenever the card is present
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 37049))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 37049): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> unloaded gc573
+  >>> removing gc573 1.0.0 from DKMS (all kernels)
+  >>> done
+  >>> 
+  Complete!
+  left: ''
+RESULT	upgrade-0.1	PASS	0.1's install.sh had the card; the package over it: 0.1 gone from DKMS and /usr/src, the card taken from 0.1's gc573 and given to 1.0.0's; it streams; the removal left nothing
+=== install-0.1
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/0.1, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  removing the installed gc573 0.1 from DKMS
+  building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by alsactl (pid 37687))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 37687): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  lock: 1920x1080; capture: BT timings set rc=0 
+  taking the card from gc573 (open now by alsactl (pid 51180))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 51180): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  unloaded gc573
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  left: ''
+RESULT	install-0.1	PASS	0.1's install.sh, then tools/install.sh 1.0.0 over it: 0.1 gone from DKMS and /usr/src, 1.0.0's gc573 has the card, it streams; tools/uninstall.sh left nothing
+=== override
+  Updating and loading repositories:
+  Last metadata expiration check: 3:26:46 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package     Arch   Version   Repository        Size
+  Installing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Installing:         1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 515 KiB extra will be used (install 515 KiB, remove 0 B).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  >>> 
+  >>> A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  >>> This is how the card is passed to a virtual machine (VFIO).
+  >>> (the package leaves a card that a driverctl override keeps for another driver alone)
+  >>> the card stays with vfio-pci. gc573 is installed, and does not load by itself while the override is saved. To use the card with gc573:
+  >>>   for this boot (a reboot undoes it): sudo /usr/share/gc573/install.sh --this-boot
+  >>>   for good: sudo /usr/share/gc573/install.sh --permanent
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: yes state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: yes state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+  kernel log lines from gc573 since the boot: 0
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 has the card for this boot. A reboot gives it back to vfio-pci: the override stays saved.
+  To switch for good: sudo /usr/share/gc573/install.sh --permanent. Removing the package (sudo dnf remove gc573-dkms) gives the card back at once.
+  driver: gc573 override: gc573 persisted: vfio-pci loaded: yes noload: yes state: bind this-boot 0000:07:00.0 vfio-pci probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 7655))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 7655): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> unloaded gc573
+  >>> the saved override is loaded again: 0000:07:00.0 -> vfio-pci (bound now: no driver; vfio-pci takes it when a virtual machine starts with it or at the next boot)
+  >>> removing gc573 1.0.0 from DKMS (all kernels)
+  >>> removed /etc/modprobe.d/gc573-no-autoload.conf
+  >>> done
+  >>> 
+  Complete!
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+  left: ''
+RESULT	override	PASS	override saved: the package left the card alone and named install.sh --this-boot and --permanent; after a reboot gc573 not loaded, never probed; install.sh --this-boot: gc573 had the card, it streamed; the removal loaded the override again, nothing left
+=== override-permanent
+  Updating and loading repositories:
+  Last metadata expiration check: 3:28:58 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package     Arch   Version   Repository        Size
+  Installing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Installing:         1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 515 KiB extra will be used (install 515 KiB, remove 0 B).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  >>> 
+  >>> A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  >>> This is how the card is passed to a virtual machine (VFIO).
+  >>> (the package leaves a card that a driverctl override keeps for another driver alone)
+  >>> the card stays with vfio-pci. gc573 is installed, and does not load by itself while the override is saved. To use the card with gc573:
+  >>>   for this boot (a reboot undoes it): sudo /usr/share/gc573/install.sh --this-boot
+  >>>   for good: sudo /usr/share/gc573/install.sh --permanent
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+  Removing the package (sudo dnf remove gc573-dkms) puts it back.
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state: bind permanent 0000:07:00.0 vfio-pci probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 8205))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 8205): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> unloaded gc573
+  >>> 
+  >>> install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+  >>> override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+  >>> removing gc573 1.0.0 from DKMS (all kernels)
+  >>> done
+  >>> 
+  Complete!
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+  left: ''
+RESULT	override-permanent	PASS	the package left the card alone; install.sh --permanent --yes removed the override and recorded it; the removal put it back without a question, nothing left
+=== override-0.1
+  building gc573 0.1 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+  uninstall.sh offers to put it back.
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state: bind permanent 0000:07:00.0 vfio-pci probe: no dkms: gc573/0.1, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  Updating and loading repositories:
+  Last metadata expiration check: 3:31:11 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package     Arch   Version   Repository        Size
+  Installing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Installing:         1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 515 KiB extra will be used (install 515 KiB, remove 0 B).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> removing the installed gc573 0.1 from DKMS
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: gc573
+  >>> taking the card from gc573 (open now by alsactl (pid 22029))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 22029): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> reloading gc573
+  >>> the card is up: video /dev/video0, ALSA card GC573
+  >>> gc573 loads by itself from now on whenever the card is present
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state: bind permanent 0000:07:00.0 vfio-pci probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 35735))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 35735): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> unloaded gc573
+  >>> 
+  >>> install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+  >>> override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+  >>> removing gc573 1.0.0 from DKMS (all kernels)
+  >>> done
+  >>> 
+  Complete!
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+  left: ''
+RESULT	override-0.1	PASS	0.1's install.sh --permanent --yes removed the override and recorded it; the package over it kept the record, 1.0.0's gc573 took the card; the removal put the override back, nothing left
+=== probe-record
+  the package's install.sh in its probe: pid 39543
+  >>> card: 0000:07:00.0, driver now: none
+  >>> /var/tmp/rpm-tmp.fEI2eJ: line 1: 39543 Killed                     /usr/share/gc573/install.sh --from-package
+  >>> 
+  >>> [RPM] %posttrans(gc573-dkms-1.0.0-1.noarch) scriptlet failed, exit status 137
+  Transaction failed: Rpm transaction failed.
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  driver:  override: (null) persisted:  loaded: no noload: yes state:  probe: yes dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  after the reboot: driver:  override: (null) persisted:  loaded: no noload: yes state:  probe: yes dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+  Updating and loading repositories:
+  Last metadata expiration check: 3:33:22 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package                 Arch   Version   Repository        Size
+  Reinstalling:
+   gc573-dkms             noarch 0:1.0.0-1 @commandline 515.3 KiB
+     replacing gc573-dkms noarch 0:1.0.0-1 <unknown>    515.3 KiB
+  Transaction Summary:
+   Reinstalling:       1 package
+   Replacing:          1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 0 B extra will be used (install 515 KiB, remove 515 KiB).
+  Running transaction
+  >>> Running %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %posttrans scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  >>> installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  >>> card: 0000:07:00.0, driver now: none
+  >>> an earlier start of gc573 on the card did not end (2026-11-30 22:37:13 UTC gc573 1.0.0 pid 39543): the system went down or was reset during it. So the package does not start gc573 on the card again, and gc573 does not load by itself. To try again: sudo /usr/share/gc573/install.sh
+  >>> 
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver:  override: (null) persisted:  loaded: no noload: yes state:  probe: yes dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 7.3.4-300.fc45.x86_64 with DKMS (this takes a minute)
+  installed: /lib/modules/7.3.4-300.fc45.x86_64/extra/gc573.ko.xz
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	probe-record	PASS	install.sh killed in a probe that did not end: after a reboot gc573 not loaded, the record there; '/usr/share/gc573/install.sh' ran the package's script again: it left the card alone and said why; /usr/share/gc573/install.sh by hand took the card, it streams
+=== dead
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Error in %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 14427))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 14427): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> 0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot before using the card again; nothing else was changed
+  >>> started alsa-state.service again
+  >>> uninstall.sh: reboot first, then run the removal again (sudo dnf remove gc573-dkms)
+  >>> 
+  >>> [RPM] %preun(gc573-dkms-1.0.0-1.noarch) scriptlet failed, exit status 1
+  Transaction failed: Rpm transaction failed.
+  dead_cards: 0000:07:00.0 ; driver:  override: gc573-dead-card persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+  Updating and loading repositories:
+  Last metadata expiration check: 3:35:08 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package                 Arch   Version   Repository        Size
+  Reinstalling:
+   gc573-dkms             noarch 0:1.0.0-1 @commandline 515.3 KiB
+     replacing gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Reinstalling:       1 package
+   Replacing:          1 package
+  Total size of inbound packages is 153 KiB. Need to download 0 B.
+  After this operation, 0 B extra will be used (install 515 KiB, remove 515 KiB).
+  Running transaction
+  >>> Running %pre scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Error in %pre scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> gc573-dkms: 0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot first, then try again; nothing was changed
+  >>> 
+  >>> [RPM] %prein(gc573-dkms-1.0.0-1.noarch) scriptlet failed, exit status 1
+  Transaction failed: Rpm transaction failed.
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  driver:  override: gc573-dead-card persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Error in %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> uninstall.sh: 0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot first, then run the removal again (sudo dnf remove gc573-dkms); nothing was changed
+  >>> 
+  >>> [RPM] %preun(gc573-dkms-1.0.0-1.noarch) scriptlet failed, exit status 1
+  Transaction failed: Rpm transaction failed.
+  driver:  override: gc573-dead-card persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video:  alsa: 
+ pkg: ii
+card-idle: 0000:07:00.0: gc573 left it dead by a test parameter (kernel log), and BAR0 reads idle (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  after the reboot: driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Package     Arch   Version   Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-1 @commandline 515.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 515 KiB will be freed (install 0 B, remove 515 KiB).
+  Running transaction
+  >>> Running %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Finished %preun scriptlet: gc573-dkms-0:1.0.0-1.noarch
+  >>> Scriptlet output:
+  >>> taking the card from gc573 (open now by alsactl (pid 706))
+  >>> stopping alsa-state.service, which has the card's control node open (alsactl, pid 706): it stores the mixer state and quits, and starts again once the card has been taken
+  >>> started alsa-state.service again
+  >>> unloaded gc573
+  >>> removing gc573 1.0.0 from DKMS (all kernels)
+  >>> done
+  >>> 
+  Complete!
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+RESULT	dead	PASS	a teardown stop counted as failed (exp_stop_fault=4) in the removal's unbind: the removal refused (Reboot first), the package still installed; a reinstall refused before anything was unpacked, the removal again refused at once; after a reboot the removal left nothing
+=== cleanup
+  /usr/sbin/driverctl: line 170: /sys/module/vfio_pci/drivers/pci:vfio-pci/remove_id: No such file or directory
+  [2/2] Removing driverctl-0:0.121-3.fc45 100% |  59.0   B/s |  15.0   B |  00m00s
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+RESULT	cleanup	PASS	driverctl removed; nothing of gc573 left

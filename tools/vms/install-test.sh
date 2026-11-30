@@ -20,7 +20,8 @@
 #                    modprobe -r unloads it, kernel log clean
 #   uninstall        uninstall.sh: no gc573 in DKMS, under /lib/modules or in
 #                    /usr/src; the alias resolves to nothing
-# Starts shut-off VMs and powers them off afterwards. Never gc573-dev or
+# Starts shut-off VMs and powers them off afterwards. By default every gc573-*
+# VM but gc573-build and gc573-ubuntu2604sb (not matrix VMs). Never gc573-dev or
 # gc573-ref. Logs: tests/logs/install/<UTC>-<sha>/<vm>.log + summary.tsv
 # Usage: tools/vms/install-test.sh [-r REF] [VM...]
 # Needs: sudo (virsh; SUDO_ASKPASS without a tty), ssh aliases = VM names.
@@ -30,7 +31,7 @@ REF=HEAD VMS=()
 while [ $# -gt 0 ]; do
   case $1 in
     -r) REF=$2; shift 2 ;;
-    -h|--help) sed -n '3,26p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,27p' "$0"; exit 0 ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) VMS+=("$1"); shift ;;
   esac
@@ -39,7 +40,7 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 sha=$(git -C "$root" rev-parse --short=12 "$REF^{commit}")
 sudo -n true 2>/dev/null || sudo -v || { echo "sudo: no credential" >&2; exit 2; }
 if [ ${#VMS[@]} -eq 0 ]; then
-  mapfile -t VMS < <(sudo virsh list --all --name | grep '^gc573-' | grep -vx -e gc573-ref -e gc573-dev)
+  mapfile -t VMS < <(sudo virsh list --all --name | grep '^gc573-' | grep -vx -e gc573-ref -e gc573-dev -e gc573-build -e gc573-ubuntu2604sb)
 fi
 for vm in "${VMS[@]}"; do
   case $vm in gc573-dev|gc573-ref) echo "refusing $vm" >&2; exit 2 ;; esac

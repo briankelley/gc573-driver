@@ -5,8 +5,9 @@
 # Profile vars: NAME OSINFO IMG_URL SUM_URL USERDATA (template under tools/vms/).
 # Cloud image sha256-verified (BSD "SHA256 (f) = h" or GNU "h  f" CHECKSUM formats). Disk is a
 # standalone copy (no shared backing file) so retained VMs never depend on a re-downloadable base.
-# UEFI without Secure Boot. No persistent hostdev (move the card in with card.sh; CARD=1 attaches it
-# persistently). VM left shut off (START=1 boots it).
+# UEFI without Secure Boot; SECUREBOOT=1 (profile or env): Secure Boot on, Microsoft's keys
+# enrolled (OVMF_VARS_4M.ms.fd, so shim boots), SMM on. No persistent hostdev (move the card in
+# with card.sh; CARD=1 attaches it persistently). VM left shut off (START=1 boots it).
 # Retain policy (AGENTS.md): refuses to touch an existing VM.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -18,6 +19,7 @@ IMGDIR=/var/lib/libvirt/images
 KEY=${KEY:-$HOME/.ssh/gc573-vm}
 START=${START:-0}
 CARD=${CARD:-0}
+SECUREBOOT=${SECUREBOOT:-0}
 CARD_BDF=${CARD_BDF:-$(lspci -D -d 1461:0054 | awk '{print $1}' | head -n1)}
 
 [ -n "$CARD_BDF" ] || { echo "GC573 not found" >&2; exit 1; }
@@ -48,13 +50,20 @@ sudo qemu-img convert -q -O qcow2 "$base" "$IMGDIR/$NAME.qcow2"
 sudo qemu-img resize -q "$IMGDIR/$NAME.qcow2" 40G
 
 net="network=default,model=virtio"
+fw=/usr/share/OVMF
+boot="loader=$fw/OVMF_CODE_4M.fd,loader.readonly=yes,loader.type=pflash,loader.secure=no,nvram.template=$fw/OVMF_VARS_4M.fd"
+feat=()
+if [ "$SECUREBOOT" = 1 ]; then
+  boot="loader=$fw/OVMF_CODE_4M.secboot.fd,loader.readonly=yes,loader.type=pflash,loader.secure=yes,nvram.template=$fw/OVMF_VARS_4M.ms.fd"
+  feat=(--features smm.state=on)
+fi
 if [ -n "$IP" ]; then
   mac=$(printf '52:54:00:%02x:%02x:%02x' $((RANDOM % 256)) $((RANDOM % 256)) $((RANDOM % 256)))
   sudo virsh net-update default add ip-dhcp-host "<host mac='$mac' name='$NAME' ip='$IP'/>" --live --config >/dev/null
   net="$net,mac=$mac"
 fi
 sudo virt-install --name "$NAME" --memory 6144 --vcpus 4 --cpu host-passthrough --osinfo "$OSINFO" \
-  --boot loader=/usr/share/OVMF/OVMF_CODE_4M.fd,loader.readonly=yes,loader.type=pflash,loader.secure=no,nvram.template=/usr/share/OVMF/OVMF_VARS_4M.fd \
+  --boot "$boot" "${feat[@]}" \
   --disk "$IMGDIR/$NAME.qcow2",bus=virtio --disk "$IMGDIR/$NAME-seed.iso",device=cdrom \
   --network "$net" --graphics vnc,listen=127.0.0.1 --video virtio \
   --serial file,path=/var/log/libvirt/qemu/$NAME-serial.log \

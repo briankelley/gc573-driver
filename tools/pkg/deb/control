@@ -1,0 +1,22 @@
+Package: gc573-dkms
+Version: #VERSION#-#RELEASE#
+Architecture: all
+Maintainer: Brian Kelley <941328+briankelley@users.noreply.github.com>
+Installed-Size: #SIZE#
+Depends: dkms (>= 3.0.11), linux-headers-generic | linux-headers-amd64 | linux-headers
+Suggests: v4l-utils, driverctl
+Section: kernel
+Priority: optional
+Homepage: https://github.com/briankelley/gc573-driver
+Description: AVerMedia Live Gamer 4K (GC573) capture card driver (DKMS)
+ A driver for the AVerMedia Live Gamer 4K (GC573) PCIe HDMI capture card,
+ written from a clean-room hardware specification. The card appears as a
+ standard V4L2 video device and an ALSA sound card, so OBS Studio and other
+ V4L2 and ALSA programs use it without plugins. This release captures HDMI
+ input up to 1080p60, with LPCM stereo audio at 48 kHz.
+ .
+ DKMS builds the module for every installed kernel that has headers, and
+ again for each new kernel. The driver takes the card when the package is
+ installed, unless a driverctl override keeps the card for another driver
+ (a card passed to a virtual machine): then the card is left alone, and
+ /usr/share/gc573/install.sh --this-boot or --permanent hands it over.

@@ -1,0 +1,41 @@
+# tests/card-idle-qemu-check.sh at da1fc1b (da1fc1beeea6) in gc573-ubuntu2604, with gc573 from tools/install.sh at da1fc1b
+date: 2026-11-30 19:54:36 UTC
+  card now in: gc573-ubuntu2604
+vm: Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic
+--- install.sh
+  building gc573 1.0.0 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.18.65-061865-generic
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+--- no capture
+card: 0000:07:00.0; BAR0 at 0x0000000081600000; driver: gc573; PCI_COMMAND 0406
+lockdown: [none] integrity confidentiality
+guest: 0x20200811 0x00000000 0x00000000
+qemu:  0x20200811 0x00000000 0x00000000
+guest: 0x20200811 0x00000000 0x00000000
+VERSION, DMA_RUN bit 1, VIP_CTRL bit 0: guest 0x20200811 0 0, qemu 0x20200811 0 0, guest 0x20200811 0 0
+RESULT	qemu-read-idle	PASS	QEMU read BAR0 as the guest did: VERSION 0x20200811, DMA_RUN bit 1 and VIP_CTRL bit 0 = 0 0 (no capture)
+--- capturing
+card: 0000:07:00.0; BAR0 at 0x0000000081600000; driver: gc573; PCI_COMMAND 0406
+lockdown: [none] integrity confidentiality
+capture: v4l2-ctl pid 31183 on /dev/video0, arecord pid 31238 on hw:0,0
+capture: <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+guest: 0x20200811 0x00000002 0x00000001
+qemu:  0x20200811 0x00000002 0x00000001
+guest: 0x20200811 0x00000002 0x00000001
+VERSION, DMA_RUN bit 1, VIP_CTRL bit 0: guest 0x20200811 2 1, qemu 0x20200811 2 1, guest 0x20200811 2 1
+RESULT	qemu-read-stream	PASS	QEMU read BAR0 as the guest did: VERSION 0x20200811, DMA_RUN bit 1 and VIP_CTRL bit 0 = 2 1 (streaming)
+--- card-idle.sh (gc573 has the card)
+card-idle: 0000:07:00.0: gc573 has it: its shutdown, teardown and remove stop the DMA, confirmed, before bus mastering goes off: safe
+exit 0
+--- uninstall.sh
+  unloaded gc573
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+--- card-idle.sh (no driver)
+card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+exit 0
+kernel: 0 warnings or bugs in the kernel log since boot

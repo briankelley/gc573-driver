@@ -24,6 +24,15 @@
 # 10 s, stops the script before it touches the card. Then every gc573
 # version is removed from DKMS, with its sources in /usr/src, and the
 # modprobe.d entry install.sh may have left is removed.
+#
+# The gc573-dkms package carries a copy of this script in /usr/share/gc573
+# (see install.sh), which its removal runs as "uninstall.sh
+# --from-package": no question, no --yes. A program with the card open
+# makes it refuse, and with it the removal, as without --yes; an override
+# install.sh removed for good is put back without a question (the removal
+# puts things back); the package's own tree in /usr/src is left to the
+# package manager. Run by hand, that copy refuses: remove the package. So
+# does this script from a source tree while the package is installed.
 # Usage: sudo tools/uninstall.sh [--yes]
 #   --yes: the override is put back without a question, and programs that
 #   have the card open lose it
@@ -37,23 +46,59 @@ NAME=gc573
 STATE_DIR=/var/lib/gc573-install
 STATE=$STATE_DIR/state
 NOLOAD=/etc/modprobe.d/gc573-no-autoload.conf
+PROBING=$STATE_DIR/first-probe
+PKG_MARK=/usr/share/gc573/packaged
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'uninstall.sh: %s\n' "$*" >&2; exit 1; }
 
-yes=0
+yes=0 frompkg=0
 for a in "$@"; do
 	case $a in
 	--yes|-y) yes=1 ;;
+	--from-package) frompkg=1 ;;
 	-h|--help) sed -n '3,/^set -euo/{/^set -euo/d; s/^# \{0,1\}//; p}' "$0"; exit 0 ;;
 	*) die "unknown option $a (see --help)" ;;
 	esac
 done
 
+[ "$frompkg" = 0 ] || [ "$yes" = 0 ] || die "--from-package (the package's own run) takes no --yes"
 [ "$(id -u)" = 0 ] || exec sudo -- "$0" "$@"
+here=$(cd "$(dirname "$0")" && pwd)
+# The package manager's removal command; $1: the format line of a packaged
+# file (deb, rpm), $2: the package
+pkg_remove() {
+	case $1 in
+	deb) echo "sudo apt remove $2" ;;
+	rpm) echo "sudo dnf remove $2" ;;
+	*) echo "remove the $2 package" ;;
+	esac
+}
+pkg= srctree=
+if [ -f "$here/packaged" ]; then
+	pkg=$(sed -n 's/^package=//p' "$here/packaged")
+	srctree=$(sed -n 's/^source=//p' "$here/packaged")
+	rm_cmd=$(pkg_remove "$(sed -n 's/^format=//p' "$here/packaged")" "${pkg:-gc573-dkms}")
+	[ "$frompkg" = 1 ] ||
+		die "this is the ${pkg:-gc573-dkms} package's copy: remove the package instead ($rm_cmd), which runs it; nothing was changed"
+else
+	[ "$frompkg" = 0 ] || die "--from-package is for the gc573-dkms package's copy of this script"
+	if [ -f "$PKG_MARK" ]; then
+		p=$(sed -n 's/^package=//p' "$PKG_MARK")
+		p=${p:-gc573-dkms}
+		die "the $p package is installed: remove it instead ($(pkg_remove "$(sed -n 's/^format=//p' "$PKG_MARK")" "$p")); this would remove its files from under it. Nothing was changed"
+	fi
+fi
 command -v dkms > /dev/null || die "dkms is not installed: nothing to remove with it"
 # shellcheck source=tools/card-release.sh
-. "$(cd "$(dirname "$0")" && pwd)/card-release.sh"
+. "$here/card-release.sh"
+# How to try again: for the package, its removal
+again="run this again"
+if [ "$frompkg" = 1 ]; then
+	again="run the removal again ($rm_cmd)"
+	GC573_AGAIN=$again
+	GC573_YES_HINT=
+fi
 
 bound() { if [ -L "/sys/bus/pci/devices/$1/driver" ]; then basename "$(readlink "/sys/bus/pci/devices/$1/driver")"; fi; }
 
@@ -61,13 +106,13 @@ bound() { if [ -L "/sys/bus/pci/devices/$1/driver" ]; then basename "$(readlink 
 # (driverctl, a bind, on some kernels a read of driver_override) would
 # wait for it too
 if why=$(gc573_unbind_pending); then
-	die "$why: a program holds the card's I2C or sound devices, and the unbind finishes once that program closes them. Run this again after that; nothing was changed"
+	die "$why: a program holds the card's I2C or sound devices, and the unbind finishes once that program closes them. ${again^} after that; nothing was changed"
 fi
 # A card the driver keeps until reboot (gc573_dead_check): an unbind, or a
 # vfio-pci override put back, could end with its bus mastering off under
 # running DMA
 if why=$(gc573_dead_check); then
-	die "$why. Reboot first, then run this again; nothing was changed"
+	die "$why. Reboot first, then $again; nothing was changed"
 fi
 
 # gc573 lets go of the card (a sound server by itself; another program
@@ -82,8 +127,8 @@ if grep -q "^$NAME " /proc/modules; then
 		case $rc in
 		0) say "unloaded $NAME" ;;
 		1) die "nothing was changed" ;;
-		3) die "run this again once the unbind has finished" ;;
-		4) die "reboot first, then run this again" ;;
+		3) die "$again once the unbind has finished" ;;
+		4) die "reboot first, then $again" ;;
 		*) inuse=1 ;;
 		esac
 	elif gc573_unload_wait; then
@@ -127,7 +172,8 @@ if [ -f "$STATE" ]; then
 		say ""
 		say "install.sh removed a driverctl override that bound $bdf to $drv."
 		ans=n
-		if [ "$yes" = 1 ]; then
+		if [ "$yes" = 1 ] || [ "$frompkg" = 1 ]; then
+			# the package's removal puts things back
 			ans=y
 		elif [ -t 0 ] && [ -t 1 ]; then
 			read -r -p "Put it back now (the card goes back to $drv)? [Y/n] " ans || ans=n
@@ -160,7 +206,11 @@ if [ "$inuse" = 1 ]; then
 	if gc573_unload_wait; then
 		say "unloaded $NAME"
 	else
-		say "warning: $NAME is still in use; it stays loaded until the next reboot, or until this script runs again once nothing has the card open (its files are removed below)"
+		if [ "$frompkg" = 1 ]; then
+			say "warning: $NAME is still in use; it stays loaded until the next reboot, or until nothing has it open and: sudo rmmod $NAME (its files are removed below)"
+		else
+			say "warning: $NAME is still in use; it stays loaded until the next reboot, or until this script runs again once nothing has the card open (its files are removed below)"
+		fi
 	fi
 fi
 
@@ -173,7 +223,8 @@ if [ -d "/var/lib/dkms/$NAME" ]; then
 		say "removing $NAME $v from DKMS (all kernels)"
 		dkms remove -m "$NAME" -v "$v" --all > /dev/null 2>&1 ||
 			say "warning: dkms remove $NAME/$v failed"
-		rm -rf "/usr/src/$NAME-$v"
+		# the package's own tree is its package manager's to remove
+		[ "/usr/src/$NAME-$v" = "$srctree" ] || rm -rf "/usr/src/$NAME-$v"
 		found=1
 	done
 	rmdir "/var/lib/dkms/$NAME" 2>/dev/null || true
@@ -196,6 +247,6 @@ if [ -f "$NOLOAD" ]; then
 	rm -f "$NOLOAD"
 	say "removed $NOLOAD"
 fi
-rm -f "$STATE"
+rm -f "$STATE" "$PROBING"
 rmdir "$STATE_DIR" 2>/dev/null || true
 say "done"
