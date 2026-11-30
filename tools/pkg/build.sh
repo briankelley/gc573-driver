@@ -45,6 +45,21 @@
 # scripts of a plain DKMS package, revision 0control, into --out (default a
 # directory under /tmp). Never released.
 #
+# Lint findings accepted (lintian.txt, rpmlint.txt; none else is left):
+# - lintian W initial-upload-closes-no-bugs: for uploads to Debian's
+#   archive; this package is not one.
+# - lintian P repeated-path-segment src: /usr/src/gc573-VER/src/ is the
+#   DKMS tree's layout (Kbuild builds src/*.o).
+# - rpmlint E no-signature: the packages are not signed; SHA256SUMS checks
+#   them. E no-packager-tag, E no-group-tag, W invalid-license
+#   GPL-2.0-only: the upstream rpmlint configuration; Fedora's (rpmlint
+#   2.9 in Fedora 45) reports none of them (Group is obsolete there, and
+#   GPL-2.0-only is its SPDX form). E spelling-error driverctl: a
+#   program's name. W devel-file-in-non-devel-package: a DKMS package
+#   ships its sources. W dangerous-command-in-%pre rm: card-release.sh's
+#   gc573_unbind_pending removes its own stale pid file in /run.
+# tools/pkg/compare.sh lists what differs between two builds.
+#
 # Usage: tools/pkg/build.sh [-r REF] [--twice] [--out DIR] [--vm VM] [--control]
 #        tools/pkg/build.sh --inside SRC OUT
 set -euo pipefail
