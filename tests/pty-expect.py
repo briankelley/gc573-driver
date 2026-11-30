@@ -12,9 +12,10 @@ every 3 s (if given) until the command ends; the remaining steps are
 skipped. At the end the command's
 exit status is printed, and the transcript with --transcript FILE.
 
-Prints one line per step: "step N seen: TEXT" or "step N NOT SEEN within
-SECS s: TEXT", then "exit: STATUS" (or "exit: timeout" after --timeout,
-when the command is left running: it is never killed).
+Prints one line per step, "step N seen at T s: TEXT" or "step N NOT SEEN
+within SECS s (at T s): TEXT", then "exit: STATUS after T s" (or "exit:
+timeout" after --timeout, when the command is left running: it is never
+killed).
 Usage: pty-expect.py [--timeout S] [--unblock KEYS] [--transcript FILE]
                      [--step TEXT KEYS SECS]... -- COMMAND [ARG]...
 """
@@ -84,7 +85,7 @@ def main():
             text, k, secs = steps[0]
             if re.search(text, clean(raw[seen_from:])):
                 n += 1
-                print('step %d seen: %s' % (n, text), flush=True)
+                print('step %d seen at %.0f s: %s' % (n, now - t0, text), flush=True)
                 time.sleep(0.5)
                 os.write(fd, keys(k))
                 seen_from = len(raw)
@@ -92,7 +93,7 @@ def main():
                 step_t0 = time.monotonic()
             elif now - step_t0 > float(secs):
                 n += 1
-                print('step %d NOT SEEN within %s s: %s' % (n, secs, text), flush=True)
+                print('step %d NOT SEEN within %s s (at %.0f s): %s' % (n, secs, now - t0, text), flush=True)
                 last = [l.strip() for l in clean(raw).split('\n') if l.strip()]
                 print('  the terminal\'s last line then: %s' % (last[-1][:200] if last else '(nothing)'), flush=True)
                 blocked = True
@@ -116,13 +117,18 @@ def main():
                     break
                 raw += d
             break
-    if status is None:
+    # the terminal closed (its last process gone): the command's status
+    # follows at once
+    end = time.monotonic() + 30
+    while status is None and time.monotonic() - t0 <= a.timeout and time.monotonic() < end:
         try:
             p, st = os.waitpid(pid, os.WNOHANG)
-            if p == pid:
-                status = st
         except ChildProcessError:
-            pass
+            break
+        if p == pid:
+            status = st
+            break
+        time.sleep(0.2)
     if a.transcript:
         with open(a.transcript, 'w') as f:
             f.write(clean(raw))
@@ -130,7 +136,7 @@ def main():
         print('exit: timeout', flush=True)
         return 124
     rc = os.waitstatus_to_exitcode(status)
-    print('exit: %d' % rc, flush=True)
+    print('exit: %d after %.0f s' % (rc, time.monotonic() - t0), flush=True)
     return 0
 
 
