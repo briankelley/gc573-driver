@@ -37,7 +37,7 @@
 #                queued, gc573 signed with it; the note says the enrollment
 #                is queued and names /usr/share/gc573/install.sh
 #   sb-enroll    a reboot (card-idle.sh first); the MOK manager driven
-#                with virsh send-key (a key, Enroll MOK, Continue, Yes, the
+#                with virsh send-key (Enroll MOK, Continue, Yes, the
 #                password, Reboot); after the boot the key is enrolled and
 #                gc573 is not loaded (its first probe waits for install.sh)
 #   sb-take      /usr/share/gc573/install.sh: gc573 loads, takes the card,
@@ -47,8 +47,11 @@
 #   sb-remove    the package removed and purged: nothing of gc573 left, no
 #                warning in the kernel log (the MOK stays enrolled: DKMS
 #                signs every module with it)
-#   sb-cleanup   the debconf answers cleared; the VM powered off once
-#                card-idle.sh says so
+#   sb-cleanup   the debconf answers cleared; an enrollment still queued
+#                revoked and the MOK manager's timeout set back to 10 s (a
+#                queued key, with update-secureboot-policy's timeout of -1,
+#                holds the next boot in the MOK manager until a key is
+#                pressed); the VM powered off once card-idle.sh says so
 # --tty-only, --preseed-only: sb-prepare, that step, sb-remove, sb-cleanup.
 # The password is a test VM's, not a secret. The MOK manager's screens are
 # kept (not committed) for a failed sb-enroll.
@@ -151,7 +154,15 @@ echo "date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')  ref: $REF ($sha)"
 if [ "$("${SUDO[@]}" virsh domstate "$VM")" != running ]; then
 	"${SUDO[@]}" virsh start "$VM" > /dev/null
 fi
-for _ in $(seq 60); do vm true 2> /dev/null && break; sleep 4; done
+up=no
+for _ in $(seq 40); do vm true 2> /dev/null && { up=yes; break; }; sleep 4; done
+if [ $up = no ]; then
+	# held in the MOK manager by a key an earlier run left queued: its
+	# first entry, Continue boot (sb-prepare revokes the request)
+	echo "  no ssh after 160 s: Enter at the MOK manager (Continue boot)"
+	key KEY_ENTER
+	for _ in $(seq 40); do vm true 2> /dev/null && break; sleep 4; done
+fi
 "$root/tools/vms/card.sh" "$VM" | sed 's/^/  /'
 sleep 3
 echo "vm: $(vm '. /etc/os-release; echo "$PRETTY_NAME, kernel $(uname -r), $(dkms --version), $(dpkg-query -W -f="shim-signed \${Version}" shim-signed)"'); $(vm 'mokutil --sb-state'); lockdown: $(vm 'cat /sys/kernel/security/lockdown')"
@@ -268,12 +279,10 @@ ok=no m= s=
 if "$root/tools/vms/card-idle.sh" "$VM"; then
 	b0=$(vm cat /proc/sys/kernel/random/boot_id)
 	vm "sudo systemctl reboot" 2> /dev/null
-	# shim's MOK manager waits for a key (update-secureboot-policy and
-	# mokutil --import set no timeout)
+	# shim's MOK manager: with update-secureboot-policy's timeout (-1) its
+	# menu shows at once and waits (Continue boot, Enroll MOK, ...)
 	sleep 40
-	shot 1-wait
-	key KEY_ENTER
-	shot 2-menu
+	shot 1-menu
 	key KEY_DOWN
 	key KEY_ENTER
 	shot 3-enroll
@@ -351,12 +360,15 @@ fi
 
 echo "=== sb-cleanup"
 vm "sudo rm -rf $PD /tmp/pty-expect.py; for q in shim/secureboot_key shim/secureboot_key_again; do echo \"shim-signed \$q password\" | sudo debconf-set-selections; done"
+vm "sudo mokutil --revoke-import > /dev/null 2>&1; sudo mokutil --timeout 10 > /dev/null 2>&1; true"
+n=$(vm "sudo mokutil --list-new 2>/dev/null | grep -c Subject:")
+echo "  keys queued: $n"
 if "$root/tools/vms/card-idle.sh" "$VM"; then
 	vm "sudo poweroff" > /dev/null 2>&1 || true
 	for _ in $(seq 45); do [ "$("${SUDO[@]}" virsh domstate "$VM")" = "shut off" ] && break; sleep 4; done
 	st=$("${SUDO[@]}" virsh domstate "$VM")
 	echo "  $VM: $st"
-	if [ "$st" = "shut off" ]; then res sb-cleanup PASS "the card idle, $VM powered off"; else res sb-cleanup FAIL "$VM: $st"; fi
+	if [ "$st" = "shut off" ] && [ "$n" = 0 ]; then res sb-cleanup PASS "nothing queued; the card idle, $VM powered off"; else res sb-cleanup FAIL "$VM: $st; $n keys queued"; fi
 else
 	res sb-cleanup FAIL "card-idle.sh says the card is not idle: $VM left running"
 fi
