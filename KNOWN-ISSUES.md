@@ -1,4 +1,4 @@
-# Known issues (1.0)
+# Known issues (1.0.0)
 
 ## Video
 
@@ -46,6 +46,15 @@
 - **Kernels outside the tested table.** The build picks how a dead card is kept away from other drivers from the kernel's headers. On an untested kernel it may pick a weaker way without an error. `modinfo gc573 | grep dead_block` shows which, and the kernel log names it at the first dead card.
 - **Before kernel 6.16,** a kexec-jump that the driver refuses leaves device probing deferred until the next suspend and resume. This is a kernel bug, fixed in 6.16.
 - **Suspend and resume.** Sleep is refused while a capture runs. A suspend and resume with the card idle is untested on bare metal.
+
+## Install
+
+- **The packages aren't signed.** Check them against `SHA256SUMS` from the release page. `dnf` installs a local unsigned package without asking.
+- **Secure Boot needs a reboot before the first use.** DKMS signs the driver with your computer's own key, and the key has to be enrolled at a reboot first (README, *Secure Boot*). Until then the driver stays unloaded.
+  - From a software installer on Ubuntu or Mint, nothing asks for the key's password: run `sudo mokutil --import /var/lib/shim-signed/mok/MOK.der` yourself. A software installer doesn't show the package's messages either; `sudo /usr/share/gc573/install.sh` shows them again.
+  - On Fedora, AlmaLinux and RHEL the Secure Boot path is untested. DKMS signs with `/var/lib/dkms/mok.pub` there.
+- **On Fedora, AlmaLinux and RHEL, an update with the card in use finishes without the new driver taking the card.** rpm can't undo a transaction from its last step, so the update goes through and the message says to run `sudo /usr/share/gc573/install.sh` once the program is closed. On Ubuntu and Mint the update stops instead, and `sudo dpkg --configure -a` finishes it.
+- **The driver has no version in `modinfo`.** The DKMS version (`dkms status gc573`) and the package version are 1.0.0.
 
 ## Sources
 

@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.0 (1080p): draft, not tagged yet
+## 1.0.0 (1080p): draft, not tagged yet
 
 The first release: 1080p capture from the AVerMedia Live Gamer 4K (GC573) as a standard V4L2 video device and an ALSA audio device. It works with OBS and other V4L2/ALSA software, and needs no plugins.
 
@@ -23,10 +23,21 @@ The first release: 1080p capture from the AVerMedia Live Gamer 4K (GC573) as a s
   - The card's DMA is never cut off while it may be running. A card whose stop can't be confirmed is left alone until the next reboot, rather than risk a host hang.
   - System sleep (suspend or hibernate) is refused while a capture is running, while a card is in that state, or while a stop hasn't been confirmed.
 - **Install**
-  - DKMS packaging, with `tools/install.sh` and `tools/uninstall.sh`. The driver is rebuilt by itself for each new kernel.
-  - The installer never lets a crash at first load repeat at boot.
-  - The installer handles a card passed to a virtual machine through a driverctl override, with three choices: this boot only, permanently, or leave the card alone.
-  - Sound servers and alsa-state that hold the card are released for an update and started again.
+  - Packages: `gc573-dkms_1.0.0-1_all.deb` (Ubuntu 24.04 and 26.04, Linux Mint 22.x) and `gc573-dkms-1.0.0-1.noarch.rpm` (Fedora 45, AlmaLinux and RHEL 9 and 10). They depend on `dkms` and the kernel headers, and install from a terminal or a software installer. The one question is the Secure Boot key's password, below.
+  - Or from the source: `tools/install.sh` and `tools/uninstall.sh`, or a plain `make` and `insmod`. The source is `gc573-1.0.0.tar.gz`, with `SHA256SUMS` for all three files. `tools/pkg/build.sh` rebuilds them byte for byte.
+  - The driver is rebuilt by itself for each new kernel (DKMS).
+  - A crash at the first load never repeats at boot. The driver loads by itself only after it has taken the card once.
+  - A card passed to a virtual machine through a driverctl override: the script offers three choices (this boot only, permanently, or leave the card alone); the package leaves the card alone and says how to take it.
+  - Sound servers and alsa-state that hold the card are released for an update and started again. Another program that holds the card stops an update or a removal, by name.
+  - Removal puts back what the install changed, and leaves nothing of the driver.
+  - Every path updates an install of 0.1 (`tools/install.sh` before this release).
+  - Secure Boot: DKMS signs the driver with the computer's own key, which has to be enrolled at a reboot. On Ubuntu and Mint, an install at a terminal asks for a password and queues the key; elsewhere the message gives the `mokutil` command (README, *Secure Boot*).
+
+### Since 0.1
+
+0.1 is `tools/install.sh` from the repository before this release. Fixed since:
+- `install.sh` now writes its crash records to disk before the first load. Before, a crash in that first load within a few seconds could boot without the no-autoload entry, and the crash would repeat at every boot.
+- On Ubuntu and Mint with Secure Boot on and no DKMS key yet, an install at a terminal waited for an answer to a question it never showed. It now asks for the key's password on the terminal.
 
 ### Tested
 
