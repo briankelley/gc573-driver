@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# gc573-dkms postinst (tools/pkg/deb/postinst; tools/pkg/build.sh fills in
+# the version).
+# configure: the package's copy of tools/install.sh, run with
+# --from-package, builds gc573 with DKMS for every kernel with headers and
+# takes the card as install.sh does without a terminal and without --yes.
+# With a persistent driverctl override it leaves the card alone and says
+# how to take it. Its refusals (a program has the card open; the driver
+# keeps a card until reboot) fail the configuration, and
+# "sudo dpkg --configure -a" tries again.
+# abort-upgrade: this version's prerm took it out of DKMS for an upgrade
+# that then failed: it goes back in.
+set -e
+
+case "$1" in
+configure)
+	/usr/share/gc573/install.sh --from-package
+	;;
+abort-upgrade)
+	if ! dkms status -m gc573 -v #VERSION# 2> /dev/null | grep -q ': installed'; then
+		/usr/share/gc573/install.sh --from-package
+	fi
+	;;
+abort-remove | abort-deconfigure) ;;
+*)
+	echo "postinst called with unknown argument '$1'" >&2
+	exit 1
+	;;
+esac
+exit 0

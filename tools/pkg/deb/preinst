@@ -1,0 +1,22 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# gc573-dkms preinst (tools/pkg/deb/preinst; tools/pkg/build.sh puts the
+# checks in): an install or an upgrade is refused, before anything is
+# unpacked, while the driver keeps a card dead until reboot or while an
+# unbind of the card has not finished (tools/pkg/precheck.sh).
+set -euo pipefail
+export LC_ALL=C
+
+#CHECKS#
+
+case ${1:-} in
+install | upgrade)
+	gc573_precheck || exit 1
+	;;
+abort-upgrade) ;;
+*)
+	echo "preinst called with unknown argument '${1:-}'" >&2
+	exit 1
+	;;
+esac
+exit 0

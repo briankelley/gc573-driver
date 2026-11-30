@@ -1,0 +1,43 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# gc573-dkms prerm (tools/pkg/deb/prerm; tools/pkg/build.sh puts the checks
+# and the version in).
+# remove, deconfigure: the package's copy of tools/uninstall.sh, run with
+# --from-package: gc573 lets go of the card and is unloaded, the binding
+# install.sh made is undone (an override removed for good is put back
+# without a question), and gc573 leaves DKMS. It refuses, and with it the
+# removal, where uninstall.sh without --yes refuses: a program has the card
+# open, the driver keeps a card dead until reboot, an unbind has not
+# finished.
+# upgrade: the preinst's checks first (a refusal keeps this version as it
+# is); then this version leaves DKMS while its tree is still here, since
+# dkms cannot remove a version whose source has gone. gc573 stays loaded
+# with the card, and the new version's postinst takes the card from it.
+# failed-upgrade (the old version's prerm failed): the same checks, then
+# that version leaves DKMS.
+set -euo pipefail
+export LC_ALL=C
+
+#CHECKS#
+
+case ${1:-} in
+remove | deconfigure)
+	/usr/share/gc573/uninstall.sh --from-package
+	;;
+upgrade)
+	gc573_precheck || exit 1
+	dkms remove -m gc573 -v #VERSION# --all > /dev/null 2>&1 || true
+	;;
+failed-upgrade)
+	gc573_precheck || exit 1
+	old=${2:-}
+	old=${old#*:}
+	old=${old%-*}
+	[ -z "$old" ] || dkms remove -m gc573 -v "$old" --all > /dev/null 2>&1 || true
+	;;
+*)
+	echo "prerm called with unknown argument '${1:-}'" >&2
+	exit 1
+	;;
+esac
+exit 0
