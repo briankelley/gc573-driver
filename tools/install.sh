@@ -150,6 +150,13 @@ for t in make gcc; do
 		die "$t is not installed (needed to build kernel modules): install your distribution's build tools (deb: build-essential; rpm: gcc make)"
 done
 
+# A file that a crash must find: on disk before the script goes on (sync
+# -f: its whole file system, so the directory entry too). Without that, a
+# crash in the probe that follows, within the file system's commit
+# interval (ext4 5 s; XFS and Btrfs 30 s), would leave no file at the next
+# boot. $1: the file
+durable() { sync -f "$1" 2> /dev/null || sync; }
+
 # gc573 kept from loading by its alias (so at boot); $1: why
 noload_on() {
 	[ -f "$NOLOAD" ] && return 0
@@ -160,6 +167,7 @@ noload_on() {
 	# file once gc573 is to take the card at every boot; uninstall.sh too.
 	blacklist $NAME
 	EOF
+	durable "$NOLOAD"
 }
 noload_off() { rm -f "$NOLOAD"; }
 
@@ -329,7 +337,11 @@ card_up() {
 	say "the card is up: video /dev/${v:-?}, ALSA card ${a:-?}"
 }
 
-record() { mkdir -p "$STATE_DIR"; printf 'bind %s %s %s\n' "$1" "$bdf" "$persistent" > "$STATE"; }
+record() {
+	mkdir -p "$STATE_DIR"
+	printf 'bind %s %s %s\n' "$1" "$bdf" "$persistent" > "$STATE"
+	durable "$STATE"
+}
 
 # After a load that did not take the card: gc573 left it as it is until
 # reboot (gc573_dead_check). An update from an older gc573 meets this once:
