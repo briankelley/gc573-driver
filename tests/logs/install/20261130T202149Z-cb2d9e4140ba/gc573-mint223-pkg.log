@@ -1,0 +1,569 @@
+# the gc573-dkms package with the card, gc573-mint223
+date: 2026-11-30 20:21:49 UTC  ref: cb2d9e4 (cb2d9e4140ba)  0.1: 146e359
+  card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  card now in: gc573-mint223
+vm: Linux Mint 22.3, kernel 6.14.0-37-generic
+card: 0000:07:00.0; packages: deb
+dkms: dkms-3.0.11, framework.conf: modprobe_on_install not set
+kernels with headers: 6.14.0-37-generic 6.17.0-14-generic 
+package: gc573-dkms_1.0.0-1_all.deb sha256 14bcc119c9488515fe380e0c95c0e7d5013b39a582467ae1912cd3f8ec92231b
+=== prepare
+  no gc573 in DKMS
+  done
+  Processing triggers for man-db (2.12.0-4build2) ...
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+RESULT	prepare	PASS	nothing of gc573 installed or loaded, the card on no driver, no override; driverctl installed
+=== durable
+  === durable-noload
+    building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+    installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+    also installed for kernel 6.17.0-14-generic
+    card: 0000:07:00.0, driver now: none
+    modprobe gc573 failed: modprobe: ERROR: ../libkmod/libkmod-module.c:1084 command_do() Error running install command '/var/tmp/gc573-durable/hook.sh' for module gc573: retcode 1
+    modprobe: ERROR: could not insert 'gc573': Invalid argument
+    gc573 does not load by itself until it has taken the card once: run this again after fixing that (/etc/modprobe.d/gc573-no-autoload.conf)
+    at the probe the disk held: copy:yes noload:yes state:none probe:yes (install.sh exit 1)
+    uninstall: removing gc573 1.0.0 from DKMS (all kernels)
+    uninstall: done
+  === durable-permanent
+    building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+    installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+    also installed for kernel 6.17.0-14-generic
+    card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+    
+    A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+    This is how the card is passed to a virtual machine (VFIO).
+    override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+    uninstall.sh offers to put it back.
+    modprobe gc573 failed: modprobe: ERROR: ../libkmod/libkmod-module.c:1084 command_do() Error running install command '/var/tmp/gc573-durable/hook.sh' for module gc573: retcode 1
+    modprobe: ERROR: could not insert 'gc573': Invalid argument
+    gc573 does not load by itself until it has taken the card once: run this again after fixing that (/etc/modprobe.d/gc573-no-autoload.conf)
+    at the probe the disk held: copy:yes noload:yes state:bind permanent 0000:07:00.0 vfio-pci probe:yes (install.sh exit 1)
+    uninstall: 
+    uninstall: install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+    uninstall: override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+    uninstall: removing gc573 1.0.0 from DKMS (all kernels)
+    uninstall: done
+    override after the uninstall: vfio-pci
+RESULT	durable-noload	PASS	at the probe the disk held the no-autoload entry and the probe record: copy:yes noload:yes state:none probe:yes
+RESULT	durable-permanent	PASS	at the probe the disk held the override's record and the no-autoload entry: copy:yes noload:yes state:bind permanent 0000:07:00.0 vfio-pci probe:yes
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+=== fresh
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following NEW packages will be installed:
+    gc573-dkms
+  0 upgraded, 1 newly installed, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 523 kB of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Selecting previously unselected package gc573-dkms.
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+RESULT	fresh	PASS	installed (exit 0), built for 2 of 2 kernels with headers; install.sh's probe took the card (the card is up: video /dev/video0, ALSA card GC573), autoload on after it
+RESULT	noload-dkms	PASS	the package's DKMS install loaded no gc573 (driver now: none; modprobe_on_install not set): the one probe was install.sh's, with the no-autoload entry in place
+=== stream
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	stream	PASS	input locked at 1920x1080; 30 frames streamed
+=== reboot
+card-idle: 0000:07:00.0: gc573 has it: its shutdown, teardown and remove stop the DMA, confirmed, before bus mastering goes off: safe
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	reboot	PASS	gc573 loaded by its alias at boot and has the card; input locked at 1920x1080; 30 frames streamed
+=== reinstall
+  holders: 930 wireplumber ; alsa-state: inactive 0
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  0 upgraded, 0 newly installed, 1 reinstalled, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 0 B of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) over (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii; alsa-state: inactive 0
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	reinstall	PASS	the package again (exit 0): the card taken from the loaded gc573 (held by 930 wireplumber : taking the card from gc573 (open now by wireplumber (pid 930)) ), rebuilt and reloaded; it streams
+=== holder
+  holders: 930 wireplumber 4816 sleep 
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  the card is in use by sleep (pid 4816): close it and run the removal again (sudo apt remove gc573-dkms)
+  uninstall.sh: nothing was changed
+  dpkg: error processing package gc573-dkms (--remove):
+   installed gc573-dkms package pre-removal script subprocess returned error exit status 1
+  dpkg: too many errors, stopping
+  Errors were encountered while processing:
+   gc573-dkms
+  Processing was halted because there were too many errors.
+  E: Sub-process /usr/bin/dpkg returned an error code (1)
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  0 upgraded, 0 newly installed, 1 reinstalled, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 0 B of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) over (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: gc573
+  the card is in use by sleep (pid 4816): close it and run: sudo dpkg --configure -a
+  the older gc573 keeps the card: the new one takes over after a reboot, or once the card is free and you run: sudo dpkg --configure -a
+  dpkg: error processing package gc573-dkms (--configure):
+   installed gc573-dkms package post-installation script subprocess returned error exit status 1
+  Errors were encountered while processing:
+   gc573-dkms
+  E: Sub-process /usr/bin/dpkg returned an error code (1)
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: iF
+  Setting up gc573-dkms (1.0.0-1) ...
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+RESULT	holder	PASS	sleep (pid 4816) with /dev/video0 open: the reinstall refused (exit 100) and the removal refused (exit 100), both naming it; the card stayed with gc573, the package installed; once sleep ended, 'DEBIAN_FRONTEND=noninteractive dpkg --configure -a' took the card
+=== source-refused
+  install.sh: the gc573-dkms package is installed, and this would replace its files. Use the package's own copy (sudo /usr/share/gc573/install.sh), or remove the package first (sudo apt remove gc573-dkms); nothing was changed
+  uninstall.sh: the gc573-dkms package is installed: remove it instead (sudo apt remove gc573-dkms); this would remove its files from under it. Nothing was changed
+  uninstall.sh: this is the gc573-dkms package's copy: remove the package instead (sudo apt remove gc573-dkms), which runs it; nothing was changed
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+RESULT	source-refused	PASS	tools/install.sh and tools/uninstall.sh from a source tree, and /usr/share/gc573/uninstall.sh by hand, refused (exit 1) and named the package's removal; nothing changed
+=== remove
+  holders: 930 wireplumber 
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  unloaded gc573
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: rc
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms*
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 0 B of additional disk space will be used.
+  Purging configuration files for gc573-dkms (1.0.0-1) ...
+  left: ''
+RESULT	remove	PASS	removed (exit 0) and purged: gc573 unloaded (taking the card from gc573 (open now by wireplumber (pid 930)) ), the card on no driver, nothing left in DKMS, /lib/modules, /usr/src, /usr/share/gc573, modprobe.d, /var/lib, the package database
+=== pkcon
+  pkcon -y --noninteractive install-local /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb
+               gc573-dkms-1.0.0-1.all (+manual:local)
+               gc573-dkms-1.0.0-1.all (+manual:local)
+  Installed    gc573-dkms-1.0.0-1.all (+manual:local)
+               gc573-dkms-1.0.0-1.all (+manual:local)
+  Installed    gc573-dkms-1.0.0-1.all (+manual:local)
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: rc; left: 'package rc'
+RESULT	pkcon	PASS	through PackageKit (pkcon -y --noninteractive install-local /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb; a software installer's backend): installed, the card taken; removed, the card let go; nothing left after the purge
+=== upgrade-0.1
+  building gc573 0.1 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/0.1, 6.14.0-37-generic, x86_64: installed gc573/0.1, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following NEW packages will be installed:
+    gc573-dkms
+  0 upgraded, 1 newly installed, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 523 kB of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Selecting previously unselected package gc573-dkms.
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  removing the installed gc573 0.1 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  unloaded gc573
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  left: ''
+RESULT	upgrade-0.1	PASS	0.1's install.sh had the card; the package over it: 0.1 gone from DKMS and /usr/src, the card taken from 0.1's gc573 and given to 1.0.0's; it streams; the removal left nothing
+=== install-0.1
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/0.1, 6.14.0-37-generic, x86_64: installed gc573/0.1, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  removing the installed gc573 0.1 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  lock: 1920x1080; capture: BT timings set rc=0 
+  taking the card from gc573 (open now by wireplumber (pid 930))
+  unloaded gc573
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  left: ''
+RESULT	install-0.1	PASS	0.1's install.sh, then tools/install.sh 1.0.0 over it: 0.1 gone from DKMS and /usr/src, 1.0.0's gc573 has the card, it streams; tools/uninstall.sh left nothing
+=== override
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following NEW packages will be installed:
+    gc573-dkms
+  0 upgraded, 1 newly installed, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 523 kB of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Selecting previously unselected package gc573-dkms.
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  (the package leaves a card that a driverctl override keeps for another driver alone)
+  the card stays with vfio-pci. gc573 is installed, and does not load by itself while the override is saved. To use the card with gc573:
+    for this boot (a reboot undoes it): sudo /usr/share/gc573/install.sh --this-boot
+    for good: sudo /usr/share/gc573/install.sh --permanent
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: yes state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: yes state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+  kernel log lines from gc573 since the boot: 0
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 has the card for this boot. A reboot gives it back to vfio-pci: the override stays saved.
+  To switch for good: sudo /usr/share/gc573/install.sh --permanent. Removing the package (sudo apt remove gc573-dkms) gives the card back at once.
+  driver: gc573 override: gc573 persisted: vfio-pci loaded: yes noload: yes state: bind this-boot 0000:07:00.0 vfio-pci probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 916))
+  unloaded gc573
+  the saved override is loaded again: 0000:07:00.0 -> vfio-pci (bound now: no driver; vfio-pci takes it when a virtual machine starts with it or at the next boot)
+  removing gc573 1.0.0 from DKMS (all kernels)
+  removed /etc/modprobe.d/gc573-no-autoload.conf
+  done
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: rc
+  left: ''
+RESULT	override	PASS	override saved: the package left the card alone and named install.sh --this-boot and --permanent; after a reboot gc573 not loaded, never probed; install.sh --this-boot: gc573 had the card, it streamed; the removal loaded the override again, nothing left
+=== override-permanent
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following NEW packages will be installed:
+    gc573-dkms
+  0 upgraded, 1 newly installed, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 523 kB of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Selecting previously unselected package gc573-dkms.
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  (the package leaves a card that a driverctl override keeps for another driver alone)
+  the card stays with vfio-pci. gc573 is installed, and does not load by itself while the override is saved. To use the card with gc573:
+    for this boot (a reboot undoes it): sudo /usr/share/gc573/install.sh --this-boot
+    for good: sudo /usr/share/gc573/install.sh --permanent
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+  Removing the package (sudo apt remove gc573-dkms) puts it back.
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state: bind permanent 0000:07:00.0 vfio-pci probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 916))
+  unloaded gc573
+  
+  install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+  override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: rc
+  left: ''
+RESULT	override-permanent	PASS	the package left the card alone; install.sh --permanent --yes removed the override and recorded it; the removal put it back without a question, nothing left
+=== override-0.1
+  building gc573 0.1 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none, driver_override: vfio-pci
+  A persistent driverctl override gives the card (0000:07:00.0) to vfio-pci.
+  This is how the card is passed to a virtual machine (VFIO).
+  override removed. To give the card back to vfio-pci (and virtual machines): sudo driverctl set-override 0000:07:00.0 vfio-pci
+  uninstall.sh offers to put it back.
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state: bind permanent 0000:07:00.0 vfio-pci probe: no dkms: gc573/0.1, 6.14.0-37-generic, x86_64: installed gc573/0.1, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: none
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following NEW packages will be installed:
+    gc573-dkms
+  0 upgraded, 1 newly installed, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 523 kB of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Selecting previously unselected package gc573-dkms.
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  Unpacking gc573-dkms (1.0.0-1) ...
+  Setting up gc573-dkms (1.0.0-1) ...
+  removing the installed gc573 0.1 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: gc573
+  taking the card from gc573 (open now by wireplumber (pid 916))
+  reloading gc573
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state: bind permanent 0000:07:00.0 vfio-pci probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 916))
+  unloaded gc573
+  
+  install.sh removed a driverctl override that bound 0000:07:00.0 to vfio-pci.
+  override restored: 0000:07:00.0 -> vfio-pci (the card is bound to no driver now; vfio-pci takes it at the next boot or when a virtual machine starts with it)
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  driver:  override: vfio-pci persisted: vfio-pci loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: rc
+  left: ''
+RESULT	override-0.1	PASS	0.1's install.sh --permanent --yes removed the override and recorded it; the package over it kept the record, 1.0.0's gc573 took the card; the removal put the override back, nothing left
+=== probe-record
+  the package's install.sh in its probe: pid 15760
+  Killed
+  dpkg: error processing package gc573-dkms (--configure):
+   installed gc573-dkms package post-installation script subprocess returned error exit status 137
+  Errors were encountered while processing:
+   gc573-dkms
+  E: Sub-process /usr/bin/dpkg returned an error code (1)
+  driver:  override: (null) persisted:  loaded: no noload: yes state:  probe: yes dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: iF
+card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  after the reboot: driver:  override: (null) persisted:  loaded: no noload: yes state:  probe: yes dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: iF
+  Setting up gc573-dkms (1.0.0-1) ...
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none
+  an earlier start of gc573 on the card did not end (2026-11-30 20:27:13 UTC gc573 1.0.0 pid 15760): the system went down or was reset during it. So the package does not start gc573 on the card again, and gc573 does not load by itself. To try again: sudo /usr/share/gc573/install.sh
+  driver:  override: (null) persisted:  loaded: no noload: yes state:  probe: yes dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+  removing the installed gc573 1.0.0 from DKMS
+  building gc573 1.0.0 for 6.14.0-37-generic with DKMS (this takes a minute)
+  installed: /lib/modules/6.14.0-37-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 6.17.0-14-generic
+  card: 0000:07:00.0, driver now: none
+  the card is up: video /dev/video0, ALSA card GC573
+  gc573 loads by itself from now on whenever the card is present
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  lock: 1920x1080; capture: BT timings set rc=0 
+RESULT	probe-record	PASS	install.sh killed in a probe that did not end: after a reboot gc573 not loaded, the record there; 'DEBIAN_FRONTEND=noninteractive dpkg --configure -a' ran the package's script again: it left the card alone and said why; /usr/share/gc573/install.sh by hand took the card, it streams
+=== dead
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 907))
+  0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot before using the card again; nothing else was changed
+  uninstall.sh: reboot first, then run the removal again (sudo apt remove gc573-dkms)
+  dpkg: error processing package gc573-dkms (--remove):
+   installed gc573-dkms package pre-removal script subprocess returned error exit status 1
+  dpkg: too many errors, stopping
+  Errors were encountered while processing:
+   gc573-dkms
+  Processing was halted because there were too many errors.
+  E: Sub-process /usr/bin/dpkg returned an error code (1)
+  dead_cards: 0000:07:00.0 ; driver:  override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  0 upgraded, 0 newly installed, 1 reinstalled, 0 to remove and 552 not upgraded.
+  Need to get 0 B/119 kB of archives.
+  After this operation, 0 B of additional disk space will be used.
+  Get:1 /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb gc573-dkms all 1.0.0-1 [119 kB]
+  Preparing to unpack .../gc573-dkms_1.0.0-1_all.deb ...
+  gc573-dkms: 0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot first, then try again; nothing was changed
+  dpkg: warning: old gc573-dkms package pre-removal script subprocess returned error exit status 1
+  dpkg: trying script from the new package instead ...
+  gc573-dkms: 0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot first, then try again; nothing was changed
+  dpkg: error processing archive /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb (--unpack):
+   new gc573-dkms package pre-removal script subprocess returned error exit status 1
+  Errors were encountered while processing:
+   /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb
+  E: Sub-process /usr/bin/dpkg returned an error code (1)
+  driver:  override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  uninstall.sh: 0000:07:00.0: left as it is until reboot (dead_cards): gc573 could not confirm that the card's DMA stopped, or found its bus mastering turned off after a bring-up (after a kexec, a write to the card's sysfs enable file, or an older gc573 letting go of the card; sudo dmesg | grep gc573 says which). Reboot first, then run the removal again (sudo apt remove gc573-dkms); nothing was changed
+  dpkg: error processing package gc573-dkms (--remove):
+   installed gc573-dkms package pre-removal script subprocess returned error exit status 1
+  dpkg: too many errors, stopping
+  Errors were encountered while processing:
+   gc573-dkms
+  Processing was halted because there were too many errors.
+  E: Sub-process /usr/bin/dpkg returned an error code (1)
+  driver:  override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video:  alsa: 
+ pkg: ii
+card-idle: 0000:07:00.0: gc573 left it dead by a test parameter (kernel log), and BAR0 reads idle (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  after the reboot: driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 6.14.0-37-generic, x86_64: installed gc573/1.0.0, 6.17.0-14-generic, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Reading package lists...
+  Building dependency tree...
+  Reading state information...
+  The following packages will be REMOVED:
+    gc573-dkms
+  0 upgraded, 0 newly installed, 1 to remove and 552 not upgraded.
+  After this operation, 523 kB disk space will be freed.
+  Removing gc573-dkms (1.0.0-1) ...
+  taking the card from gc573 (open now by wireplumber (pid 929))
+  unloaded gc573
+  removing gc573 1.0.0 from DKMS (all kernels)
+  done
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+RESULT	dead	PASS	a teardown stop counted as failed (exp_stop_fault=4) in the removal's unbind: the removal refused (Reboot first), the package still installed; a reinstall refused before anything was unpacked, the removal again refused at once; after a reboot the removal left nothing
+=== cleanup
+  Processing triggers for man-db (2.12.0-4build2) ...
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+RESULT	cleanup	PASS	driverctl removed; nothing of gc573 left
