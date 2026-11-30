@@ -28,7 +28,8 @@
 #   sb-preseed   apt-get install without a terminal, the password preseeded
 #                in debconf (an automated install): exit 0; the key queued,
 #                gc573 signed with it; the note says the enrollment is
-#                queued. Then purged and reset as above
+#                queued. Then purged and reset as above (not with
+#                --preseed-only: sb-remove removes it)
 #   sb-tty       apt-get install at a terminal (a pty of its own, TERM=xterm,
 #                debconf's own frontend, tests/pty-expect.py): debconf's
 #                Secure Boot screens show on that terminal (the explanation,
@@ -233,7 +234,8 @@ if [ $rc = 0 ] && has 'already in the enrollment request' "$m" && [ "$g" = "$hos
 else
 	res sb-preseed FAIL "exit $rc; MOK '$m'; signer '$g'; note: $(grep -o 'Secure Boot is on.*' <<< "$o" | head -1); $s"
 fi
-reset_all
+# sb-tty next starts from nothing; --preseed-only goes on to sb-remove
+[ -n "$only" ] || reset_all
 fi
 
 if [ -z "$only" ] || [ "$only" = tty ]; then
