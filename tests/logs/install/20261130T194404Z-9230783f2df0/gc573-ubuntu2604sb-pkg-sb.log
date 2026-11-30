@@ -1,0 +1,38 @@
+# the .deb under Secure Boot with the card, gc573-ubuntu2604sb
+date: 2026-11-30 19:44:04 UTC  ref: 9230783 (9230783f2df0)
+  card now in: gc573-ubuntu2604sb
+vm: Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic, dkms-3.2.2, shim-signed 1.59+15.8-0ubuntu2; SecureBoot enabled; lockdown: none [integrity] confidentiality
+card: 0000:07:00.0
+  build: ref 9230783 = 9230783f2df0adf345c6381460b6d9f508c39664, version 1.0.0-1, SOURCE_DATE_EPOCH 1796066394 (2026-11-30 19:19:54 UTC)
+package: gc573-dkms_1.0.0-1_all.deb sha256 a8c5ddb9618a5adf2cb0909393f527967a7bbcdb7b972e30f22fedb1a27af287
+=== sb-prepare
+  driver:  loaded: no noload: no probe: no dkms:  video:  pkg: ; MOK: no MOK; queued: 0; pkcon: 
+RESULT	sb-prepare	PASS	Secure Boot on; nothing of gc573 installed, the card on no driver; no MOK, nothing queued
+=== sb-preseed
+    libflashrom1 libftdi1-2 libjcat1 libjson-glib-1.0-0 libjson-glib-1.0-common
+  Use 'sudo apt autoremove' to remove them.
+  Setting up gc573-dkms (1.0.0-1) ...
+  building gc573 1.0.0 for 7.0.0-44-generic with DKMS (this takes a minute)
+  installed: /lib/modules/7.0.0-44-generic/updates/dkms/gc573.ko.zst
+  also installed for kernel 7.0.0-43-generic
+  card: 0000:07:00.0, driver now: none
+  modprobe gc573 failed: modprobe: ERROR: could not insert 'gc573': Key was rejected by service
+  Nothing to do.
+  Secure Boot is on, and the kernel loads only modules signed with an enrolled key. Enroll the key DKMS signs with: sudo mokutil --import /var/lib/shim-signed/mok/MOK.der, reboot, and confirm the key in the blue MOK manager screen. Then: sudo /usr/share/gc573/install.sh
+  No user sessions are running outdated binaries.
+  No VM guests are running outdated hypervisor (qemu) binaries on this host.
+  driver:  loaded: no noload: yes probe: no dkms: gc573/1.0.0, 7.0.0-43-generic, x86_64: installed gc573/1.0.0, 7.0.0-44-generic, x86_64: installed  video:  pkg: ii; MOK: /var/lib/shim-signed/mok/MOK.der is already in the enrollment request; signer: gc573-ubuntu2604sb Secure Boot Module Signature key
+RESULT	sb-preseed	FAIL	exit 0; MOK '/var/lib/shim-signed/mok/MOK.der is already in the enrollment request'; signer 'gc573-ubuntu2604sb Secure Boot Module Signature key'; note: Secure Boot is on, and the kernel loads only modules signed with an enrolled key. Enroll the key DKMS signs with: sudo mokutil --import /var/lib/shim-signed/mok/MOK.der, reboot, and confirm the key in the blue MOK manager screen. Then: sudo /usr/share/gc573/install.sh; driver:  loaded: no noload: yes probe: no dkms: gc573/1.0.0, 7.0.0-43-generic, x86_64: installed gc573/1.0.0, 7.0.0-44-generic, x86_64: installed  video:  pkg: ii
+=== sb-remove
+    libflashrom1 libftdi1-2 libjcat1 libjson-glib-1.0-0 libjson-glib-1.0-common
+  Use 'sudo apt autoremove' to remove them.
+  Removing gc573-dkms (1.0.0-1) ...
+  removing gc573 1.0.0 from DKMS (all kernels)
+  removed /etc/modprobe.d/gc573-no-autoload.conf
+  done
+  driver:  loaded: no noload: no probe: no dkms:  video:  pkg: ; left: ''; MOK: /var/lib/shim-signed/mok/MOK.der is already in the enrollment request; kernel log warnings since boot: 0
+RESULT	sb-remove	PASS	removed and purged: nothing of gc573 left, the card on no driver, no warning in the kernel log; the MOK stays (/var/lib/shim-signed/mok/MOK.der is already in the enrollment request)
+=== sb-cleanup
+card-idle: 0000:07:00.0: bus mastering off (PCI_COMMAND 0000): safe
+  gc573-ubuntu2604sb: shut off
+RESULT	sb-cleanup	PASS	the card idle, gc573-ubuntu2604sb powered off
