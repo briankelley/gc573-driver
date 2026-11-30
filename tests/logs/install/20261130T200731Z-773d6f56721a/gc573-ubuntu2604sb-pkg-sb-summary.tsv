@@ -1,0 +1,11 @@
+gc573-ubuntu2604sb	sb-prepare	PASS	Secure Boot on; nothing of gc573 installed, the card on no driver; no MOK, nothing queued
+gc573-ubuntu2604sb	sb-pkcon	PASS	installed through PackageKit (pkgcli -y install /var/tmp/gc573-pkg/gc573-dkms_1.0.0-1_all.deb, exit 0); DKMS made the key and signed gc573 with it (gc573-ubuntu2604sb Secure Boot Module Signature key); debconf could not ask, so the key is not queued (/var/lib/shim-signed/mok/MOK.der is not enrolled); gc573 not loaded, the no-autoload entry on
+gc573-ubuntu2604sb	sb-note	PASS	install.sh by hand: the load refused (exit 1), and the note names sudo mokutil --import /var/lib/shim-signed/mok/MOK.der, then /usr/share/gc573/install.sh
+gc573-ubuntu2604sb	sb-import	PASS	the note's command queued the key (/var/lib/shim-signed/mok/MOK.der is already in the enrollment request)
+gc573-ubuntu2604sb	sb-preseed	PASS	without a terminal, the password preseeded: exit 0; DKMS signed gc573 with the new key (gc573-ubuntu2604sb Secure Boot Module Signature key), the key queued; the note says so and names /usr/share/gc573/install.sh; gc573 not loaded, the no-autoload entry on
+gc573-ubuntu2604sb	sb-tty	PASS	at a terminal: debconf's Secure Boot screens showed there and were answered; exit 0; DKMS signed gc573 with the new key (gc573-ubuntu2604sb Secure Boot Module Signature key), the key queued; the note says so and names /usr/share/gc573/install.sh; gc573 not loaded, the no-autoload entry on
+gc573-ubuntu2604sb	sb-enroll	PASS	rebooted; the MOK manager, driven by key presses, enrolled the key (/var/lib/shim-signed/mok/MOK.der is already enrolled); gc573 not loaded at boot (its first probe waits for install.sh)
+gc573-ubuntu2604sb	sb-take	PASS	install.sh: gc573, signed with the enrolled key, loaded and took the card, autoload on; the input locked at 1920x1080, 30 frames streamed
+gc573-ubuntu2604sb	sb-reboot	PASS	after a reboot gc573 loaded by its alias under Secure Boot and has the card; the input locked at 1920x1080, 30 frames streamed
+gc573-ubuntu2604sb	sb-remove	PASS	removed and purged: nothing of gc573 left, the card on no driver, no warning in the kernel log; the MOK stays (/var/lib/shim-signed/mok/MOK.der is already enrolled)
+gc573-ubuntu2604sb	sb-cleanup	PASS	nothing queued; the card idle, gc573-ubuntu2604sb powered off
