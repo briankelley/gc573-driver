@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# A plain DKMS package's postinst, as dh_dkms's makes it in essence: the
+# negative control of tools/vms/pkg-test.sh --control (built by
+# tools/pkg/build.sh with GC573_PKG_CONTROL=tests/pkg-control). Never
+# released: it has none of install.sh's safety.
+set -e
+case "$1" in
+configure)
+	dkms add -m gc573 -v #VERSION# > /dev/null 2>&1 || true
+	dkms build -m gc573 -v #VERSION#
+	dkms install -m gc573 -v #VERSION#
+	;;
+esac
+exit 0
