@@ -34,7 +34,8 @@
 #   sb-tty       apt-get install at a terminal (a pty of its own, TERM=xterm,
 #                debconf's own frontend, tests/pty-expect.py): debconf's
 #                Secure Boot screens show on that terminal (the explanation,
-#                the password, again) and are answered; exit 0; the key
+#                the password, again: Tab to the note's Ok, Enter; the
+#                password, Enter; again) and are answered; exit 0; the key
 #                queued, gc573 signed with it; the note says the enrollment
 #                is queued and names /usr/share/gc573/install.sh
 #   sb-enroll    a reboot (card-idle.sh first); the MOK manager driven
@@ -48,7 +49,7 @@
 #   sb-remove    the package removed and purged: nothing of gc573 left, no
 #                warning in the kernel log (the MOK stays enrolled: DKMS
 #                signs every module with it)
-#   sb-cleanup   the debconf answers cleared; an enrollment still queued
+#   sb-cleanup   the debconf answers cleared (not seen); an enrollment still queued
 #                revoked and the MOK manager's timeout set back to 10 s (a
 #                queued key, with update-secureboot-policy's timeout of -1,
 #                holds the next boot in the MOK manager until a key is
@@ -140,13 +141,16 @@ wait_boot() {
 kwarn() { vm "sudo dmesg | grep -cE 'WARNING:|BUG:|Oops|Call Trace'"; }
 PD=/var/tmp/gc573-pkg
 APT="sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get"
-# nothing of gc573, no MOK, nothing queued, no debconf answers
+# nothing of gc573, no MOK, nothing queued, no debconf answers, and the
+# password questions not seen (a preseeded answer, even an empty one,
+# marks them seen, and debconf then skips them: update-secureboot-policy
+# says "Running in non-interactive mode, doing nothing")
 reset_all() {
 	if vm "dpkg -s gc573-dkms > /dev/null 2>&1"; then
 		vm "$APT purge -y -q gc573-dkms" 2>&1 | quiet | sed 's/^/  reset: /'
 	fi
 	vm "sudo mokutil --revoke-import > /dev/null 2>&1; sudo rm -f /var/lib/shim-signed/mok/MOK.der /var/lib/shim-signed/mok/MOK.priv
-		for q in shim/secureboot_key shim/secureboot_key_again; do echo \"shim-signed \$q password\" | sudo debconf-set-selections; done"
+		for q in shim/secureboot_key shim/secureboot_key_again; do printf 'shim-signed %s password\\nshim-signed %s seen false\\n' \$q \$q | sudo debconf-set-selections; done"
 }
 
 {
@@ -254,7 +258,7 @@ fi
 if [ -z "$only" ] || [ "$only" = tty ]; then
 echo "=== sb-tty"
 vm "python3 /tmp/pty-expect.py --timeout 900 --unblock '\\x1b' --transcript /tmp/sb-tty.txt \
-	--step 'Your system has UEFI Secure Boot' '\\r' 150 \
+	--step 'Your system has UEFI Secure Boot' '\\t\\r' 150 \
 	--step 'Enter a password for Secure Boot' '$PW\\r' 30 \
 	--step 'Enter the same password again' '$PW\\r' 30 \
 	-- sudo apt-get install -y $PD/$PF" > "$out/.pty" 2>&1
@@ -361,7 +365,7 @@ else
 fi
 
 echo "=== sb-cleanup"
-vm "sudo rm -rf $PD /tmp/pty-expect.py; for q in shim/secureboot_key shim/secureboot_key_again; do echo \"shim-signed \$q password\" | sudo debconf-set-selections; done"
+vm "sudo rm -rf $PD /tmp/pty-expect.py; for q in shim/secureboot_key shim/secureboot_key_again; do printf 'shim-signed %s password\\nshim-signed %s seen false\\n' \$q \$q | sudo debconf-set-selections; done"
 vm "sudo mokutil --revoke-import > /dev/null 2>&1; sudo mokutil --timeout 10 > /dev/null 2>&1; true"
 n=$(vm "sudo mokutil --list-new 2>/dev/null | grep -c Subject:")
 echo "  keys queued: $n"
