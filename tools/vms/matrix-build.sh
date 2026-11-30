@@ -16,9 +16,9 @@
 # Usage: tools/vms/matrix-build.sh [-r REF] [-j N] [--load] [--dkms] [VM...]
 #   default VMs: every libvirt domain gc573-* except gc573-ref (vendor driver,
 #   kernel 5.4 is outside the supported range) and gc573-dev (agent bring-up VM),
-#   gc573-build (packaging, no kernel headers) and gc573-ubuntu2604sb (Secure
-#   Boot: ubuntu2604's kernels, and it loads no unsigned module). The first two
-#   are refused even when named: both claim the card when they start.
+#   gc573-build (packaging only) and gc573-ubuntu2604sb (Secure Boot:
+#   ubuntu2604's kernels, and it loads no unsigned module). The first two are
+#   refused even when named: both claim the card when they start.
 # Needs: sudo (virsh), ssh aliases = VM names (tools/vms/create.sh, mint.sh).
 set -euo pipefail
 
