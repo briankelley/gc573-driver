@@ -280,7 +280,8 @@ fi
 vm "$UR --yes" 2>&1 | sed 's/^/  /'
 vm "sudo rmmod gc573 2>/dev/null; true"
 if [ "$fam" = deb ]; then
-	vm "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q driverctl" 2>&1 | tail -1 | sed 's/^/  /'
+	# pkcon: PackageKit's client (the pkcon step)
+	vm "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q driverctl packagekit-tools" 2>&1 | tail -1 | sed 's/^/  /'
 else
 	vm "sudo dnf install -y -q driverctl" 2>&1 | tail -1 | sed 's/^/  /'
 fi
