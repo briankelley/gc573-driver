@@ -1,0 +1,75 @@
+# the gc573-dkms package with the card, gc573-fedora45
+date: 2026-11-30 22:03:47 UTC  ref: cb2d9e4 (cb2d9e4140ba)  0.1: 146e359
+  card-idle: 0000:07:00.0: no driver has it, and BAR0 reads idle twice (DMA_RUN 0x00000000 VIP_CTRL 0x00000000): safe
+  card now in: gc573-fedora45
+vm: Fedora Linux 45 (Cloud Edition), kernel 7.3.4-300.fc45.x86_64
+card: 0000:07:00.0; packages: rpm
+dkms: dkms-3.4.4, framework.conf: modprobe_on_install="true"
+kernels with headers: 7.3.4-300.fc45.x86_64 
+  build: ref cb2d9e4 = cb2d9e4140ba2227a4da159384f8e934ffc1948e, version 1.0.0-0control, SOURCE_DATE_EPOCH 1796068380 (2026-11-30 19:53:00 UTC)
+  build: commit: cb2d9e4140ba2227a4da159384f8e934ffc1948e
+  build: version: 1.0.0-0control
+  build: SOURCE_DATE_EPOCH: 1796068380 (2026-11-30 19:53:00 UTC)
+  build: tarball: git archive --format=tar --prefix=gc573-1.0.0/ cb2d9e4140ba2227a4da159384f8e934ffc1948e | gzip -9n (gzip 1.12)
+  build: built in: Ubuntu 26.04.1 LTS
+  build: Debian 'dpkg-deb' package archive backend version 1.23.7 (amd64).
+  build: RPM version 6.0.1
+  build: gzip 1.14
+  build: xz (XZ Utils) 5.8.3
+  build: tar (GNU tar) 1.35
+  build: Lintian v2.129.0ubuntu2.2
+  build: rpmlint 2.7.0
+  build: 3f5b8531740f75c676eaa1bf77dda06cc440b1a03ece87c6d10507afef3fbee2  gc573-1.0.0.tar.gz
+  build: e667116acafc2f7ade7a50d9fd609649219d04a17d85309f50d05a8a71298002  gc573-dkms_1.0.0-0control_all.deb
+  build: 6d4f406240e5518c15f64caf5c3b80dfaccb52f49bc983fac68025a2d6d7bf2d  gc573-dkms-1.0.0-0control.noarch.rpm
+  build: artifacts: /tmp/gc573-pkgtest.51WpqL
+package: gc573-dkms-1.0.0-0control.noarch.rpm sha256 6d4f406240e5518c15f64caf5c3b80dfaccb52f49bc983fac68025a2d6d7bf2d
+=== prepare
+  no gc573 in DKMS
+  done
+  [3/3] Installing driverctl-0:0.121-3.fc 100% | 146.9 KiB/s |  43.6 KiB |  00m00s
+  /usr/sbin/driverctl: line 170: /sys/module/vfio_pci/drivers/pci:vfio-pci/remove_id: No such file or directory
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none
+RESULT	prepare	PASS	nothing of gc573 installed or loaded, the card on no driver, no override; driverctl installed
+=== noload-dkms
+  Updating and loading repositories:
+  Last metadata expiration check: 2:59:54 ago on 2026-11-30 19:04:16.
+  Repositories loaded.
+  Package     Arch   Version          Repository        Size
+  Installing:
+   gc573-dkms noarch 0:1.0.0-0control @commandline 513.3 KiB
+  Transaction Summary:
+   Installing:         1 package
+  Total size of inbound packages is 148 KiB. Need to download 0 B.
+  After this operation, 513 KiB extra will be used (install 513 KiB, remove 0 B).
+  Running transaction
+  Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+  Complete!
+  driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  kernel: [ 4622.005518] gc573 0000:07:00.0: enabling device (0000 -> 0002)
+  kernel: [ 4622.006570] gc573 0000:07:00.0: probe entry: bus mastering off, RESET 0x00000001, GPIO 0x0001f850, VERSION 20200811, DMA_RUN 0x00000000, VIP_CTRL 0x00000000: brought up: bus mastering off, RESET as after a device reset, idle
+  kernel: [ 4622.103619] gc573 0000:07:00.0: using MSI, irq 59
+RESULT	noload-dkms	FAIL	a plain DKMS package's install (exit 0): dkms loaded gc573 (modprobe_on_install="true") and it probed the card with no no-autoload entry ([ 4622.005518] gc573 0000:07:00.0: enabling device (0000 -> 0002)): a crash there would repeat at every boot; driver: gc573 override: (null) persisted:  loaded: yes noload: no state:  probe: no dkms: gc573/1.0.0, 7.3.4-300.fc45.x86_64, x86_64: installed  video: video0  alsa: GC573
+ pkg: ii
+  Package     Arch   Version          Repository        Size
+  Removing:
+   gc573-dkms noarch 0:1.0.0-0control @commandline 513.3 KiB
+  Transaction Summary:
+   Removing:           1 package
+  After this operation, 513 KiB will be freed (install 0 B, remove 513 KiB).
+  Running transaction
+  Complete!
+  taking the card from gc573 (open now by alsactl (pid 1379))
+  stopping alsa-state.service, which has the card's control node open (alsactl, pid 1379): it stores the mixer state and quits, and starts again once the card has been taken
+  started alsa-state.service again
+  unloaded gc573
+  no gc573 in DKMS
+  done
+=== cleanup
+  /usr/sbin/driverctl: line 170: /sys/module/vfio_pci/drivers/pci:vfio-pci/remove_id: No such file or directory
+  [2/2] Removing driverctl-0:0.121-3.fc45 100% |  55.0   B/s |  15.0   B |  00m00s
+  driver:  override: (null) persisted:  loaded: no noload: no state:  probe: no dkms:  video:  alsa: 
+ pkg: none; left: ''
+RESULT	cleanup	PASS	driverctl removed; nothing of gc573 left
