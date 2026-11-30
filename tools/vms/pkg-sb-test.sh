@@ -25,6 +25,10 @@
 #   sb-import    that command, as the user types it (the password given
 #                twice on its input): the key queued. Then the package
 #                purged, the request revoked and the key deleted
+#   sb-preseed   apt-get install without a terminal, the password preseeded
+#                in debconf (an automated install): exit 0; the key queued,
+#                gc573 signed with it; the note says the enrollment is
+#                queued. Then purged and reset as above
 #   sb-tty       apt-get install at a terminal (a pty of its own, TERM=xterm,
 #                debconf's own frontend, tests/pty-expect.py): debconf's
 #                Secure Boot screens show on that terminal (the explanation,
@@ -44,21 +48,22 @@
 #                signs every module with it)
 #   sb-cleanup   the debconf answers cleared; the VM powered off once
 #                card-idle.sh says so
-# --tty-only: sb-prepare, sb-tty, sb-remove, sb-cleanup.
+# --tty-only, --preseed-only: sb-prepare, that step, sb-remove, sb-cleanup.
 # The password is a test VM's, not a secret. The MOK manager's screens are
 # kept (not committed) for a failed sb-enroll.
 # Log: tests/logs/install/<UTC>-<sha>/gc573-ubuntu2604sb-pkg-sb.log
-# Usage: tools/vms/pkg-sb-test.sh [-r REF] [--pkgdir DIR] [--tty-only]
+# Usage: tools/vms/pkg-sb-test.sh [-r REF] [--pkgdir DIR] [--tty-only | --preseed-only]
 set -uo pipefail
 
-REF=HEAD PKGDIR= only=0
+REF=HEAD PKGDIR= only=
 VM=gc573-ubuntu2604sb
 PW=gc573-mok-1
 while [ $# -gt 0 ]; do
 	case $1 in
 	-r) REF=$2; shift 2 ;;
 	--pkgdir) PKGDIR=$2; shift 2 ;;
-	--tty-only) only=1; shift ;;
+	--tty-only) only=tty; shift ;;
+	--preseed-only) only=preseed; shift ;;
 	-h | --help) sed -n '3,/^# Usage:/p' "$0"; exit 0 ;;
 	*) echo "unknown argument $1" >&2; exit 2 ;;
 	esac
@@ -169,7 +174,7 @@ vm "sudo rm -rf $PD && sudo mkdir -p $PD"
 ssh -o BatchMode=yes "$VM" "sudo tee $PD/$PF > /dev/null && sudo chmod 0644 $PD/$PF" < "$pk/$PF"
 [ -n "$PKGDIR" ] || rm -rf "$pk"
 ssh -o BatchMode=yes "$VM" "cat > /tmp/pty-expect.py" < "$root/tests/pty-expect.py"
-[ "$only" = 1 ] || vm "command -v pkcon > /dev/null || $APT install -y -q packagekit-tools > /dev/null 2>&1"
+[ -n "$only" ] || vm "command -v pkcon > /dev/null || $APT install -y -q packagekit-tools > /dev/null 2>&1"
 s=$(state); m=$(mok); n=$(vm "sudo mokutil --list-new 2>/dev/null | grep -c Subject:")
 echo "  $s; MOK: $m; queued: $n; pkcon: $(vm 'command -v pkcon')"
 if vm "mokutil --sb-state | grep -q 'SecureBoot enabled'" && has 'driver:  loaded: no noload: no' "$s" &&
@@ -179,7 +184,7 @@ else
 	res sb-prepare FAIL "MOK '$m', queued $n; $s"
 fi
 
-if [ "$only" = 0 ]; then
+if [ -z "$only" ]; then
 echo "=== sb-pkcon"
 o=$(vm "sudo pkcon -y --noninteractive install-local $PD/$PF" 2>&1); rc=$?
 grep -E '^(Fatal|Error)|gc573' <<< "$o" | sort -u | sed 's/^/  /'
@@ -214,6 +219,24 @@ fi
 reset_all
 fi
 
+if [ -z "$only" ] || [ "$only" = preseed ]; then
+echo "=== sb-preseed"
+vm "for q in shim/secureboot_key shim/secureboot_key_again; do echo \"shim-signed \$q password $PW\" | sudo debconf-set-selections; done"
+o=$(vm "$APT install -y -q $PD/$PF" 2>&1); rc=$?
+show "$o" | grep -v '^  *\(The following\|gc573-dkms$\|Get:1\|Selecting\|Preparing\|Unpacking\|Suggested\|driverctl$\)'
+s=$(state); m=$(mok); g=$(signer)
+echo "  $s; MOK: $m; signer: $g"
+if [ $rc = 0 ] && has 'already in the enrollment request' "$m" && [ "$g" = "$host Secure Boot Module Signature key" ] &&
+	has 'its enrollment is queued' "$o" && has 'Then: sudo /usr/share/gc573/install.sh' "$o" &&
+	has 'driver:  loaded: no noload: yes' "$s" && has 'pkg: ii' "$s"; then
+	res sb-preseed PASS "without a terminal, the password preseeded: exit 0; DKMS signed gc573 with the new key ($g), the key queued; the note says so and names /usr/share/gc573/install.sh; gc573 not loaded, the no-autoload entry on"
+else
+	res sb-preseed FAIL "exit $rc; MOK '$m'; signer '$g'; note: $(grep -o 'Secure Boot is on.*' <<< "$o" | head -1); $s"
+fi
+reset_all
+fi
+
+if [ -z "$only" ] || [ "$only" = tty ]; then
 echo "=== sb-tty"
 vm "python3 /tmp/pty-expect.py --timeout 900 --unblock '\\x1b' --transcript /tmp/sb-tty.txt \
 	--step 'Your system has UEFI Secure Boot' '\\r' 150 \
@@ -235,8 +258,9 @@ if has 'exit: 0' "$p" && ! has 'NOT SEEN' "$p" && has 'already in the enrollment
 else
 	res sb-tty FAIL "$(tr '\n' ';' <<< "$p") MOK '$m'; signer '$g'; $s"
 fi
+fi
 
-if [ "$only" = 0 ]; then
+if [ -z "$only" ]; then
 echo "=== sb-enroll"
 ok=no m= s=
 if "$root/tools/vms/card-idle.sh" "$VM"; then
