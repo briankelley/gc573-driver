@@ -4,6 +4,12 @@ A from-scratch Linux driver for the **AVerMedia Live Gamer 4K (GC573)** PCIe HDM
 
 The card has no working Linux driver. Community ports of AVerMedia's old CL511HN driver depend on 2016 binary blobs that crash or won't load on modern kernels. This project replaces them with a clean, GPL-2.0 driver that exposes the card as a standard **V4L2** video device and **ALSA** audio device, so OBS and other software can use it with no special plugins.
 
+Found a bug, or a source or program that doesn't work with the card? Please [open an issue](https://github.com/briankelley/gc573-driver/issues). Reports from real setups are how the driver gets better.
+
+## Acknowledgements
+
+Before starting, we looked at earlier attempts to get this card working on Linux: the `lg4k-linux` ports by @cdorn0, @NulliferBones and @samondel ([cdorn0/lg4k-linux](https://github.com/cdorn0/lg4k-linux), [NulliferBones/lg4k-linux](https://github.com/NulliferBones/lg4k-linux), [samondel/lg4k-linux](https://github.com/samondel/lg4k-linux)). They showed what had been tried and where it broke, and that shaped this driver's approach. Thank you.
+
 ## Status
 
 **Version 1.0.0: 1080p capture.**

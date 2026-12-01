@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.0.0 (1080p): draft, not tagged yet
+## 1.0.0 (1080p), 2026-12-01
 
 The first release: 1080p capture from the AVerMedia Live Gamer 4K (GC573) as a standard V4L2 video device and an ALSA audio device. It works with OBS and other V4L2/ALSA software, and needs no plugins.
 
