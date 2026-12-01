@@ -6,18 +6,25 @@ The card has no working Linux driver. Community ports of AVerMedia's old CL511HN
 
 ## Status
 
-**Driver milestones M0–M4 are done. M5 (delivery) is done in a virtual machine with the card passed through, and the validation on a real host is under way (Linux Mint 22, kernel 6.8).** Done so far:
-- PCI bring-up, FPGA init, interrupts, I2C buses, video DMA, the HDMI input and audio.
-- Live capture up to 1080p60. 1080p60 and 1080p59.94 are verified against a test pattern in all six formats. 720p, 576p and 480p lock and capture.
-- HDMI audio (LPCM stereo, 48 kHz) comes through ALSA in sync with the video.
-- DKMS packaging with install and uninstall scripts.
-- OBS: video in every format it offers, A/V sync measured from a recording, and every kind of source change, with OBS driven unattended through obs-websocket.
-- A 2-hour soak: OBS recorded while the source changed every 3 minutes (40 changes, all recovered).
-- 30 minutes of the same on a debug kernel (kmemleak, lockdep, KASAN, DMA-API debugging): no leak and no kernel warning.
+**Version 1.0.0: 1080p capture.**
 
-Gate logs are in `tests/logs/`. After the host validation comes a Roku through an HDCP filter (M6). Then picture controls and scaling, 4K, and the rest of the card (M7–M9). The hardware spec is in `spec/`.
+- HDMI video up to 1080p60, and HDMI audio (LPCM stereo, 48 kHz) in sync with it.
+- Packages for Ubuntu, Linux Mint, Fedora and AlmaLinux/RHEL. The driver rebuilds itself for each new kernel.
+- Tested on kernels 5.14 to 7.3, on bare metal and in virtual machines, including a 24-hour recording.
 
-Targets: 1080p60 capture first, then 4K60/HDR.
+## Documentation
+
+- [Install](INSTALL.md): from a package, from the source with the install script, or by hand. Secure Boot and uninstalling are covered there too.
+- [Using the card](USING.md): OBS, ffmpeg, VLC, GStreamer and other software.
+- [Testing](TESTING.md): how the driver was tested, and the results.
+- [Release notes](RELEASE-NOTES.md) and [known issues](KNOWN-ISSUES.md).
+- The hardware spec is in `spec/`, and every test log is in `tests/logs/`.
+
+## Roadmap
+
+- **4K (next):** 2160p30 first, then 2160p60 with 4:2:0 colour.
+- **Picture controls and scaling:** brightness, contrast, saturation and hue, and capture at sizes other than the input's.
+- **The rest of the card:** HDMI passthrough, HDR and 10-bit, interlaced and deep-colour input, more audio formats, suspend and resume, several cards, and the front LEDs.
 
 ## Clean room
 

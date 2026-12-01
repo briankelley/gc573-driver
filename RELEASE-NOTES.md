@@ -31,7 +31,7 @@ The first release: 1080p capture from the AVerMedia Live Gamer 4K (GC573) as a s
   - Sound servers and alsa-state that hold the card are released for an update and started again. Another program that holds the card stops an update or a removal, by name.
   - Removal puts back what the install changed, and leaves nothing of the driver.
   - Every path updates an install of 0.1 (`tools/install.sh` before this release).
-  - Secure Boot: DKMS signs the driver with the computer's own key, which has to be enrolled at a reboot. On Ubuntu and Mint, an install at a terminal asks for a password and queues the key; elsewhere the message gives the `mokutil` command (README, *Secure Boot*).
+  - Secure Boot: DKMS signs the driver with the computer's own key, which has to be enrolled at a reboot. On Ubuntu and Mint, an install at a terminal asks for a password and queues the key; elsewhere the message gives the `mokutil` command ([INSTALL.md, *Secure Boot*](INSTALL.md#secure-boot)).
 
 ### Since 0.1
 
