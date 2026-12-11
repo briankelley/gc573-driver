@@ -115,9 +115,9 @@
 #   state-prepare      the development module released (uninstall.sh
 #                      --yes), nothing installed, the service active
 #   dkms-no-bind       install.sh --no-bind: the DKMS install loads no gc573
-#                      ("driver now: none"), the card stays unbound, gc573
+#                      ("no driver bound yet"), the card stays unbound, gc573
 #                      is not loaded, the no-autoload entry stays for boot
-#   state-install      install.sh: driver now: none after the DKMS install;
+#   state-install      install.sh: no driver bound yet after the DKMS install;
 #                      install.sh's own probe takes the card, autoload on
 #                      after it; alsactl holds the card
 #   state-update       install.sh --this-boot without --yes (an update; no
@@ -129,7 +129,7 @@
 #   state-uninstall    uninstall.sh without --yes, the card bound and held:
 #                      the service stopped and started again, gc573
 #                      unloaded, nothing left
-#   state-reinstall    install.sh: driver now: none after the DKMS install,
+#   state-reinstall    install.sh: no driver bound yet after the DKMS install,
 #                      the card back with gc573, held by alsactl again; it
 #                      streams
 #   state-cleanup      uninstall.sh again: nothing left, the service active
@@ -370,9 +370,9 @@ echo "=== dkms-no-bind"
 o=$(vm "$I --no-bind" 2>&1); rc=$?
 echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
-if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is left alone (--no-bind), now and at boot' "$o" &&
+if [ $rc = 0 ] && has 'no driver bound yet' "$o" && has 'the card is left alone (--no-bind), now and at boot' "$o" &&
 	has 'driver:  override' "$s" && has 'loaded: no noload: yes' "$s"; then
-	res dkms-no-bind PASS "install.sh --no-bind: the DKMS install loaded no gc573 (driver now: none), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot"
+	res dkms-no-bind PASS "install.sh --no-bind: the DKMS install loaded no gc573 (no driver bound yet), the card left unbound, gc573 not loaded, the no-autoload entry kept for boot"
 else
 	res dkms-no-bind FAIL "exit $rc; $s"
 fi
@@ -383,9 +383,9 @@ echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 h=$(wait_state_hold); echo "  holders: $h"
 a1=$(svc); echo "  $SVC: $a1"
-if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is up' "$o" && has 'loads by itself from now on' "$o" &&
+if [ $rc = 0 ] && has 'no driver bound yet' "$o" && has 'the card is up' "$o" && has 'loads by itself from now on' "$o" &&
 	has 'driver: gc573' "$s" && has 'noload: no' "$s" && held "$h" && svc_ok "$a1" "$a1" 0; then
-	res state-install PASS "install.sh: the DKMS install loaded no gc573 (driver now: none); install.sh's own probe took the card, autoload on after it$([ $svc_on = 0 ] || echo ", and $SVC's alsactl holds its control node ($h)")"
+	res state-install PASS "install.sh: the DKMS install loaded no gc573 (no driver bound yet); install.sh's own probe took the card, autoload on after it$([ $svc_on = 0 ] || echo ", and $SVC's alsactl holds its control node ($h)")"
 else
 	res state-install FAIL "exit $rc; holders '$h'; $SVC '$a1'; $s"
 fi
@@ -427,9 +427,9 @@ echo "$o" | sed 's/^/  /'
 s=$(state); echo "  $s"
 h=$(wait_state_hold); echo "  holders: $h"
 a4=$(svc); echo "  $SVC: $a4"
-if [ $rc = 0 ] && has 'driver now: none' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
+if [ $rc = 0 ] && has 'no driver bound yet' "$o" && has 'the card is up' "$o" && has 'driver: gc573' "$s" && held "$h" &&
 	svc_ok "$a3" "$a4" 0 && stream_check; then
-	res state-reinstall PASS "install.sh again: the DKMS install loaded no gc573 (driver now: none), install.sh's probe took the card$([ $svc_on = 0 ] || echo ", $SVC's alsactl holds it again ($a4)"); it streams"
+	res state-reinstall PASS "install.sh again: the DKMS install loaded no gc573 (no driver bound yet), install.sh's probe took the card$([ $svc_on = 0 ] || echo ", $SVC's alsactl holds it again ($a4)"); it streams"
 else
 	res state-reinstall FAIL "exit $rc; holders '$h'; $SVC '$a4'; $s"
 fi
