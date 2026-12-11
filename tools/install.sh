@@ -409,7 +409,11 @@ drv=
 [ -e "$dev/driver" ] && drv=$(basename "$(readlink -f "$dev/driver")")
 ovr=$(cat "$dev/driver_override" 2>/dev/null || true)
 [ "$ovr" = "(null)" ] && ovr=
-say "card: $bdf, driver now: ${drv:-none}${ovr:+, driver_override: $ovr}"
+# The card's driver after the DKMS install, before this script binds it.
+# tools/vms/pkg-test.sh and install-card-test.sh match "no driver bound yet"
+# (the DKMS install loaded no gc573) and this line's "card: " prefix
+cur=${drv:+bound to $drv}
+say "card: $bdf, ${cur:-no driver bound yet}${ovr:+, driver_override: $ovr}"
 
 # The package's own run after one that went down during its probe (a crash
 # or a reset; the record is removed whenever a probe ends): dpkg runs the

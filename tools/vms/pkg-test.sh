@@ -345,10 +345,10 @@ if [ $rc = 0 ] && has 'the card is up' "$o" && has 'loads by itself from now on'
 else
 	res fresh FAIL "exit $rc; installed for $n of $nk; $s"
 fi
-if has 'driver now: none' "$o"; then
-	res noload-dkms PASS "the package's DKMS install loaded no gc573 (driver now: none; ${mo:-modprobe_on_install not set}): the one probe was install.sh's, with the no-autoload entry in place"
+if has 'no driver bound yet' "$o"; then
+	res noload-dkms PASS "the package's DKMS install loaded no gc573 (no driver bound yet; ${mo:-modprobe_on_install not set}): the one probe was install.sh's, with the no-autoload entry in place"
 else
-	res noload-dkms FAIL "after the package's DKMS install: $(grep -o 'driver now: [^,]*' <<< "$o")"
+	res noload-dkms FAIL "after the package's DKMS install: $(grep -o 'card: [^,]*, [^,]*' <<< "$o")"
 fi
 
 echo "=== stream"
